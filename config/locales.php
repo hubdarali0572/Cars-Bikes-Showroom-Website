@@ -52,21 +52,20 @@ return [
             'enabled' => true,
         ],
 
-        'sv' => [
-            'code' => 'sv',
-            'name' => 'Svenska',
-            'short' => 'SV',
-            'dir' => 'ltr',
-            'enabled' => true,
-        ],
-
-        // Keep Urdu translations intact while temporarily hiding Urdu.
         'ur' => [
             'code' => 'ur',
             'name' => 'اردو',
             'short' => 'UR',
             'dir' => 'rtl',
-            'enabled' => false,
+            'enabled' => true,
+        ],
+
+        'si' => [
+            'code' => 'si',
+            'name' => 'سنڌي',
+            'short' => 'SI',
+            'dir' => 'rtl',
+            'enabled' => true,
         ],
 
     ],

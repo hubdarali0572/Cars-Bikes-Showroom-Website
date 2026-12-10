@@ -7,7 +7,7 @@ export function useActivityLog() {
 
     const dateLocale = () => {
         if (page.props.locale === "ur") return "ur-PK";
-        if (page.props.locale === "sv") return "sv-SE";
+        if (page.props.locale === "si") return "sd-PK";
         return "en-US";
     };
 

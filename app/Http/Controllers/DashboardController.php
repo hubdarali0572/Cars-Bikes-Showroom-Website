@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Client;
-use App\Models\Content;
 use App\Models\Faq;
 use App\Models\Service;
 use App\Models\Team;
@@ -23,7 +22,6 @@ class DashboardController extends Controller
         $canView = [
             'users' => $user->can(Permissions::VIEW_USER),
             'categories' => $user->can(Permissions::VIEW_CATEGORY),
-            'blogs' => $user->can(Permissions::VIEW_CONTENT),
             'faqs' => $user->can(Permissions::VIEW_FAQ),
             'services' => $user->can(Permissions::VIEW_SERVICE),
             'clients' => $user->can(Permissions::VIEW_CLIENT),
@@ -37,24 +35,12 @@ class DashboardController extends Controller
                         ->count()
                     : null,
             'categories' => $canView['categories'] ? OwnerScope::apply(Category::query())->count() : null,
-            'blogs' => $canView['blogs'] ? OwnerScope::apply(Content::query())->count() : null,
-           'services' => $canView['services'] ? OwnerScope::apply(Service::query())->count() : null,
+          'services' => $canView['services'] ? OwnerScope::apply(Service::query())->count() : null,
            'clients' => $canView['clients'] ? OwnerScope::apply(Client::query())->count() : null,
             'teams' => $canView['teams'] ? OwnerScope::apply(Team::query())->count() : null,
         ];
 
         $recent = [
-            'blogs' => $canView['blogs']
-                ? OwnerScope::apply(Content::query())->with('category:id,name')->latest()->limit(2)
-                    ->get(['id', 'category_id', 'title', 'status', 'published_at', 'created_at'])
-                    ->map(fn (Content $content) => [
-                        'title' => $content->title,
-                        'category' => $content->category?->name,
-                        'status' => $content->status,
-                        'published_at' => $content->published_at?->format('Y-m-d H:i:s'),
-                        'created_at' => $content->created_at?->format('Y-m-d H:i:s'),
-                    ])
-                : [],
             'faqs' => $canView['faqs']
                 ? OwnerScope::apply(Faq::query())->latest()->limit(2)
                     ->get(['id', 'question', 'status', 'published_at', 'created_at'])
@@ -94,7 +80,6 @@ class DashboardController extends Controller
         $quickActions = [
             'users' => $user->can(Permissions::CREATE_USER),
             'categories' => $user->can(Permissions::CREATE_CATEGORY),
-            'blogs' => $user->can(Permissions::CREATE_CONTENT),
             'faqs' => $user->can(Permissions::CREATE_FAQ),
             'services' => $user->can(Permissions::CREATE_SERVICE),
             'clients' => $user->can(Permissions::CREATE_CLIENT),

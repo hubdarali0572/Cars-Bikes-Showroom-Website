@@ -14,9 +14,9 @@ return new class extends Migration
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
 
-            $table->string('name');
+            $table->string('name'); // input field for category name
             $table->string('slug');
-            $table->string('type')->nullable(); // 'project', 'blog', 'service'
+            $table->string('type')->nullable(); // 'bikes', 'cars', 'loaders'
             $table->text('description')->nullable();
             $table->string('image')->nullable();
             $table->unsignedInteger('display_order')->default(0);

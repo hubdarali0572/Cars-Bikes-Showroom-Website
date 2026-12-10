@@ -28,14 +28,6 @@ class Permissions
     public const SHOW_CATEGORY = 'show category';
     public const DELETE_CATEGORY = 'delete category';
 
-   
-    // Content Permissions
-    public const VIEW_CONTENT = 'view Blog';
-    public const CREATE_CONTENT = 'create Blog';
-    public const EDIT_CONTENT = 'edit Blog';
-    public const SHOW_CONTENT = 'show Blog';
-    public const DELETE_CONTENT = 'delete Blog';
-
     // Service Permissions
     public const VIEW_SERVICE = 'view service'; 
     public const CREATE_SERVICE = 'create service';
@@ -100,12 +92,6 @@ class Permissions
             self::EDIT_CATEGORY,
             self::SHOW_CATEGORY,
             self::DELETE_CATEGORY,
-            // Content Permissions
-            self::VIEW_CONTENT,
-            self::CREATE_CONTENT,
-            self::EDIT_CONTENT,
-            self::SHOW_CONTENT,
-            self::DELETE_CONTENT,
             // Service Permissions
             self::VIEW_SERVICE,
             self::CREATE_SERVICE,
@@ -167,20 +153,6 @@ class Permissions
                 self::SHOW_CATEGORY,
                 self::EDIT_CATEGORY,
                 self::DELETE_CATEGORY,
-            ],
-            // 'permissions.groups.subcategories' => [
-            //     self::VIEW_SUBCATEGORY,
-            //     self::CREATE_SUBCATEGORY,
-            //     self::SHOW_SUBCATEGORY,
-            //     self::EDIT_SUBCATEGORY,
-            //     self::DELETE_SUBCATEGORY,
-            // ],
-            'permissions.groups.contents' => [
-                self::VIEW_CONTENT,
-                self::CREATE_CONTENT,
-                self::SHOW_CONTENT,
-                self::EDIT_CONTENT,
-                self::DELETE_CONTENT,
             ],
             'permissions.groups.services' => [
                 self::VIEW_SERVICE,

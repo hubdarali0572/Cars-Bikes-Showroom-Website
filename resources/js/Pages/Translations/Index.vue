@@ -14,6 +14,8 @@ const props = defineProps({
     records: Object,
     search: String,
     fields: Array,
+    locale: String,
+    translationLocales: Array,
 });
 
 const { t } = useI18n();
@@ -22,12 +24,14 @@ const fieldLabel = (field) => t(`translations.fields.${field.attribute}`);
 const form = useForm({
     type: props.selectedType,
     record_id: props.selectedRecordId,
+    locale: props.locale,
     translations: {},
 });
 
 const initializeFields = () => {
     form.type = props.selectedType;
     form.record_id = props.selectedRecordId;
+    form.locale = props.locale;
     form.translations = Object.fromEntries(
         (props.fields || []).map((field) => [
             field.attribute,
@@ -40,7 +44,7 @@ const initializeFields = () => {
 };
 
 watch(
-    () => [props.selectedType, props.selectedRecordId, props.fields],
+    () => [props.selectedType, props.selectedRecordId, props.fields, props.locale],
     initializeFields,
     { immediate: true },
 );
@@ -50,7 +54,20 @@ const hasRecord = computed(() => !!props.selectedRecordId);
 const selectType = (event) => {
     router.get(
         route("translations.index"),
-        { type: event.target.value },
+        { type: event.target.value, locale: props.locale },
+        { preserveState: true, replace: true },
+    );
+};
+
+const selectLocale = (event) => {
+    router.get(
+        route("translations.index"),
+        {
+            type: props.selectedType,
+            search: props.search,
+            record_id: props.selectedRecordId,
+            locale: event.target.value,
+        },
         { preserveState: true, replace: true },
     );
 };
@@ -60,6 +77,7 @@ const searchRecords = (event) => {
         route("translations.index"),
         {
             type: props.selectedType,
+            locale: props.locale,
             search: new FormData(event.currentTarget).get("search"),
         },
         { preserveState: true, replace: true },
@@ -69,7 +87,12 @@ const searchRecords = (event) => {
 const selectRecord = (recordId) => {
     router.get(
         route("translations.index"),
-        { type: props.selectedType, search: props.search, record_id: recordId },
+        {
+            type: props.selectedType,
+            search: props.search,
+            record_id: recordId,
+            locale: props.locale,
+        },
         { preserveState: true, replace: true },
     );
 };
@@ -99,7 +122,7 @@ const save = () => {
             />
 
             <div class="theme-card space-y-5 p-5">
-                <div class="grid gap-4 md:grid-cols-2">
+                <div class="grid gap-4 md:grid-cols-3">
                     <label class="block text-sm font-medium">
                         {{ t("translations.select_type") }}
                         <select
@@ -114,6 +137,24 @@ const save = () => {
                                 :value="type.key"
                             >
                                 {{ typeLabel(type) }}
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="block text-sm font-medium">
+                        {{ t("translations.language") }}
+                        <select
+                            class="theme-input mt-1 block w-full"
+                            :value="locale"
+                            :aria-label="t('translations.language')"
+                            @change="selectLocale"
+                        >
+                            <option
+                                v-for="item in translationLocales"
+                                :key="item.code"
+                                :value="item.code"
+                            >
+                                {{ item.name }}
                             </option>
                         </select>
                     </label>
@@ -195,7 +236,7 @@ const save = () => {
                             class="mb-1 block text-sm font-semibold"
                             :for="`translation-${field.attribute}`"
                         >
-                            {{ fieldLabel(field) }} — {{ t("translations.swedish") }}
+                            {{ fieldLabel(field) }} — {{ t("translations.translation") }}
                         </label>
                         <textarea
                             :id="`translation-${field.attribute}`"

@@ -12,7 +12,6 @@ class MediaController extends Controller
         $allowedTypes = [
             'user',
             'category',
-            'content',
             'service',
             'client',
             'team',

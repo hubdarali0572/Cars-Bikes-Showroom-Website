@@ -16,7 +16,7 @@ const { t, locale } = useI18n();
 
 const dateLocale = computed(() => {
     if (locale.value === "ur") return "ur-PK";
-    if (locale.value === "sv") return "sv-SE";
+    if (locale.value === "si") return "sd-PK";
     return "en-US";
 });
 

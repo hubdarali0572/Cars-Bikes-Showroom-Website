@@ -58,24 +58,10 @@ const statusClass = computed(() => {
     return "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300";
 });
 
-const thumbnailUrl = computed(
-    () => props.service?.thumbnail ?? props.service?.thumbnail_path ?? null,
-);
-const bannerUrl = computed(
-    () => props.service?.banner ?? props.service?.banner_path ?? null,
-);
-
 const steps = computed(() =>
     Array.isArray(props.service?.process_steps)
         ? props.service.process_steps
         : [],
-);
-
-const features = computed(() =>
-    Array.isArray(props.service?.features) ? props.service.features : [],
-);
-const hasRichFeatures = computed(
-    () => features.value.length === 1 && /<[^>]+>/.test(features.value[0]),
 );
 
 // gallery item can be {path, alt} or a plain string
@@ -88,11 +74,7 @@ const galleryItems = computed(() =>
     ),
 );
 
-// Meta fields: show stored HTML only when something is actually there
 const hasMetaTitle = computed(() => !!plainText(props.service?.meta_title));
-const hasMetaDescription = computed(
-    () => !!plainText(props.service?.meta_description),
-);
 </script>
 
 <template>
@@ -141,123 +123,63 @@ const hasMetaDescription = computed(
 
                         <!-- Body -->
                         <div class="space-y-3 overflow-y-auto p-4 max-h-[calc(90vh-7rem)]">
-                            <!-- Thumbnail + Title + badges -->
-                            <div class="flex items-center gap-3">
-                                <div
-                                    class="h-14 w-14 shrink-0 overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                            <!-- Title + badges -->
+                            <div class="min-w-0">
+                                <h4
+                                    class="theme-heading text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
                                 >
-                                    <img
-                                        v-if="thumbnailUrl"
-                                        :src="thumbnailUrl"
-                                        :alt="plainText(service.title)"
-                                        class="h-full w-full object-cover"
-                                    />
-                                    <div
-                                        v-else
-                                        class="flex h-full w-full items-center justify-center text-slate-400 dark:text-slate-500"
+                                    {{ plainText(service.title) }}
+                                </h4>
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span
+                                        class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
+                                        :class="statusClass"
                                     >
-                                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="1.5"
-                                                d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
-                                            />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <div class="min-w-0 flex-1">
-                                    <!-- Title: stored HTML renders here -->
-                                    <div
-                                        class="theme-heading rich-content text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
-                                        v-html="service.title"
-                                    />
-                                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                        <span
-                                            class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
-                                            :class="statusClass"
-                                        >
-                                            {{ statusLabel }}
-                                        </span>
-                                        <!-- Category: stored HTML renders here -->
-                                        <span
-                                            v-if="service.category"
-                                            class="rich-content inline-flex items-center rounded-[3px] bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
-                                            v-html="service.category.name"
-                                        />
-                                    </div>
+                                        {{ statusLabel }}
+                                    </span>
+                                    <span
+                                        v-if="service.category"
+                                        class="inline-flex items-center rounded-[3px] bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                                    >
+                                        {{ plainText(service.category.name) }}
+                                    </span>
                                 </div>
                             </div>
 
                             <!-- Details grid -->
-                           <dl
-    class="grid grid-cols-12 gap-px overflow-hidden rounded-[3px] border border-slate-200 bg-slate-200 text-xs dark:border-slate-700 dark:bg-slate-700"
->
-    <!-- Slug: 6 Columns -->
-    <div class="col-span-6 bg-white px-3 py-2 dark:bg-slate-900">
-        <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-            {{ t("services.slug") }}
-        </dt>
-        <dd class="theme-heading mt-0.5 truncate font-mono font-semibold" :title="service.slug">
-            {{ service.slug || "—" }}
-        </dd>
-    </div>
-
-    <!-- Process Steps: 2 Columns -->
-    <div class="col-span-2 bg-white px-3 py-2 dark:bg-slate-900">
-        <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-            {{ t("services.process_steps") }}
-        </dt>
-        <dd class="theme-heading mt-0.5 font-mono font-semibold">
-            {{ steps.length }}
-        </dd>
-    </div>
-
-    <!-- Features: 2 Columns -->
-    <div class="col-span-2 bg-white px-3 py-2 dark:bg-slate-900">
-        <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-            {{ t("services.features") }}
-        </dt>
-        <dd class="theme-heading mt-0.5 font-mono font-semibold">
-            {{ features.length }}
-        </dd>
-    </div>
-
-    <!-- Gallery: 2 Columns -->
-    <div class="col-span-2 bg-white px-3 py-2 dark:bg-slate-900">
-        <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-            {{ t("services.gallery") }}
-        </dt>
-        <dd class="theme-heading mt-0.5 font-mono font-semibold">
-            {{ galleryItems.length }}
-        </dd>
-    </div>
-                            </dl>
-
-                            <!-- Banner -->
-                            <section class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.banner") }}
-                                    </span>
-                                </header>
-                                <div class="p-2.5">
-                                    <div
-                                        v-if="bannerUrl"
-                                        class="w-full overflow-hidden rounded-[3px] border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
-                                    >
-                                        <img
-                                            :src="bannerUrl"
-                                            :alt="plainText(service.title)"
-                                            class="max-h-48 w-full object-contain"
-                                        />
-                                    </div>
-                                    <span v-else class="text-xs italic text-slate-400">
-                                        {{ t("services.no_banner") }}
-                                    </span>
+                            <dl
+                                class="grid grid-cols-12 gap-px overflow-hidden rounded-[3px] border border-slate-200 bg-slate-200 text-xs dark:border-slate-700 dark:bg-slate-700"
+                            >
+                                <!-- Slug: 6 Columns -->
+                                <div class="col-span-6 bg-white px-3 py-2 dark:bg-slate-900">
+                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
+                                        {{ t("services.slug") }}
+                                    </dt>
+                                    <dd class="theme-heading mt-0.5 truncate font-mono font-semibold" :title="service.slug">
+                                        {{ service.slug || "—" }}
+                                    </dd>
                                 </div>
-                            </section>
+
+                                <!-- Process Steps: 3 Columns -->
+                                <div class="col-span-3 bg-white px-3 py-2 dark:bg-slate-900">
+                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
+                                        {{ t("services.process_steps") }}
+                                    </dt>
+                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
+                                        {{ steps.length }}
+                                    </dd>
+                                </div>
+
+                                <!-- Gallery: 3 Columns -->
+                                <div class="col-span-3 bg-white px-3 py-2 dark:bg-slate-900">
+                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
+                                        {{ t("services.gallery") }}
+                                    </dt>
+                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
+                                        {{ galleryItems.length }}
+                                    </dd>
+                                </div>
+                            </dl>
 
                             <!-- Process Steps -->
                             <section class="rounded-[3px] border border-slate-200 dark:border-slate-700">
@@ -285,44 +207,14 @@ const hasMetaDescription = computed(
                                                 <p class="theme-heading text-sm font-semibold leading-tight break-words [overflow-wrap:anywhere]">
                                                     {{ step.title }}
                                                 </p>
-                                                <div
-                                                    class="rich-content break-words text-xs text-slate-600 dark:text-slate-300 [overflow-wrap:anywhere]"
-                                                    v-html="step.text"
-                                                />
+                                                <p class="whitespace-pre-line break-words text-xs text-slate-600 dark:text-slate-300 [overflow-wrap:anywhere]">
+                                                    {{ plainText(step.text) }}
+                                                </p>
                                             </div>
                                         </li>
                                     </ol>
                                     <span v-else class="text-xs italic text-slate-400">
                                         {{ t("services.no_steps") }}
-                                    </span>
-                                </div>
-                            </section>
-
-                            <!-- Features -->
-                            <section class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.features") }}
-                                    </span>
-                                    <span class="theme-text-muted font-mono text-[10px] font-semibold">
-                                        {{ features.length }}
-                                    </span>
-                                </header>
-                                <div class="px-3 py-2.5 text-sm">
-                                    <div v-if="features.length">
-                                        <div v-if="hasRichFeatures" class="rich-content" v-html="features[0]" />
-                                        <div v-else class="flex flex-wrap gap-1.5">
-                                            <span
-                                                v-for="(feature, index) in features"
-                                                :key="`${feature}-${index}`"
-                                                class="inline-flex items-center rounded-[3px] bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
-                                            >
-                                                {{ feature }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <span v-else class="text-xs italic text-slate-400">
-                                        {{ t("services.no_features") }}
                                     </span>
                                 </div>
                             </section>
@@ -362,31 +254,19 @@ const hasMetaDescription = computed(
 
                             <!-- SEO -->
                             <section
-                                v-if="hasMetaTitle || hasMetaDescription"
+                                v-if="hasMetaTitle"
                                 class="rounded-[3px] border border-slate-200 dark:border-slate-700"
                             >
                                 <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
                                     <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">SEO</span>
                                 </header>
-                                <div class="divide-y divide-slate-200 text-sm dark:divide-slate-700">
-                                    <div v-if="hasMetaTitle" class="px-3 py-2.5">
-                                        <span class="theme-text-muted mb-0.5 block text-[10px] font-semibold uppercase tracking-wider">
-                                            {{ t("services.meta_title") }}
-                                        </span>
-                                        <div
-                                            class="rich-content break-words text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]"
-                                            v-html="service.meta_title"
-                                        />
-                                    </div>
-                                    <div v-if="hasMetaDescription" class="px-3 py-2.5">
-                                        <span class="theme-text-muted mb-0.5 block text-[10px] font-semibold uppercase tracking-wider">
-                                            {{ t("services.meta_description") }}
-                                        </span>
-                                        <div
-                                            class="rich-content break-words leading-relaxed text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]"
-                                            v-html="service.meta_description"
-                                        />
-                                    </div>
+                                <div class="px-3 py-2.5 text-sm">
+                                    <span class="theme-text-muted mb-0.5 block text-[10px] font-semibold uppercase tracking-wider">
+                                        {{ t("services.meta_title") }}
+                                    </span>
+                                    <p class="break-words text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]">
+                                        {{ plainText(service.meta_title) }}
+                                    </p>
                                 </div>
                             </section>
                         </div>

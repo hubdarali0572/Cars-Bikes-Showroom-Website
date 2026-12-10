@@ -96,20 +96,10 @@ const canEdit = computed(() => can("edit service"));
 const canDelete = computed(() => can("delete service"));
 const showActions = computed(() => true);
 
-const brokenImages = ref({});
 const isDeleteModalOpen = ref(false);
 const deleteTarget = ref(null);
 const isViewModalOpen = ref(false);
 const viewTarget = ref(null);
-
-const markImageBroken = (serviceId) => {
-    brokenImages.value[serviceId] = true;
-};
-
-const serviceImage = (item) => item.thumbnail ?? item.image ?? null;
-
-const showServiceImage = (item) =>
-    serviceImage(item) && !brokenImages.value[item.id];
 
 const statusLabel = (status) => {
     if (status === "published") return t("services.status_published");
@@ -178,7 +168,6 @@ const confirmDelete = () => {
 
         <FlashMessage />
 
-        <!-- Full Width Service Table Card (Matching Activity Log Style) -->
         <div class="theme-table-card">
             <!-- Filter Bar Above Table -->
             <div class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-3 sm:px-4">
@@ -281,9 +270,6 @@ const confirmDelete = () => {
                                 {{ t("services.process_steps") }}
                             </th>
                             <th class="theme-table-header-cell">
-                                {{ t("services.features") }}
-                            </th>
-                            <th class="theme-table-header-cell">
                                 {{ t("services.gallery") }}
                             </th>
                             <th class="theme-table-header-cell">
@@ -306,57 +292,24 @@ const confirmDelete = () => {
                             :key="item.id"
                             class="theme-table-row group"
                         >
-                            <!-- Info: Thumbnail + Title + Slug -->
+                            <!-- Title -->
                             <td class="theme-table-cell">
-                                <div class="flex items-center gap-3">
-                                    <div
-                                        class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-700"
-                                    >
-                                        <img
-                                            v-if="showServiceImage(item)"
-                                            :src="serviceImage(item)"
-                                            :alt="plainText(item.title)"
-                                            class="h-full w-full object-cover"
-                                            loading="lazy"
-                                            decoding="async"
-                                            @error="markImageBroken(item.id)"
-                                        />
-                                        <svg
-                                            v-if="!showServiceImage(item)"
-                                            class="h-5 w-5 text-slate-400"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                            stroke-width="1.5"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
-                                            />
-                                        </svg>
-                                    </div>
-                                    <div class="flex min-w-0 flex-col gap-0.5">
-                                        <!-- FIXED: stored HTML tags render here -->
-                                        <div
-                                            class="theme-heading rich-content index-record-title line-clamp-2 break-words cursor-pointer text-sm font-bold leading-snug tracking-tight hover:underline"
-                                            v-html="item.title"
-                                            @click="openViewModal(item)"
-                                        />
-                                    </div>
+                                <div
+                                    class="theme-heading index-record-title line-clamp-2 break-words cursor-pointer text-sm font-bold leading-snug tracking-tight hover:underline"
+                                    @click="openViewModal(item)"
+                                >
+                                    {{ plainText(item.title) }}
                                 </div>
                             </td>
 
-                            <!-- Category & Subcategory -->
+                            <!-- Category -->
                             <td class="theme-table-cell">
-                                <div class="flex flex-col gap-1 items-start">
-                                    <!-- FIXED: stored HTML tags render here -->
-                                    <span
-                                        v-if="item.category"
-                                        class="rich-content inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
-                                        v-html="item.category.name"
-                                    />
-                                </div>
+                                <span
+                                    v-if="item.category"
+                                    class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                                >
+                                    {{ plainText(item.category.name) }}
+                                </span>
                             </td>
 
                             <!-- Process step count -->
@@ -368,15 +321,6 @@ const confirmDelete = () => {
                                 </span>
                             </td>
 
-                            <!-- Feature count -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="inline-flex min-w-8 items-center justify-center rounded-lg border border-violet-100 bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700 dark:border-violet-900/60 dark:bg-violet-950/50 dark:text-violet-300"
-                                >
-                                    {{ item.features?.length ?? 0 }}
-                                </span>
-                            </td>
-
                             <!-- Gallery image count -->
                             <td class="theme-table-cell">
                                 <span
@@ -385,8 +329,8 @@ const confirmDelete = () => {
                                     {{ item.gallery?.length ?? 0 }}
                                 </span>
                             </td>
-                            
-                            <!-- Publish Status (draft / published / inactive) -->
+
+                            <!-- Publish Status -->
                             <td class="theme-table-cell">
                                 <span
                                     class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
@@ -439,7 +383,7 @@ const confirmDelete = () => {
                                         </svg>
                                     </button>
 
-                                    <!-- Edit Page Link (Separate Page) -->
+                                    <!-- Edit Page Link -->
                                     <Link
                                         v-if="canEdit"
                                         :href="route('services.edit', item.id)"
@@ -491,7 +435,7 @@ const confirmDelete = () => {
 
                         <tr v-if="services.data.length === 0">
                             <td
-                                colspan="9"
+                                colspan="7"
                                 class="theme-table-cell py-12 text-center text-slate-400"
                             >
                                 {{ t("services.empty") }}

@@ -18,14 +18,15 @@ class DatabaseContentTranslator
     /**
      * Translate string values without changing the source database attributes.
      */
-    public function translate(mixed $value, ?string $key = null, bool $isRoot = true): mixed
+    public function translate(mixed $value, ?string $key = null, bool $isRoot = true, string $locale = 'en'): mixed
     {
         if (is_array($value)) {
             foreach ($value as $itemKey => $item) {
                 $value[$itemKey] = $this->translate(
                     $item,
                     is_string($itemKey) ? $itemKey : null,
-                    false
+                    false,
+                    $locale
                 );
             }
 
@@ -36,15 +37,15 @@ class DatabaseContentTranslator
             return $value;
         }
 
-        return $this->translateString($value);
+        return $this->translateString($value, $locale);
     }
 
     public function translateForLocale(mixed $value, string $locale): mixed
     {
-        return $locale === 'sv' ? $this->translate($value) : $value;
+        return $locale === 'en' ? $value : $this->translate($value, null, true, $locale);
     }
 
-    private function translateString(string $text): string
+    private function translateString(string $text, string $locale): string
     {
         $parts = preg_split(
             '/(<[^>]*>|https?:\/\/[^\s<]+|mailto:[^\s<]+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|&(?:#\d+|#x[\da-fA-F]+|[A-Za-z]+);)/u',
@@ -62,19 +63,19 @@ class DatabaseContentTranslator
                 continue;
             }
 
-            $parts[$index] = $this->translateSegment($part);
+            $parts[$index] = $this->translateSegment($part, $locale);
         }
 
         return implode('', $parts);
     }
 
-    private function translateSegment(string $text): string
+    private function translateSegment(string $text, string $locale): string
     {
         if (! preg_match('/\p{L}/u', $text) || preg_match('/^\p{Lu}[\p{Lu}\d\s&+.-]*$/u', $text)) {
             return $text;
         }
 
-        $cacheKey = 'localized-text:en:sv:'.hash('sha256', $text);
+        $cacheKey = 'localized-text:en:'.$locale.':'.hash('sha256', $text);
 
         if (Cache::has($cacheKey)) {
             return (string) Cache::get($cacheKey);
@@ -84,7 +85,7 @@ class DatabaseContentTranslator
             $translated = '';
 
             foreach ($this->splitIntoChunks($text) as [$chunk, $separator]) {
-                $translated .= $this->translateChunk($chunk).$separator;
+                $translated .= $this->translateChunk($chunk, $locale).$separator;
             }
 
             $translated = html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -92,8 +93,9 @@ class DatabaseContentTranslator
 
             return $translated;
         } catch (ConnectionException|RequestException|UnexpectedValueException $exception) {
-            Log::warning('Automatic Swedish database-content translation failed; showing English source.', [
+            Log::warning('Automatic database-content translation failed; showing English source.', [
                 'source_hash' => hash('sha256', $text),
+                'locale' => $locale,
                 'error_type' => $exception::class,
             ]);
 
@@ -177,11 +179,11 @@ class DatabaseContentTranslator
         return $chunks;
     }
 
-    private function translateChunk(string $text): string
+    private function translateChunk(string $text, string $locale): string
     {
         $parameters = [
             'q' => $text,
-            'langpair' => 'en|sv',
+            'langpair' => 'en|'.$locale,
         ];
         $contactEmail = config('services.mymemory.contact_email');
 

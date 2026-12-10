@@ -39,7 +39,6 @@ class AppServiceProvider extends ServiceProvider
             'role' => \App\Models\Role::class,
             'permission' => \App\Models\Permission::class,
             'category' => \App\Models\Category::class,
-            'content' => \App\Models\Content::class,
             'client' => \App\Models\Client::class,
             'team' => \App\Models\Team::class,
         ]);

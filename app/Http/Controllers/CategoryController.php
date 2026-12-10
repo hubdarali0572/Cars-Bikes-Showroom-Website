@@ -45,15 +45,16 @@ class CategoryController extends Controller implements HasMiddleware
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('categories', 'slug')->whereNull('deleted_at')],
-            'type' => 'required|in:blog,service',
+            'type' => 'required|string|max:255',
+            'description' => 'nullable|string|max:5000',
             'display_order' => 'nullable|integer|min:0',
-           'image' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,bmp,svg,ico,avif,tif,tiff',
+            'image' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,bmp,svg,ico,avif,tif,tiff',
         ]);
 
         $category = new Category();
         $category->user_id = auth()->id();
         $category->name = $request->name;
-        
+
         $slugBase = $request->filled('slug') ? Str::slug($request->slug) : Str::slug($request->name);
         $slug = $slugBase;
         $counter = 1;
@@ -63,6 +64,7 @@ class CategoryController extends Controller implements HasMiddleware
         }
         $category->slug = $slug;
         $category->type = $request->type;
+        $category->description = $request->filled('description') ? $request->description : null;
         $category->display_order = $request->filled('display_order') ? (int) $request->display_order : 0;
 
         if ($request->has('status_checking')) {
@@ -110,7 +112,8 @@ class CategoryController extends Controller implements HasMiddleware
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('categories', 'slug')->whereNull('deleted_at')->ignore($category->id)],
-            'type' => 'required|in:blog,service',
+            'type' => 'required|string|max:255',
+            'description' => 'nullable|string|max:5000',
             'display_order' => 'nullable|integer|min:0',
             'image' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,bmp,svg,ico,avif,tif,tiff',
         ]);
@@ -128,6 +131,8 @@ class CategoryController extends Controller implements HasMiddleware
         }
 
         $category->type = $request->type;
+        $category->description = $request->filled('description') ? $request->description : null;
+
         if ($request->has('display_order')) {
             $category->display_order = (int) $request->display_order;
         }
@@ -193,6 +198,7 @@ class CategoryController extends Controller implements HasMiddleware
             'display_slug' => $cat->localizedDisplayValue('slug'),
             'type' => $cat->type,
             'display_type' => $cat->localizedDisplayValue('type'),
+            'description' => $cat->description ?? '',
             'display_order' => $cat->display_order ?? 0,
             'image' => $cat->image_url,
             'status_checking' => $cat->status_checking ?? 'active',

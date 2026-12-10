@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Support\Locales;
 use App\Support\Translation\DatabaseContentTranslator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -63,7 +64,7 @@ trait TranslatesDatabaseContent
 
     public function localizedContentCacheKey(): string
     {
-        return 'localized-content:'.$this::class.':'.$this->getKey().':sv';
+        return 'localized-content:'.$this::class.':'.$this->getKey().':'.app()->getLocale();
     }
 
     public function localizedDisplayValue(string $attribute): mixed
@@ -89,7 +90,7 @@ trait TranslatesDatabaseContent
             fn () => DB::table('localized_translations')
                 ->where('translatable_type', static::class)
                 ->where('translatable_id', $this->getKey())
-                ->where('locale', 'sv')
+                ->where('locale', app()->getLocale())
                 ->pluck('value', 'attribute')
                 ->map(fn (string $value) => json_decode($value, true, 512, JSON_THROW_ON_ERROR))
                 ->all()
@@ -103,7 +104,9 @@ trait TranslatesDatabaseContent
 
     protected function shouldUseLocalizedContent(): bool
     {
-        if (app()->getLocale() !== 'sv' || ! request()->isMethod('GET')) {
+        $locale = app()->getLocale();
+
+        if ($locale === Locales::default() || ! Locales::isSupported($locale) || ! request()->isMethod('GET')) {
             return false;
         }
 
@@ -121,6 +124,6 @@ trait TranslatesDatabaseContent
             return $localized[$key];
         }
 
-        return app(DatabaseContentTranslator::class)->translate($sourceValue, $key);
+        return app(DatabaseContentTranslator::class)->translate($sourceValue, $key, true, app()->getLocale());
     }
 }

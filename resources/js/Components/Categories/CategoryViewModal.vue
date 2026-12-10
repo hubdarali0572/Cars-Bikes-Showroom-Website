@@ -114,11 +114,12 @@ const isInactive = computed(
                                 </div>
 
                                 <div class="min-w-0 flex-1">
-                                    <!-- Name: stored HTML renders here -->
+                                    <!-- Name: plain text -->
                                     <div
-                                        class="theme-heading rich-content text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
-                                        v-html="category.name"
-                                    />
+                                        class="theme-heading text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
+                                    >
+                                        {{ category.name }}
+                                    </div>
                                     <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                         <span
                                             class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
@@ -166,6 +167,18 @@ const isInactive = computed(
                                     </dd>
                                 </div>
                             </dl>
+
+                            <!-- Description -->
+                            <div
+                                class="rounded-[3px] border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+                            >
+                                <div class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
+                                    {{ t("categories.description") }}
+                                </div>
+                                <p class="theme-heading mt-1 whitespace-pre-line break-words text-sm font-normal [overflow-wrap:anywhere]">
+                                    {{ category.description || "—" }}
+                                </p>
+                            </div>
                         </div>
 
                         <!-- Footer -->

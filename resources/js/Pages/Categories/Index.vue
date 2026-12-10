@@ -96,6 +96,7 @@ const startEdit = (category) => {
         name: category.source_name ?? category.name,
         slug: category.slug,
         type: category.type,
+        description: category.description ?? "",
         display_order: category.display_order ?? 0,
         image: category.image,
         status_checking: category.status_checking,
@@ -236,7 +237,7 @@ const confirmDelete = () => {
                                             activeCategory?.id === cat.id,
                                     }"
                                 >
-                                    <!-- Info: Image + Name + Slug -->
+                                    <!-- Info: Image + Name -->
                                     <td class="theme-table-cell">
                                         <div class="flex items-center gap-3">
                                             <div
@@ -268,10 +269,11 @@ const confirmDelete = () => {
                                             </div>
                                             <div class="min-w-0">
                                                 <div
-                                                    class="theme-heading rich-content index-record-title line-clamp-1 cursor-pointer text-sm font-bold tracking-tight hover:underline"
-                                                    v-html="cat.name"
+                                                    class="theme-heading index-record-title line-clamp-1 cursor-pointer text-sm font-bold tracking-tight hover:underline"
                                                     @click="openViewModal(cat)"
-                                                />
+                                                >
+                                                    {{ cat.name }}
+                                                </div>
                                             </div>
                                         </div>
                                     </td>

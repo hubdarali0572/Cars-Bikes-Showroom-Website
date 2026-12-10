@@ -12,7 +12,7 @@ class CategoryTypeFilteringTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_blog_and_service_forms_only_receive_matching_categories(): void
+    public function test_blog_form_receives_blog_categories_and_service_form_receives_active_categories(): void
     {
         $admin = $this->createSuperAdmin();
         $blogCategory = Category::create([
@@ -24,6 +24,12 @@ class CategoryTypeFilteringTest extends TestCase
             'name' => 'Service Category',
             'slug' => 'service-category',
             'type' => 'service',
+        ]);
+        Category::create([
+            'name' => 'Inactive Service Category',
+            'slug' => 'inactive-service-category',
+            'type' => 'service',
+            'status_checking' => 'inactive',
         ]);
         $legacyCategory = Category::create([
             'name' => 'Legacy Category',
@@ -57,12 +63,16 @@ class CategoryTypeFilteringTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Services/Create')
-                ->where('categories', fn ($categories) => collect($categories)->pluck('id')->all() === [$serviceCategory->id])
+                ->where('categories', fn ($categories) => collect($categories)->pluck('id')->all() === [
+                    $blogCategory->id,
+                    $legacyCategory->id,
+                    $serviceCategory->id,
+                ])
                 ->where('subcategories', fn ($subcategories) => collect($subcategories)->pluck('id')->all() === [$serviceSubcategory->id])
             );
     }
 
-    public function test_blog_and_service_endpoints_reject_categories_of_the_other_type(): void
+    public function test_blog_endpoint_rejects_service_categories_and_service_endpoint_rejects_inactive_categories(): void
     {
         $admin = $this->createSuperAdmin();
         $blogCategory = Category::create([
@@ -75,6 +85,12 @@ class CategoryTypeFilteringTest extends TestCase
             'slug' => 'service-category',
             'type' => 'service',
         ]);
+        $inactiveServiceCategory = Category::create([
+            'name' => 'Inactive Service Category',
+            'slug' => 'inactive-service-category',
+            'type' => 'service',
+            'status_checking' => 'inactive',
+        ]);
 
         $this->actingAs($admin)
             ->post(route('contents.store'), [
@@ -85,8 +101,8 @@ class CategoryTypeFilteringTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('services.store'), [
-                'category_id' => $blogCategory->id,
-                'title' => 'Invalid Service Category',
+                'category_id' => $inactiveServiceCategory->id,
+                'title' => 'Inactive Service Category',
             ])
             ->assertSessionHasErrors('category_id');
     }

@@ -60,13 +60,8 @@ class ServiceController extends Controller implements HasMiddleware
     {
         $this->authorize(Permissions::CREATE_SERVICE);
 
-        $categories = OwnerScope::apply(Category::query())->select('id', 'name')
-            ->where('type', 'service')
-            ->orderBy('name')
-            ->get();
-
         return Inertia::render('Services/Create', [
-            'categories' => $categories,
+            'categories' => $this->serviceCategories(),
         ]);
     }
 
@@ -77,7 +72,7 @@ class ServiceController extends Controller implements HasMiddleware
         $this->normalizeJsonInputs($request);
 
         $request->validate([
-            'category_id'         => ['nullable', Rule::exists('categories', 'id')->where('type', 'service')],
+            'category_id'         => ['nullable', $this->categoryExistsRule()],
             'title'               => 'required|string|max:255',
             'slug'                => ['nullable', 'string', 'max:255', Rule::unique('services', 'slug')->whereNull('deleted_at')],
             'icon'                => 'nullable|string|max:255',
@@ -176,10 +171,11 @@ class ServiceController extends Controller implements HasMiddleware
         $this->authorize(Permissions::VIEW_SERVICE);
 
         $service = OwnerScope::apply(Service::query())->with(['category', 'media'])->findOrFail($id);
-        $categories = OwnerScope::apply(Category::query())->select('id', 'name')->where('type', 'service')->orderBy('name')->get();
+
         return Inertia::render('Services/Edit', [
-            'service' => $this->formatServiceForForm($service),
-            'categories' => $categories,
+            'service'    => $this->formatServiceForForm($service),
+            // always include the service's current category so it displays
+            'categories' => $this->serviceCategories($service->category_id),
         ]);
     }
 
@@ -192,7 +188,7 @@ class ServiceController extends Controller implements HasMiddleware
         $this->normalizeJsonInputs($request);
 
         $request->validate([
-            'category_id'         => ['nullable', Rule::exists('categories', 'id')->where('type', 'service')],
+            'category_id'         => ['nullable', $this->categoryExistsRule($service->category_id)],
             'title'               => 'required|string|max:255',
             'slug'                => 'nullable|string|max:255',
             'icon'                => 'nullable|string|max:255',
@@ -219,7 +215,12 @@ class ServiceController extends Controller implements HasMiddleware
         $service->cta_url           = $request->cta_url;
         $service->is_featured       = $request->boolean('is_featured');
         $service->meta_title        = $request->meta_title;
-        $service->meta_description  = $request->meta_description;
+
+        // The form no longer sends meta_description, so only overwrite it
+        // when it is actually present in the request.
+        if ($request->has('meta_description')) {
+            $service->meta_description = $request->meta_description;
+        }
 
         if ($request->filled('status')) {
             $service->status = $request->status;
@@ -234,7 +235,6 @@ class ServiceController extends Controller implements HasMiddleware
         } else {
             $service->published_at = null;
         }
-
 
         // JSON fields: only overwrite when the form actually sent them
         if ($request->has('features')) {
@@ -322,6 +322,41 @@ class ServiceController extends Controller implements HasMiddleware
         $service->delete();
 
         return redirect()->route('services.index')->with('danger', __('ui.flash.service_deleted'));
+    }
+
+    /**
+     * Categories shown in the service form dropdown.
+     * The currently selected category is always included so it still displays.
+     */
+    private function serviceCategories(?int $includeId = null)
+    {
+        return OwnerScope::apply(Category::query())
+            ->select('id', 'name')
+            ->where(function ($query) use ($includeId) {
+                $query->where('status_checking', 'active');
+
+                if ($includeId) {
+                    $query->orWhere('id', $includeId);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Validation rule matching the categories offered in the form.
+     */
+    private function categoryExistsRule(?int $currentId = null)
+    {
+        return Rule::exists('categories', 'id')->where(function ($query) use ($currentId) {
+            $query->where(function ($q) use ($currentId) {
+                $q->where('status_checking', 'active');
+
+                if ($currentId) {
+                    $q->orWhere('id', $currentId);
+                }
+            });
+        });
     }
 
     private function formatServiceForForm(Service $item): array

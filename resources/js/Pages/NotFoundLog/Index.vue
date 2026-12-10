@@ -134,8 +134,8 @@ const dateLocale = computed(() => {
         return "ur-PK";
     }
 
-    if (locale.value === "sv") {
-        return "sv-SE";
+    if (locale.value === "si") {
+        return "sd-PK";
     }
 
     return "en-US";

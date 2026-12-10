@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Client;
-use App\Models\Content;
 use App\Models\LocalizedTranslation;
 use App\Models\Service;
 use App\Models\Team;
+use App\Support\Locales;
 use App\Support\Permissions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +21,11 @@ use Inertia\Response;
 class TranslationController extends Controller
 {
     /**
+     * Locale used by the database translation screen when none is requested.
+     */
+    private const DEFAULT_TRANSLATION_LOCALE = 'ur';
+
+    /**
      * @var array<string, array{model: class-string<Model>, label: string, permission: string, fields: array<string, array{label: string, json?: bool}>}>
      */
     private const TYPES = [
@@ -29,18 +34,6 @@ class TranslationController extends Controller
             'label' => 'Categories',
             'permission' => Permissions::EDIT_CATEGORY,
             'fields' => ['name' => ['label' => 'Name']],
-        ],
-        'contents' => [
-            'model' => Content::class,
-            'label' => 'Blog posts',
-            'permission' => Permissions::EDIT_CONTENT,
-            'fields' => [
-                'title' => ['label' => 'Title'],
-                'excerpt' => ['label' => 'Excerpt'],
-                'body' => ['label' => 'Body'],
-                'meta_title' => ['label' => 'Meta title'],
-                'meta_description' => ['label' => 'Meta description'],
-            ],
         ],
         'services' => [
             'model' => Service::class,
@@ -94,6 +87,7 @@ class TranslationController extends Controller
         $this->authorize($types[$typeKey]['permission']);
         $type = $types[$typeKey];
         $modelClass = $type['model'];
+        $locale = $this->resolveLocale($request->query('locale'));
 
         $records = $modelClass::query()
             ->select(array_values(array_unique([
@@ -124,7 +118,7 @@ class TranslationController extends Controller
             : null;
 
         if ($selectedRecord) {
-            $fields = $this->fieldValues($selectedRecord, $type);
+            $fields = $this->fieldValues($selectedRecord, $type, $locale);
         } else {
             $fields = [];
         }
@@ -139,6 +133,8 @@ class TranslationController extends Controller
             'records' => $records,
             'search' => $request->string('search')->toString(),
             'fields' => $fields,
+            'locale' => $locale,
+            'translationLocales' => $this->translationLocaleOptions(),
         ]);
     }
 
@@ -147,11 +143,13 @@ class TranslationController extends Controller
         $validated = $request->validate([
             'type' => ['required', 'string', 'in:'.implode(',', array_keys(self::TYPES))],
             'record_id' => ['required', 'integer', 'min:1'],
+            'locale' => ['nullable', 'string', 'in:'.implode(',', $this->translationLocales())],
             'translations' => ['nullable', 'array'],
             'translations.*' => ['nullable', 'string'],
         ]);
 
         $type = self::TYPES[$validated['type']];
+        $locale = $this->resolveLocale($validated['locale'] ?? null);
         $this->authorize($type['permission']);
 
         $modelClass = $type['model'];
@@ -197,13 +195,13 @@ class TranslationController extends Controller
             $values[$attribute] = $rawTranslation;
         }
 
-        DB::transaction(function () use ($model, $values): void {
+        DB::transaction(function () use ($model, $values, $locale): void {
             foreach ($values as $attribute => $value) {
                 if ($value === null) {
                     LocalizedTranslation::query()
                         ->where('translatable_type', $model::class)
                         ->where('translatable_id', $model->getKey())
-                        ->where('locale', 'sv')
+                        ->where('locale', $locale)
                         ->where('attribute', $attribute)
                         ->delete();
 
@@ -214,7 +212,7 @@ class TranslationController extends Controller
                     [
                         'translatable_type' => $model::class,
                         'translatable_id' => $model->getKey(),
-                        'locale' => 'sv',
+                        'locale' => $locale,
                         'attribute' => $attribute,
                     ],
                     [
@@ -230,6 +228,7 @@ class TranslationController extends Controller
             ->route('translations.index', [
                 'type' => $validated['type'],
                 'record_id' => $model->getKey(),
+                'locale' => $locale,
             ])
             ->with('success', __('ui.translations.saved'));
     }
@@ -247,15 +246,49 @@ class TranslationController extends Controller
     }
 
     /**
+     * @return list<string>
+     */
+    private function translationLocales(): array
+    {
+        return collect(Locales::enabled())
+            ->pluck('code')
+            ->reject(fn (string $code): bool => $code === Locales::default())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array{code: string, name: string}>
+     */
+    private function translationLocaleOptions(): array
+    {
+        return collect(Locales::options())
+            ->reject(fn (array $locale): bool => $locale['code'] === Locales::default())
+            ->map(fn (array $locale): array => [
+                'code' => $locale['code'],
+                'name' => $locale['name'],
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function resolveLocale(?string $locale): string
+    {
+        return is_string($locale) && in_array($locale, $this->translationLocales(), true)
+            ? $locale
+            : self::DEFAULT_TRANSLATION_LOCALE;
+    }
+
+    /**
      * @param  array{fields: array<string, array{label: string, json?: bool}>}  $type
      * @return list<array{attribute: string, label: string, source: mixed, translation: mixed, json: bool}>
      */
-    private function fieldValues(Model $record, array $type): array
+    private function fieldValues(Model $record, array $type, string $locale): array
     {
         $stored = DB::table('localized_translations')
             ->where('translatable_type', $record::class)
             ->where('translatable_id', $record->getKey())
-            ->where('locale', 'sv')
+            ->where('locale', $locale)
             ->pluck('value', 'attribute');
 
         $fields = [];

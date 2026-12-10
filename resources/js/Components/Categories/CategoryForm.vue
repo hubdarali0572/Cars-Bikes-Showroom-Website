@@ -1,10 +1,8 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import InputError from "@/Components/InputError.vue";
-import RichTextEditor from "@/Components/RichTextEditor.vue";
 import InputLabel from "@/Components/InputLabel.vue";
 import PrimaryButton from "@/Components/PrimaryButton.vue";
-import TextInput from "@/Components/TextInput.vue";
 import { useForm } from "@inertiajs/vue3";
 import { useI18n } from "@/composables/useI18n";
 
@@ -24,6 +22,7 @@ const form = useForm({
     name: "",
     slug: "",
     type: "",
+    description: "",
     display_order: 0,
     image: null,
     status_checking: true,
@@ -67,6 +66,7 @@ const fillForm = (category) => {
     form.name = category?.name ?? "";
     form.slug = category?.slug ?? "";
     form.type = category?.type ?? "";
+    form.description = category?.description ?? "";
     form.display_order = category?.display_order ?? 0;
     form.image = null;
     form.status_checking =
@@ -89,6 +89,7 @@ const resetForm = () => {
     form.name = "";
     form.slug = "";
     form.type = "";
+    form.description = "";
     form.display_order = 0;
     form.image = null;
     form.status_checking = true;
@@ -173,7 +174,7 @@ const submit = () => {
         </div>
 
         <form class="theme-form-body space-y-3" @submit.prevent="submit">
-            <!-- Name -->
+            <!-- Name (plain input) -->
             <div class="flex flex-col">
                 <div class="flex items-center gap-1">
                     <InputLabel
@@ -183,16 +184,20 @@ const submit = () => {
                     />
                     <span class="theme-form-label text-red-500">*</span>
                 </div>
-                <RichTextEditor
+                <input
                     id="category-form-name"
                     v-model="form.name"
+                    type="text"
+                    class="theme-form-input w-full"
                     :placeholder="t('categories.placeholder_name')"
+                    maxlength="255"
+                    required
                 />
                 <InputError :message="form.errors.name" class="mt-1.5" />
                 <InputError :message="form.errors.slug" class="mt-1.5" />
             </div>
 
-            <!-- Type -->
+            <!-- Vehicle Type (plain input) -->
             <div class="flex flex-col">
                 <div class="flex items-center gap-1">
                     <InputLabel
@@ -202,22 +207,36 @@ const submit = () => {
                     />
                     <span class="theme-form-label text-red-500">*</span>
                 </div>
-                <select
+                <input
                     id="category-form-type"
                     v-model="form.type"
-                    class="theme-form-select"
+                    type="text"
+                    class="theme-form-input w-full"
+                    :placeholder="t('categories.placeholder_type')"
+                    maxlength="255"
                     required
-                >
-                    <option value="" disabled>
-                        {{ t("categories.select_type") }}
-                    </option>
-                    <option value="blog">{{ t("categories.type_blog") }}</option>
-                    <option value="service">{{ t("categories.type_service") }}</option>
-               </select>
+                />
                 <InputError :message="form.errors.type" class="mt-1.5" />
             </div>
 
-            <!-- Image Upload (Identical to UserForm) -->
+            <!-- Description (textarea) -->
+            <div class="flex flex-col">
+                <InputLabel
+                    for="category-form-description"
+                    :value="t('categories.description')"
+                    class="theme-form-label"
+                />
+                <textarea
+                    id="category-form-description"
+                    v-model="form.description"
+                    rows="4"
+                    class="theme-form-input w-full"
+                    :placeholder="t('categories.placeholder_description')"
+                ></textarea>
+                <InputError :message="form.errors.description" class="mt-1.5" />
+            </div>
+
+            <!-- Image Upload -->
             <div class="flex flex-col">
                 <InputLabel
                     for="category-form-image"
