@@ -1,0 +1,34 @@
+User-agent: *
+Allow: /
+
+# Authenticated application pages
+Disallow: /profile
+Disallow: /users
+Disallow: /roles
+Disallow: /categories
+Disallow: /contents
+Disallow: /services
+Disallow: /projects
+Disallow: /clients
+Disallow: /teams
+Disallow: /faqs
+Disallow: /activity
+Disallow: /activity-logs
+Disallow: /translations
+Disallow: /media/
+Disallow: /api/
+
+# Auth and admin-only actions; public solution/product pages remain crawlable.
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /confirm-password
+Disallow: /solutions/create
+Disallow: /solutions/*/edit
+Disallow: /products/create
+Disallow: /products/*/edit
+
+# Public content is crawlable; the sitemap lists its canonical URLs.
+Sitemap: https://technofog.com/sitemap.xml

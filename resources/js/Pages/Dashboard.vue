@@ -1,0 +1,705 @@
+<script setup>
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { Head, Link, usePage } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { useI18n } from "@/composables/useI18n";
+import { plainText } from "@/utils/plainText";
+
+const props = defineProps({
+    stats: { type: Object, required: true },
+    canView: { type: Object, required: true },
+    quickActions: { type: Object, required: true },
+    recent: { type: Object, required: true },
+});
+
+const { t } = useI18n();
+const page = usePage();
+const locale = computed(() => page.props.locale || "en");
+
+// Returns the first rich-text value that has real content (ignores empty tags like <p></p>)
+const pick = (...values) => values.find((value) => !!plainText(value)) ?? null;
+
+const statCards = computed(() => [
+    { key: "users", title: t("dashboard.total_users"), icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-3a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11 10v-2a4 4 0 0 0-3-3.87" },
+    { key: "categories", title: t("dashboard.total_categories"), icon: "M3 7h18M3 12h18M3 17h18" },
+    { key: "blogs", title: t("dashboard.total_blogs"), icon: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Zm0 0V21" },
+    { key: "services", title: t("dashboard.total_services"), icon: "M12 3v18m9-9H3m15.36-6.36L5.64 18.36m12.72 0L5.64 5.64" },
+    { key: "clients", title: t("dashboard.total_clients"), icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm-12 10a8 8 0 0 1 16 0M3 4h4m-2-2v4" },
+    { key: "teams", title: t("dashboard.total_team_members"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0m-1-12a3 3 0 0 0 0-6m3 18a6 6 0 0 0-3-5.2" },
+].filter((stat) =>
+    props.canView[stat.key] &&
+    (stat.key !== "users" || page.props.auth?.is_superadmin),
+));
+
+const statusLabel = (status) => {
+    const key = `dashboard.status_${status}`;
+    const label = t(key);
+    return label === key ? status : label;
+};
+
+const activitySections = computed(() => [
+    {
+        key: "blogs",
+        label: t("nav.contents"),
+        detail: (item) => pick(item.category) ?? t("dashboard.uncategorized"),
+        icon: "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
+        available: props.canView.blogs,
+        route: "contents.index",
+    },
+    {
+        key: "faqs",
+        label: t("nav.faqs"),
+        detail: (item) => statusLabel(item.status),
+        icon: "M8.25 6.75h7.5m-7.5 3h7.5m-7.5 3h4.5M6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75Z",
+        available: props.canView.faqs,
+        route: "faqs.index",
+    },
+    {
+        key: "services",
+        label: t("nav.services"),
+        detail: (item) =>
+            pick(item.category, item.short_description) ?? statusLabel(item.status),
+        icon: "M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z",
+        available: props.canView.services,
+        route: "services.index",
+    },
+    {
+        key: "clients",
+        label: t("nav.clients"),
+        detail: (item) =>
+            pick(item.industry, item.person_role) ?? statusLabel(item.status),
+        icon: "M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z",
+        available: props.canView.clients,
+        route: "clients.index",
+    },
+    {
+        key: "teams",
+        label: t("nav.team"),
+        detail: (item) =>
+            pick(item.designation, item.department) ?? statusLabel(item.status),
+        icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0m-1-12a3 3 0 0 0 0-6m3 18a6 6 0 0 0-3-5.2",
+        available: props.canView.teams,
+        route: "teams.index",
+    },
+].filter((section) => section.available));
+
+const toDate = (value) => new Date(String(value || 0).replace(" ", "T"));
+
+const recentActivity = computed(() =>
+    activitySections.value
+        .flatMap((section) =>
+            (props.recent[section.key] || []).map((item, index) => ({
+                key: `${section.key}-${index}-${plainText(item.title || item.name)}`,
+                typeLabel: section.label,
+                icon: section.icon,
+                title: item.title || item.name,
+                detail: section.detail(item),
+                date: item.published_at || item.created_at,
+                route: section.route,
+            })),
+        )
+        .sort((a, b) => toDate(b.date) - toDate(a.date)),
+);
+
+const quickActionItems = computed(() => {
+    const modules = [
+        ["users", t("dashboard.add_user"), t("nav.users"), "users.create", "users.index"],
+        ["categories", t("dashboard.add_category"), t("nav.categories"), "categories.create", "categories.index"],
+        ["blogs", t("dashboard.add_blog"), t("nav.contents"), "contents.create", "contents.index"],
+        ["services", t("dashboard.add_service"), t("nav.services"), "services.create", "services.index"],
+        ["clients", t("dashboard.add_client"), t("nav.clients"), "clients.create", "clients.index"],
+        ["teams", t("dashboard.add_team_member"), t("nav.team"), "teams.create", "teams.index"],
+        ["faqs", t("dashboard.add_faq"), t("nav.faqs"), "faqs.create", "faqs.index"],
+    ];
+
+    return modules.flatMap(([key, addLabel, viewLabel, createRoute, indexRoute]) => {
+        if (props.quickActions[key]) return [[key, addLabel, createRoute]];
+        if (props.canView[key]) return [[key, viewLabel, indexRoute]];
+        return [];
+    });
+});
+
+const formatDate = (value) => {
+    if (!value) return "—";
+    const date = toDate(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return new Intl.DateTimeFormat(locale.value, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+    }).format(date);
+};
+</script>
+
+<template>
+    <Head :title="t('dashboard.title')" />
+
+    <AuthenticatedLayout>
+        <main class="dashboard-page">
+            <header class="dashboard-heading">
+                <div>
+                    <h2>{{ t("dashboard.overview") }}</h2>
+                    <p>{{ t("dashboard.overview_text") }}</p>
+                </div>
+            </header>
+
+            <!-- ROW 1: compact stat cards -->
+            <section
+                class="dashboard-stats"
+                :style="{ '--dashboard-stat-columns': statCards.length }"
+                :aria-label="t('dashboard.statistics')"
+            >
+                <article v-for="stat in statCards" :key="stat.key" class="dashboard-card stat-card">
+                    <span class="stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path :d="stat.icon" />
+                        </svg>
+                    </span>
+                    <div class="stat-copy">
+                        <strong class="stat-value">{{ stats[stat.key] ?? "—" }}</strong>
+                        <p class="stat-label" :title="stat.title">{{ stat.title }}</p>
+                    </div>
+                </article>
+            </section>
+
+            <!-- ROW 2: quick links (50%) + recent activity (50%) -->
+            <section class="dashboard-bottom-grid">
+                <article class="dashboard-card panel-card">
+                    <header class="panel-head">
+                        <h3>{{ t("dashboard.quick_actions") }}</h3>
+                        <p>{{ t("dashboard.quick_actions_hint") }}</p>
+                    </header>
+
+                    <ul v-if="quickActionItems.length" class="row-list">
+                        <li v-for="[key, label, routeName] in quickActionItems" :key="key">
+                            <Link :href="route(routeName)" class="list-row quick-action">
+                                <span class="row-badge" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <path d="M12 5v14m-7-7h14" />
+                                    </svg>
+                                </span>
+                                <span class="row-title">{{ label }}</span>
+                                <span class="row-arrow" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <path d="m9 6 6 6-6 6" />
+                                    </svg>
+                                </span>
+                            </Link>
+                        </li>
+                    </ul>
+                    <p v-else class="empty-state">{{ t("dashboard.no_quick_actions") }}</p>
+                </article>
+
+                <article class="dashboard-card panel-card">
+                    <header class="panel-head">
+                        <h3>{{ t("dashboard.recent_activity") }}</h3>
+                        <p>{{ t("dashboard.recent_activity_hint") }}</p>
+                    </header>
+
+                    <ul v-if="recentActivity.length" class="row-list">
+                        <li v-for="item in recentActivity" :key="item.key">
+                            <div class="list-row activity-row">
+                                <span class="row-badge" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <path :d="item.icon" />
+                                    </svg>
+                                </span>
+                                <div class="row-main">
+                                    <!-- stored HTML tags render here -->
+                                    <strong class="row-title rich-content" v-html="item.title"></strong>
+                                    <span class="row-sub rich-content" v-html="item.detail"></span>
+                                </div>
+                                <div class="row-meta">
+                                    <span class="type-chip">{{ item.typeLabel }}</span>
+                                    <time :datetime="item.date ? item.date.replace(' ', 'T') : undefined">
+                                        {{ formatDate(item.date) }}
+                                    </time>
+                                </div>
+                                <Link
+                                    :href="route(item.route)"
+                                    class="view-action"
+                                    :aria-label="`${t('dashboard.view')} ${item.typeLabel}`"
+                                    :title="`${t('dashboard.view')} ${item.typeLabel}`"
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm7-1a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z" />
+                                    </svg>
+                                </Link>
+                            </div>
+                        </li>
+                    </ul>
+                    <p v-else class="empty-state">{{ t("dashboard.no_recent_records") }}</p>
+                </article>
+            </section>
+        </main>
+    </AuthenticatedLayout>
+</template>
+
+<style scoped>
+/* Theme: sidebar palette only — ink, cyan accent, cool greys */
+.dashboard-page {
+    --ink: var(--color-heading);
+    --accent: var(--color-info-text);
+    --bg-soft: var(--color-badge-bg);
+    --row-hover: var(--color-row-hover);
+    --line: var(--color-border);
+    --muted: var(--color-text-muted);
+    --surface: var(--color-surface);
+
+    padding: 0;
+    color: var(--color-text);
+}
+
+/* ---------- Heading ---------- */
+.dashboard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+}
+
+.dashboard-heading h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(1.3rem, 2vw, 1.7rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.dashboard-heading p {
+    margin: 0.15rem 0 0;
+    font-size: 0.82rem;
+}
+
+
+@keyframes live-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(41 182 246 / 45%); }
+    100% { box-shadow: 0 0 0 7px rgb(41 182 246 / 0%); }
+}
+
+/* ---------- Card base ---------- */
+.dashboard-card {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+/* ---------- ROW 1: small stat cards ---------- */
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(var(--dashboard-stat-columns, 8), minmax(0, 1fr));
+    gap: 0.3rem;
+}
+
+.stat-card {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 52px;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--accent);
+}
+
+.stat-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-modal);
+    transform: translateY(-2px);
+}
+
+.stat-icon {
+    display: grid;
+    width: 1.8rem;
+    height: 1.8rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--bg-soft);
+    color: var(--ink);
+    transition: background 180ms ease, color 180ms ease;
+}
+
+.stat-card .stat-icon {
+    background: var(--accent);
+    color: white;
+}
+
+.stat-card:hover .stat-icon {
+    background: var(--ink);
+    color: var(--accent);
+}
+
+.stat-icon svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.stat-copy {
+    min-width: 0;
+}
+
+.stat-value {
+    display: block;
+    color: #075985;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+}
+
+:global(.dark) .stat-value {
+    color: #7dd3fc;
+}
+
+.stat-label {
+    margin: 0.1rem 0 0;
+    overflow: hidden;
+    font-size: 0.64rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- ROW 2: two equal panels ---------- */
+.dashboard-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    align-items: stretch;
+}
+
+.panel-card {
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+}
+
+.panel-head h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.panel-head p {
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Flush, full-width rows separated by hairlines */
+.row-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row-list li + li {
+    border-top: 1px solid var(--line);
+}
+
+.list-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 50px;
+    padding: 0.45rem 0.9rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background 150ms ease;
+}
+
+/* cyan indicator on the left edge, revealed on hover */
+.list-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform 160ms ease;
+}
+
+a.list-row:hover {
+    background: var(--row-hover);
+}
+
+.list-row:hover::before,
+.activity-row:hover::before {
+    transform: scaleY(1);
+}
+
+.activity-row:hover {
+    background: var(--row-hover);
+}
+
+.row-badge {
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--accent);
+    color:white;
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+a.list-row:hover .row-badge {
+    background: var(--ink);
+    color: var(--accent);
+}
+
+.row-badge svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.row-main {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 0.1rem;
+}
+
+.row-title {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/*
+ * Rich text in a compact row: keep the SAME tags and their formatting
+ * (bold, italic, underline, colors, links, headings stay bold), but lay
+ * block tags out inline so each row stays on one line.
+ */
+.row-title :deep(h1),
+.row-title :deep(h2),
+.row-title :deep(h3),
+.row-title :deep(h4),
+.row-title :deep(h5),
+.row-title :deep(h6),
+.row-title :deep(p),
+.row-title :deep(div),
+.row-title :deep(li),
+.row-sub :deep(h1),
+.row-sub :deep(h2),
+.row-sub :deep(h3),
+.row-sub :deep(h4),
+.row-sub :deep(h5),
+.row-sub :deep(h6),
+.row-sub :deep(p),
+.row-sub :deep(div),
+.row-sub :deep(li) {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.row-title :deep(ul),
+.row-title :deep(ol),
+.row-sub :deep(ul),
+.row-sub :deep(ol) {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row-title :deep(strong),
+.row-title :deep(b),
+.row-title :deep(h1),
+.row-title :deep(h2),
+.row-title :deep(h3),
+.row-title :deep(h4),
+.row-title :deep(h5),
+.row-title :deep(h6),
+.row-sub :deep(strong),
+.row-sub :deep(b),
+.row-sub :deep(h1),
+.row-sub :deep(h2),
+.row-sub :deep(h3),
+.row-sub :deep(h4),
+.row-sub :deep(h5),
+.row-sub :deep(h6) {
+    font-weight: 700;
+}
+
+.row-title :deep(em),
+.row-title :deep(i),
+.row-sub :deep(em),
+.row-sub :deep(i) {
+    font-style: italic;
+}
+
+.row-title :deep(u),
+.row-sub :deep(u) {
+    text-decoration: underline;
+}
+
+.row-title :deep(a),
+.row-sub :deep(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    pointer-events: none;
+}
+
+.row-title :deep(br),
+.row-sub :deep(br) {
+    display: none;
+}
+
+.quick-action .row-title {
+    flex: 1;
+}
+
+.row-sub {
+    overflow: hidden;
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row-meta {
+    display: grid;
+    flex: 0 0 auto;
+    justify-items: end;
+    gap: 0.15rem;
+}
+
+.row-meta time {
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.type-chip {
+    padding: 0.05rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--accent);
+    color: white;
+    font-size: 0.64rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.view-action {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--accent);
+    color: white;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.view-action:hover {
+    background: var(--ink);
+    color: white;
+}
+
+.view-action:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.view-action svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.row-arrow {
+    display: grid;
+    color: var(--muted);
+    transition: color 150ms ease, transform 150ms ease;
+}
+
+.row-arrow svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.quick-action .row-arrow {
+    background: var(--accent);
+    color: white;
+}
+
+.quick-action:hover .row-arrow {
+    color: var(--ink);
+    transform: translateX(3px);
+}
+
+.empty-state {
+    margin: 1.5rem 0;
+    font-size: 0.82rem;
+    text-align: center;
+}
+
+/* ---------- Focus + motion ---------- */
+.list-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+/* ---------- Responsive ---------- */
+@media (max-width: 1399.98px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 991.98px) {
+    .dashboard-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .panel-head p {
+        display: none;
+    }
+}
+</style>
