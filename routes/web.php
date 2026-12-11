@@ -49,10 +49,16 @@ Route::middleware('auth')->group(function () {
     Route::resource('roles', \App\Http\Controllers\RoleController::class);
     // Category Management
     Route::resource('categories', \App\Http\Controllers\CategoryController::class);
-    // Content (Blogs) Management
-    Route::resource('contents', \App\Http\Controllers\ContentController::class);
+    // Brand Management
+    Route::resource('brands', \App\Http\Controllers\BrandController::class);
+    // Vehicle Model Management
+    Route::resource('vehicle_models', \App\Http\Controllers\VehicleModelController::class);
+    // Vehicle Management
+    Route::resource('vehicles', \App\Http\Controllers\VehicleController::class);
     // Service Management
     Route::resource('services', \App\Http\Controllers\ServiceController::class);
+    // Gallery Management
+    Route::resource('galleries', \App\Http\Controllers\GalleryController::class);
     // Client Management
     Route::resource('clients', \App\Http\Controllers\ClientController::class);
     // team Management

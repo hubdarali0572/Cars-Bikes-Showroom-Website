@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Brand;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\VehicleModel;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -37,12 +39,14 @@ class AppServiceProvider extends ServiceProvider
 
         Relation::enforceMorphMap([
             'user' => User::class,
+            'brand' => Brand::class,
             'role' => \App\Models\Role::class,
             'permission' => \App\Models\Permission::class,
             'category' => \App\Models\Category::class,
             'client' => \App\Models\Client::class,
             'team' => \App\Models\Team::class,
             'service' => Service::class,
+            'vehicle_model' => VehicleModel::class,
         ]);
 
         Gate::before(function ($user, ?string $ability = null) {

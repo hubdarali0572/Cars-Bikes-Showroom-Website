@@ -15,6 +15,7 @@ use Inertia\Inertia;
 
 class ServiceController extends Controller implements HasMiddleware
 {
+
     public static function middleware(): array
     {
         return [

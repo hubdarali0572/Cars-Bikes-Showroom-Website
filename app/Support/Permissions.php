@@ -28,12 +28,39 @@ class Permissions
     public const SHOW_CATEGORY = 'show category';
     public const DELETE_CATEGORY = 'delete category';
 
+    // Brand Permissions
+    public const VIEW_BRAND = 'view brand';
+    public const CREATE_BRAND = 'create brand';
+    public const EDIT_BRAND = 'edit brand';
+    public const SHOW_BRAND = 'show brand';
+    public const DELETE_BRAND = 'delete brand';
+
+    // Vechicle Model Permissions
+    public const VIEW_VEHICLE_MODEL = 'view vehicle model';
+    public const CREATE_VEHICLE_MODEL = 'create vehicle model';
+    public const EDIT_VEHICLE_MODEL = 'edit vehicle model';
+    public const SHOW_VEHICLE_MODEL = 'show vehicle model';
+    public const DELETE_VEHICLE_MODEL = 'delete vehicle model';
+
+    // Vechicle  Permissions
+    public const VIEW_VEHICLE = 'view vehicle model';
+    public const CREATE_VEHICLE = 'create vehicle model';
+    public const EDIT_VEHICLE = 'edit vehicle model';
+    public const SHOW_VEHICLE = 'show vehicle model';
+    public const DELETE_VEHICLE = 'delete vehicle model';
+
     // Service Permissions
-    public const VIEW_SERVICE = 'view service'; 
+    public const VIEW_SERVICE = 'view service';
     public const CREATE_SERVICE = 'create service';
     public const EDIT_SERVICE = 'edit service';
     public const SHOW_SERVICE = 'show service';
     public const DELETE_SERVICE = 'delete service';
+    // Gallery Permissions
+    public const VIEW_GALLERY   = 'view gallery';
+    public const CREATE_GALLERY = 'create gallery';
+    public const EDIT_GALLERY   = 'edit gallery';
+    public const SHOW_GALLERY   = 'show gallery';
+    public const DELETE_GALLERY = 'delete gallery';
 
     // Client Permissions
     public const VIEW_CLIENT = 'view client';
@@ -41,7 +68,7 @@ class Permissions
     public const EDIT_CLIENT = 'edit client';
     public const SHOW_CLIENT = 'show client';
     public const DELETE_CLIENT = 'delete client';
-    
+
     // Team Permissions
     public const VIEW_TEAM = 'view team';
     public const CREATE_TEAM = 'create team';
@@ -49,7 +76,7 @@ class Permissions
     public const SHOW_TEAM = 'show team';
     public const DELETE_TEAM = 'delete team';
 
-     // FAQ Permissions
+    // FAQ Permissions
     public const VIEW_FAQ = 'view faq';
     public const CREATE_FAQ = 'create faq';
     public const EDIT_FAQ = 'edit faq';
@@ -92,12 +119,36 @@ class Permissions
             self::EDIT_CATEGORY,
             self::SHOW_CATEGORY,
             self::DELETE_CATEGORY,
+            // Brand Permissions
+            self::VIEW_BRAND,
+            self::CREATE_BRAND,
+            self::EDIT_BRAND,
+            self::SHOW_BRAND,
+            self::DELETE_BRAND,
+            // Vehicle Model Permissions
+            self::VIEW_VEHICLE_MODEL,
+            self::CREATE_VEHICLE_MODEL,
+            self::EDIT_VEHICLE_MODEL,
+            self::SHOW_VEHICLE_MODEL,
+            self::DELETE_VEHICLE_MODEL,
+            // Vehicle Permissions
+            self::VIEW_VEHICLE,
+            self::CREATE_VEHICLE,
+            self::EDIT_VEHICLE,
+            self::SHOW_VEHICLE,
+            self::DELETE_VEHICLE,
             // Service Permissions
             self::VIEW_SERVICE,
             self::CREATE_SERVICE,
             self::EDIT_SERVICE,
             self::SHOW_SERVICE,
             self::DELETE_SERVICE,
+            // Gallery Permissions
+            self::VIEW_GALLERY,
+            self::CREATE_GALLERY,
+            self::SHOW_GALLERY,
+            self::EDIT_GALLERY,
+            self::DELETE_GALLERY,
             // Client Permissions
             self::VIEW_CLIENT,
             self::CREATE_CLIENT,
@@ -154,12 +205,40 @@ class Permissions
                 self::EDIT_CATEGORY,
                 self::DELETE_CATEGORY,
             ],
+            'permissions.groups.brands' => [
+                self::VIEW_BRAND,
+                self::CREATE_BRAND,
+                self::SHOW_BRAND,
+                self::EDIT_BRAND,
+                self::DELETE_BRAND,
+            ],
+            'permissions.groups.VEHICLE_MODELS' => [
+                self::VIEW_VEHICLE_MODEL,
+                self::CREATE_VEHICLE_MODEL,
+                self::SHOW_VEHICLE_MODEL,
+                self::EDIT_VEHICLE_MODEL,
+                self::DELETE_VEHICLE_MODEL,
+            ],
+            'permissions.groups.vehicles' => [
+                self::VIEW_VEHICLE,
+                self::CREATE_VEHICLE,
+                self::SHOW_VEHICLE,
+                self::EDIT_VEHICLE,
+                self::DELETE_VEHICLE,
+            ],
             'permissions.groups.services' => [
                 self::VIEW_SERVICE,
                 self::CREATE_SERVICE,
                 self::SHOW_SERVICE,
                 self::EDIT_SERVICE,
                 self::DELETE_SERVICE,
+            ],
+            'permissions.groups.galleries' => [
+                self::VIEW_GALLERY,
+                self::CREATE_GALLERY,
+                self::SHOW_GALLERY,
+                self::EDIT_GALLERY,
+                self::DELETE_GALLERY,
             ],
             'permissions.groups.clients' => [
                 self::VIEW_CLIENT,
@@ -169,19 +248,19 @@ class Permissions
                 self::DELETE_CLIENT,
             ],
             'permissions.groups.teams' => [
-                    self::VIEW_TEAM,
-                    self::CREATE_TEAM,
-                    self::SHOW_TEAM,
-                    self::EDIT_TEAM,
-                    self::DELETE_TEAM,
-                ],
-                 'permissions.groups.faqs' => [
-                    self::VIEW_FAQ,
-                    self::CREATE_FAQ,
-                    self::SHOW_FAQ,
-                    self::EDIT_FAQ,
-                    self::DELETE_FAQ,
-                ],
+                self::VIEW_TEAM,
+                self::CREATE_TEAM,
+                self::SHOW_TEAM,
+                self::EDIT_TEAM,
+                self::DELETE_TEAM,
+            ],
+            'permissions.groups.faqs' => [
+                self::VIEW_FAQ,
+                self::CREATE_FAQ,
+                self::SHOW_FAQ,
+                self::EDIT_FAQ,
+                self::DELETE_FAQ,
+            ],
             'permissions.groups.not_found_logs' => [
                 self::VIEW_NOT_FOUND_LOG,
                 self::DELETE_NOT_FOUND_LOG,
