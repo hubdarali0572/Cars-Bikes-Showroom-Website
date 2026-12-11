@@ -69,7 +69,11 @@ const goBack = () => {
                     <button
                         type="button"
                         class="theme-text-muted absolute inset-y-0 right-0 flex items-center pr-3 transition-colors hover:text-[var(--color-heading)]"
-                        :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                        :aria-label="
+                            showPassword
+                                ? t('auth.hide_password')
+                                : t('auth.show_password')
+                        "
                         @click="showPassword = !showPassword"
                     >
                         <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">

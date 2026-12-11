@@ -4,6 +4,9 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import { plainText } from "@/utils/plainText";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 defineProps({
     products: {
@@ -18,11 +21,11 @@ const fallbackImage = "/images/hero-news.jpg";
 <template>
     <PublicSiteLayout>
         <Head>
-            <title>Products</title>
+            <title>{{ t("site.products.title") }}</title>
             <meta
                 head-key="description"
                 name="description"
-                content="Explore our range of innovative technology products, software platforms, and digital solutions."
+                :content="t('site.products.meta_description')"
             />
             <link
                 head-key="canonical"
@@ -34,24 +37,24 @@ const fallbackImage = "/images/hero-news.jpg";
         <PublicPageHero
             image="/images/hero-news.jpg"
             object-position="center 40%"
-            alt="Technofog products"
-            kicker="Our Products"
-            title="Technology Products"
-            description="High-performance software platforms and digital products engineered for modern enterprise environments."
-            :crumbs="[{ label: 'Products' }]"
+            :alt="t('site.products.hero_alt')"
+            :kicker="t('site.products.kicker')"
+            :title="t('site.products.hero_title')"
+            :description="t('site.products.hero_description')"
+            :crumbs="[{ label: t('site.products.title') }]"
             :facts="[
-                { icon: 'bolt', label: 'Cutting-edge Tech' },
-                { icon: 'shield', label: 'Enterprise Ready' },
-                { icon: 'chart', label: 'Maximum Impact' },
+                { icon: 'bolt', label: t('site.products.fact_tech') },
+                { icon: 'shield', label: t('site.products.fact_enterprise') },
+                { icon: 'chart', label: t('site.products.fact_impact') },
             ]"
         />
 
         <section class="ps-section">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Featured Products</h2>
+                    <h2 class="ps-h2">{{ t("site.products.featured_heading") }}</h2>
                     <p class="ps-lead">
-                        Discover intelligent tools and platforms engineered to enhance your digital workflows.
+                        {{ t("site.products.featured_lead") }}
                     </p>
                 </div>
 
@@ -79,12 +82,12 @@ const fallbackImage = "/images/hero-news.jpg";
                         </div>
                         <div class="ps-story-body">
                             <p v-if="item.sku" class="ps-story-date">
-                                SKU: {{ item.sku }}
+                                {{ t("site.products.sku", { sku: item.sku }) }}
                             </p>
                             <h3 class="ps-story-name">{{ plainText(item.title) }}</h3>
                             <div class="ps-story-copy rich-content" v-html="item.excerpt" />
                             <span class="ps-btn ps-btn-ghost ps-story-more">
-                                View Product
+                                {{ t("site.products.view_product") }}
                                 <PublicIcon name="arrow" />
                             </span>
                         </div>
@@ -92,9 +95,9 @@ const fallbackImage = "/images/hero-news.jpg";
                 </div>
 
                 <div v-else class="ps-card ps-mt-6" style="padding: 2rem; text-align: center">
-                    <h3 class="ps-h3">Products are coming soon</h3>
+                    <h3 class="ps-h3">{{ t("site.products.empty_heading") }}</h3>
                     <p class="ps-lead" style="margin-left: auto; margin-right: auto">
-                        We are currently listing our products catalog. Check back shortly or contact our sales team.
+                        {{ t("site.products.empty_text") }}
                     </p>
                 </div>
             </div>

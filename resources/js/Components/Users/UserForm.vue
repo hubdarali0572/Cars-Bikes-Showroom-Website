@@ -321,7 +321,11 @@ onUnmounted(() => document.removeEventListener("click", handleClickOutside));
                     <button
                         type="button"
                         class="theme-text-muted absolute inset-y-0 end-0 flex items-center pe-4 transition-colors hover:text-[var(--color-heading)]"
-                        :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                        :aria-label="
+                            showPassword
+                                ? t('auth.hide_password')
+                                : t('auth.show_password')
+                        "
                         @click="showPassword = !showPassword"
                     >
                         <svg

@@ -62,7 +62,7 @@ const submit = () => {
                     v-model="form.email"
                     required
                     autofocus
-                    placeholder="name@company.com"
+                    :placeholder="t('auth.placeholder_email')"
                     autocomplete="username"
                 />
                 <InputError class="mt-1.5" :message="form.errors.email" />

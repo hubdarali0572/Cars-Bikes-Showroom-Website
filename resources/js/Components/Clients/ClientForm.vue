@@ -243,7 +243,7 @@ const submit = () => {
     <div class="theme-form-card theme-split-form-card w-full">
         <form class="theme-form-body space-y-3" @submit.prevent="submit">
             <!-- ── Row 1: Name | Industry | Website URL ── -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <!-- Name -->
                 <div class="flex flex-col">
                     <div class="flex items-center gap-1">
@@ -266,26 +266,6 @@ const submit = () => {
                     <InputError :message="form.errors.slug" class="mt-1.5" />
                 </div>
 
-                <!-- Industry -->
-                <div class="flex flex-col">
-                    <InputLabel
-                        for="client-form-industry"
-                        :value="t('clients.industry')"
-                        class="theme-form-label"
-                    />
-                    <TextInput
-                        id="client-form-industry"
-                        v-model="form.industry"
-                        type="text"
-                        class="theme-form-input"
-                        :placeholder="t('clients.placeholder_industry')"
-                    />
-                    <InputError
-                        :message="form.errors.industry"
-                        class="mt-1.5"
-                    />
-                </div>
-
                 <!-- Website URL -->
                 <div class="flex flex-col">
                     <InputLabel
@@ -305,11 +285,7 @@ const submit = () => {
                         class="mt-1.5"
                     />
                 </div>
-            </div>
-
-            <!-- ── Row 2: Person Name | Person Role | Rating ── -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <!-- Person Name -->
+                 <!-- Person Name -->
                 <div class="flex flex-col">
                     <InputLabel
                         for="client-form-person-name"
@@ -328,7 +304,6 @@ const submit = () => {
                         class="mt-1.5"
                     />
                 </div>
-
                 <!-- Person Role -->
                 <div class="flex flex-col">
                     <InputLabel
@@ -348,6 +323,11 @@ const submit = () => {
                         class="mt-1.5"
                     />
                 </div>
+            </div>
+
+            <!-- ── Row 2: Person Name | Person Role | Rating ── -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+               
 
                 <!-- Rating (dropdown style) -->
                 <div ref="ratingDropdownRef" class="relative flex flex-col">
@@ -425,11 +405,7 @@ const submit = () => {
                     </transition>
                     <InputError :message="form.errors.rating" class="mt-1.5" />
                 </div>
-            </div>
-
-            <!-- ── Row 3: Logo | Status ── -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <!-- Logo Upload -->
+                                <!-- Logo Upload -->
                 <div class="flex flex-col">
                     <InputLabel
                         for="client-form-logo"

@@ -342,8 +342,8 @@ return [
         'form_subtitle' => 'Set name, slug, type, and image.',
         'name' => 'Category Name',
         'slug' => 'Slug',
-        'type_label' => 'Category Type',
-        'select_type' => 'Select category type',
+        'type_label' => 'Vehicle Type',
+        'select_type' => 'Enter vehicle type',
         'type_blog' => 'Blog',
         'type_service' => 'Service',
         'type_solution' => 'Solution',
@@ -353,13 +353,15 @@ return [
         'update_button' => 'Update Category',
         'placeholder_name' => 'Enter category name',
         'placeholder_slug' => 'enter-category-slug',
-        'placeholder_type' => 'Select category type',
+        'placeholder_type' => 'Enter vehicle type',
         'placeholder_order' => '0',
         'select_photo' => 'Select Photo',
         'created_at' => 'Created At',
         'updated_at' => 'Updated At',
         'view_subcategories' => 'Linked Subcategories',
         'no_subcategories' => 'No subcategories linked to this category.',
+        'description' => 'Description',
+        'placeholder_description' => 'Enter description',
     ],
 
     // Service management translations for the admin panel
@@ -368,11 +370,13 @@ return [
         'subtitle' => 'Manage your services, process steps, features and SEO details.',
         'list_title' => 'Service List',
         'info' => 'Service Info',
-        'category' => 'Category',
+        'category' => 'Category Name',
         'subcategory' => 'Subcategory',
-        'status' => 'Publish Status',
+        'status' => 'Status',
         'status_draft' => 'Draft',
         'status_published' => 'Published',
+        'status_scheduled' => 'Scheduled',
+        'published_at' => 'Published At',
         'status_inactive' => 'Inactive',
         'active' => 'Active',
         'inactive' => 'Inactive',
@@ -388,18 +392,17 @@ return [
         'create_title' => 'New Service',
         'edit_title' => 'Edit Service',
         'form_subtitle' => 'Fill in service details, process steps, features, images and SEO fields.',
-        'title_label' => 'Service Title',
+        'title_label' => 'Service Name',
         'slug' => 'Slug',
         'process_steps' => 'Process Steps',
-        'published_at' => 'Published At',
         'banner' => 'Banner',
         'details' => 'Details',
         'thumbnail' => 'Thumbnail',
         'features' => 'Features',
         'gallery' => 'Gallery',
-        'meta_title' => 'Meta Title',
+        'meta_title' => 'Meta Name',
         'meta_description' => 'Meta Description',
-        'select_category' => 'Select a category',
+        'select_category' => 'Select a category Name',
         'select_subcategory' => 'Select a subcategory',
         'all_subcategories' => 'No Subcategory (Direct to Category)',
         'search_category' => 'Search category...',
@@ -426,14 +429,14 @@ return [
         'no_gallery' => 'No gallery images uploaded.',
         'create_button' => 'Create Service',
         'update_button' => 'Update Service',
-        'placeholder_title' => 'Enter service title',
+        'placeholder_title' => 'Enter service Name',
         'placeholder_slug' => 'enter-service-slug',
-        'placeholder_meta_title' => 'Enter SEO meta title',
+        'placeholder_meta_title' => 'Enter SEO meta Name...',
         'placeholder_meta_description' => 'Enter SEO meta description...',
         'created_at' => 'Created At',
         'updated_at' => 'Updated At',
     ],
-  
+
     // Client management translations for the admin panel
     'clients' => [
         // Page / list
@@ -471,7 +474,7 @@ return [
         'update_button' => 'Update Client',
 
         // Form labels
-        'name_label' => 'Client Name',
+        'name_label' => 'Showroom Name',
         'website_url' => 'Website URL',
         'logo' => 'Logo',
         'person_name' => 'Person Name',
@@ -558,7 +561,7 @@ return [
         'created_at' => 'Created At',
         'updated_at' => 'Updated At',
     ],
-        // FAQ management translations for the admin panel
+    // FAQ management translations for the admin panel
     'faqs' => [
         // Page / list
         'title' => 'FAQ Management',
@@ -566,7 +569,7 @@ return [
         'list_title' => 'FAQ List',
         'info' => 'Question Info',
         'slug' => 'Slug',
-        'status' => 'Publish Status',
+        'status' => 'Status',
         'featured' => 'Featured',
         'active' => 'Active',
         'inactive' => 'Inactive',
@@ -751,6 +754,12 @@ return [
         'password_reset_success' => 'Password reset successfully. You can now sign in.',
         'token_invalid' => 'This reset link is invalid or has expired. Please try again.',
         'email_not_found' => 'No account found with that email address.',
+        'show_password' => 'Show password',
+        'hide_password' => 'Hide password',
+        'sign_in_google' => 'Sign in with Google',
+        'sign_in_facebook' => 'Sign in with Facebook',
+        'placeholder_email' => 'name@company.com',
+        'placeholder_full_name' => 'John Doe',
     ],
     // Flash messages for various actions in the admin panel
     'flash' => [

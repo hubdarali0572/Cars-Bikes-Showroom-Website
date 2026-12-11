@@ -3,7 +3,9 @@ import { Head, usePage } from "@inertiajs/vue3";
 import { onMounted, computed } from "vue";
 import PublicSiteHeader from "@/Components/PublicSite/PublicSiteHeader.vue";
 import PublicSiteFooter from "@/Components/PublicSite/PublicSiteFooter.vue";
+import { useI18n } from "@/composables/useI18n";
 
+const { t } = useI18n();
 const cms = computed(() => usePage().props.institution || {});
 const favicon = computed(
     () =>
@@ -31,7 +33,7 @@ onMounted(() => {
                 :href="favicon"
             />
         </Head>
-        <a href="#main-content" class="ps-skip">Skip to main content</a>
+        <a href="#main-content" class="ps-skip">{{ t("site.common.skip_main") }}</a>
         <PublicSiteHeader />
         <main id="main-content">
             <slot />

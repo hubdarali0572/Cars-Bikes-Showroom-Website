@@ -5,6 +5,9 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicAccordion from "@/Components/PublicSite/PublicAccordion.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const cms = computed(() => {
     const value = usePage().props.institution;
@@ -15,146 +18,150 @@ const type = computed(() => {
     return ["school", "college", "university"].includes(value) ? value : "university";
 });
 const typeLabel = computed(
-    () => ({ school: "School", college: "College", university: "University" })[type.value],
+    () => ({
+        school: t("site.admissions.type_school"),
+        college: t("site.admissions.type_college"),
+        university: t("site.admissions.type_university"),
+    })[type.value],
 );
 const studentPortalUrl = computed(() => cms.value.student_portal_url || "/login");
 
-const steps = [
-    { step: 1, title: "Select Program", body: "Choose a programme that matches your academic background and goals." },
-    { step: 2, title: "Check Eligibility", body: "Confirm minimum qualifications, subject requirements, and age criteria where applicable." },
-    { step: 3, title: "Submit Application", body: "Complete the online application with accurate personal and academic details." },
-    { step: 4, title: "Upload Documents", body: "Attach scanned copies of required certificates, photographs, and identity documents." },
-    { step: 5, title: "Pay Application Fee", body: "Pay the non-refundable application fee through the approved banking channels." },
-    { step: 6, title: "Test / Interview", body: "Appear in the entry test and/or interview if required for your selected programme." },
-    { step: 7, title: "Admission Decision", body: "Review merit lists and admission offers published by the admissions office." },
-    { step: 8, title: "Enrollment", body: "Submit dues, complete enrolment formalities, and collect your student credentials." },
-];
+const steps = computed(() => [
+    { step: 1, title: t("site.admissions.step_1_title"), body: t("site.admissions.step_1_body") },
+    { step: 2, title: t("site.admissions.step_2_title"), body: t("site.admissions.step_2_body") },
+    { step: 3, title: t("site.admissions.step_3_title"), body: t("site.admissions.step_3_body") },
+    { step: 4, title: t("site.admissions.step_4_title"), body: t("site.admissions.step_4_body") },
+    { step: 5, title: t("site.admissions.step_5_title"), body: t("site.admissions.step_5_body") },
+    { step: 6, title: t("site.admissions.step_6_title"), body: t("site.admissions.step_6_body") },
+    { step: 7, title: t("site.admissions.step_7_title"), body: t("site.admissions.step_7_body") },
+    { step: 8, title: t("site.admissions.step_8_title"), body: t("site.admissions.step_8_body") },
+]);
 
 const eligibilityByType = {
     school: [
-        { program: "Early Years", level: "Foundation", icon: "star", requirement: "Age 3+" },
-        { program: "Primary", level: "Primary", icon: "book", requirement: "Early Years completion or equivalent" },
-        { program: "Middle School", level: "Middle", icon: "users", requirement: "Primary completion" },
-        { program: "Secondary School", level: "Secondary", icon: "cap", requirement: "Middle School completion" },
-        { program: "O-Level", level: "O-Level", icon: "clipboard", requirement: "Middle or equivalent with subject aptitude" },
-        { program: "A-Level", level: "A-Level", icon: "chart", requirement: "O-Level / Matric with required grades" },
+        { program: t("site.admissions.program_early_years"), level: t("site.admissions.level_foundation"), icon: "star", requirement: t("site.admissions.req_age_3_plus") },
+        { program: t("site.admissions.program_primary"), level: t("site.admissions.level_primary"), icon: "book", requirement: t("site.admissions.req_early_years_completion") },
+        { program: t("site.admissions.program_middle_school"), level: t("site.admissions.level_middle"), icon: "users", requirement: t("site.admissions.req_primary_completion") },
+        { program: t("site.admissions.program_secondary_school"), level: t("site.admissions.level_secondary"), icon: "cap", requirement: t("site.admissions.req_middle_completion") },
+        { program: t("site.admissions.program_o_level"), level: t("site.admissions.level_o_level"), icon: "clipboard", requirement: t("site.admissions.req_middle_or_equivalent_aptitude") },
+        { program: t("site.admissions.program_a_level"), level: t("site.admissions.level_a_level"), icon: "chart", requirement: t("site.admissions.req_o_level_matric_grades") },
     ],
     college: [
-        { program: "FSc Pre-Medical", level: "Intermediate", icon: "heart", requirement: "Matric Science with required marks" },
-        { program: "FSc Pre-Engineering", level: "Intermediate", icon: "cog", requirement: "Matric Science with required marks" },
-        { program: "ICS", level: "Intermediate", icon: "monitor", requirement: "Matric with mathematics" },
-        { program: "I.Com", level: "Intermediate", icon: "briefcase", requirement: "Matric or equivalent" },
-        { program: "Associate Degree in Computer Science", level: "Associate Degree", icon: "monitor", requirement: "Intermediate or equivalent" },
-        { program: "Associate Degree in Business", level: "Associate Degree", icon: "briefcase", requirement: "Intermediate or equivalent" },
+        { program: t("site.admissions.program_fsc_pre_medical"), level: t("site.admissions.level_intermediate"), icon: "heart", requirement: t("site.admissions.req_matric_science_marks") },
+        { program: t("site.admissions.program_fsc_pre_engineering"), level: t("site.admissions.level_intermediate"), icon: "cog", requirement: t("site.admissions.req_matric_science_marks") },
+        { program: t("site.admissions.program_ics"), level: t("site.admissions.level_intermediate"), icon: "monitor", requirement: t("site.admissions.req_matric_math") },
+        { program: t("site.admissions.program_icom"), level: t("site.admissions.level_intermediate"), icon: "briefcase", requirement: t("site.admissions.req_matric_or_equivalent") },
+        { program: t("site.admissions.program_adp_cs"), level: t("site.admissions.level_associate_degree"), icon: "monitor", requirement: t("site.admissions.req_intermediate_or_equivalent") },
+        { program: t("site.admissions.program_adp_business"), level: t("site.admissions.level_associate_degree"), icon: "briefcase", requirement: t("site.admissions.req_intermediate_or_equivalent") },
     ],
     university: [
-        { program: "BS Computer Science", level: "Undergraduate", icon: "monitor", requirement: "Intermediate / A-Level with mathematics" },
-        { program: "BS Software Engineering", level: "Undergraduate", icon: "cog", requirement: "Intermediate / A-Level with mathematics" },
-        { program: "BS Information Technology", level: "Undergraduate", icon: "monitor", requirement: "Intermediate / A-Level" },
-        { program: "BBA", level: "Undergraduate", icon: "briefcase", requirement: "Intermediate / A-Level" },
-        { program: "BS Mathematics", level: "Undergraduate", icon: "chart", requirement: "Intermediate / A-Level with mathematics" },
-        { program: "MBA", level: "Graduate", icon: "briefcase", requirement: "Bachelor’s degree with required CGPA" },
-        { program: "MS Programs", level: "Graduate", icon: "cap", requirement: "Relevant bachelor’s degree" },
-        { program: "PhD Programs", level: "Doctoral", icon: "star", requirement: "MS / MPhil in a relevant field" },
+        { program: t("site.admissions.program_bs_cs"), level: t("site.admissions.level_undergraduate"), icon: "monitor", requirement: t("site.admissions.req_intermediate_alevel_math") },
+        { program: t("site.admissions.program_bs_se"), level: t("site.admissions.level_undergraduate"), icon: "cog", requirement: t("site.admissions.req_intermediate_alevel_math") },
+        { program: t("site.admissions.program_bs_it"), level: t("site.admissions.level_undergraduate"), icon: "monitor", requirement: t("site.admissions.req_intermediate_alevel") },
+        { program: t("site.admissions.program_bba"), level: t("site.admissions.level_undergraduate"), icon: "briefcase", requirement: t("site.admissions.req_intermediate_alevel") },
+        { program: t("site.admissions.program_bs_math"), level: t("site.admissions.level_undergraduate"), icon: "chart", requirement: t("site.admissions.req_intermediate_alevel_math") },
+        { program: t("site.admissions.program_mba"), level: t("site.admissions.level_graduate"), icon: "briefcase", requirement: t("site.admissions.req_bachelors_cgpa") },
+        { program: t("site.admissions.program_ms"), level: t("site.admissions.level_graduate"), icon: "cap", requirement: t("site.admissions.req_relevant_bachelors") },
+        { program: t("site.admissions.program_phd"), level: t("site.admissions.level_doctoral"), icon: "star", requirement: t("site.admissions.req_ms_mphil_relevant") },
     ],
 };
 
 const feesByType = {
     school: [
-        { program: "Early Years", admission: 15000, tuition: 42000, other: 8000 },
-        { program: "Primary", admission: 18000, tuition: 48000, other: 9000 },
-        { program: "Middle School", admission: 20000, tuition: 54000, other: 10000 },
-        { program: "O-Level", admission: 25000, tuition: 72000, other: 12000 },
-        { program: "A-Level", admission: 28000, tuition: 85000, other: 14000 },
+        { program: t("site.admissions.program_early_years"), admission: 15000, tuition: 42000, other: 8000 },
+        { program: t("site.admissions.program_primary"), admission: 18000, tuition: 48000, other: 9000 },
+        { program: t("site.admissions.program_middle_school"), admission: 20000, tuition: 54000, other: 10000 },
+        { program: t("site.admissions.program_o_level"), admission: 25000, tuition: 72000, other: 12000 },
+        { program: t("site.admissions.program_a_level"), admission: 28000, tuition: 85000, other: 14000 },
     ],
     college: [
-        { program: "FSc Pre-Medical", admission: 20000, tuition: 55000, other: 10000 },
-        { program: "FSc Pre-Engineering", admission: 20000, tuition: 55000, other: 10000 },
-        { program: "ICS", admission: 22000, tuition: 58000, other: 11000 },
-        { program: "I.Com", admission: 18000, tuition: 48000, other: 9000 },
-        { program: "Associate Degree Programs", admission: 25000, tuition: 65000, other: 12000 },
+        { program: t("site.admissions.program_fsc_pre_medical"), admission: 20000, tuition: 55000, other: 10000 },
+        { program: t("site.admissions.program_fsc_pre_engineering"), admission: 20000, tuition: 55000, other: 10000 },
+        { program: t("site.admissions.program_ics"), admission: 22000, tuition: 58000, other: 11000 },
+        { program: t("site.admissions.program_icom"), admission: 18000, tuition: 48000, other: 9000 },
+        { program: t("site.admissions.program_adp_programs"), admission: 25000, tuition: 65000, other: 12000 },
     ],
     university: [
-        { program: "BS Computer Science", admission: 25000, tuition: 110000, other: 15000 },
-        { program: "BS Software Engineering", admission: 25000, tuition: 115000, other: 15000 },
-        { program: "BBA", admission: 22000, tuition: 95000, other: 12000 },
-        { program: "MBA", admission: 30000, tuition: 140000, other: 18000 },
-        { program: "MS Programs", admission: 28000, tuition: 125000, other: 16000 },
-        { program: "PhD Programs", admission: 35000, tuition: 150000, other: 20000 },
+        { program: t("site.admissions.program_bs_cs"), admission: 25000, tuition: 110000, other: 15000 },
+        { program: t("site.admissions.program_bs_se"), admission: 25000, tuition: 115000, other: 15000 },
+        { program: t("site.admissions.program_bba"), admission: 22000, tuition: 95000, other: 12000 },
+        { program: t("site.admissions.program_mba"), admission: 30000, tuition: 140000, other: 18000 },
+        { program: t("site.admissions.program_ms"), admission: 28000, tuition: 125000, other: 16000 },
+        { program: t("site.admissions.program_phd"), admission: 35000, tuition: 150000, other: 20000 },
     ],
 };
 
-const documents = [
-    { name: "CNIC / B-Form", icon: "clipboard", body: "Valid CNIC or Form-B of the applicant." },
-    { name: "Recent Photograph", icon: "user", body: "Passport-size colour photograph on a white background." },
-    { name: "Previous Academic Certificate", icon: "cap", body: "Certificate of the last institution attended." },
-    { name: "Result Card", icon: "chart", body: "Official mark sheet of the qualifying examination." },
-    { name: "Domicile", icon: "pin", body: "Domicile certificate of the applicant or parent." },
-    { name: "Transfer Certificate", icon: "download", body: "Required only if transferring from another institution." },
-];
+const documents = computed(() => [
+    { name: t("site.admissions.doc_cnic_name"), icon: "clipboard", body: t("site.admissions.doc_cnic_body") },
+    { name: t("site.admissions.doc_photo_name"), icon: "user", body: t("site.admissions.doc_photo_body") },
+    { name: t("site.admissions.doc_certificate_name"), icon: "cap", body: t("site.admissions.doc_certificate_body") },
+    { name: t("site.admissions.doc_result_name"), icon: "chart", body: t("site.admissions.doc_result_body") },
+    { name: t("site.admissions.doc_domicile_name"), icon: "pin", body: t("site.admissions.doc_domicile_body") },
+    { name: t("site.admissions.doc_transfer_name"), icon: "download", body: t("site.admissions.doc_transfer_body") },
+]);
 
-const scholarships = [
+const scholarships = computed(() => [
     {
-        title: "Merit Scholarship",
+        title: t("site.admissions.scholarship_merit_title"),
         icon: "star",
-        eligibility: "Outstanding previous academic results and high entry-test standing.",
-        benefits: "Tuition fee concession of up to 50% for the first academic year.",
-        deadline: "15 September 2026",
+        eligibility: t("site.admissions.scholarship_merit_eligibility"),
+        benefits: t("site.admissions.scholarship_merit_benefits"),
+        deadline: t("site.admissions.date_15_sep_2026"),
     },
     {
-        title: "Need-Based Scholarship",
+        title: t("site.admissions.scholarship_need_title"),
         icon: "heart",
-        eligibility: "Demonstrated financial need with supporting documentation.",
-        benefits: "Partial tuition support assessed by the scholarship committee.",
-        deadline: "15 September 2026",
+        eligibility: t("site.admissions.scholarship_need_eligibility"),
+        benefits: t("site.admissions.scholarship_need_benefits"),
+        deadline: t("site.admissions.date_15_sep_2026"),
     },
     {
-        title: "Sports Scholarship",
+        title: t("site.admissions.scholarship_sports_title"),
         icon: "trophy",
-        eligibility: "Verified achievement at board, district, or national level in a recognized sport.",
-        benefits: "Fee concession and access to coaching facilities.",
-        deadline: "10 September 2026",
+        eligibility: t("site.admissions.scholarship_sports_eligibility"),
+        benefits: t("site.admissions.scholarship_sports_benefits"),
+        deadline: t("site.admissions.date_10_sep_2026"),
     },
     {
-        title: "Special Talent Scholarship",
+        title: t("site.admissions.scholarship_talent_title"),
         icon: "bolt",
-        eligibility: "Exceptional performance in science, arts, debate, or innovation competitions.",
-        benefits: "Award letter and academic fee relief for one year.",
-        deadline: "10 September 2026",
+        eligibility: t("site.admissions.scholarship_talent_eligibility"),
+        benefits: t("site.admissions.scholarship_talent_benefits"),
+        deadline: t("site.admissions.date_10_sep_2026"),
     },
     {
-        title: "Kinship Scholarship",
+        title: t("site.admissions.scholarship_kinship_title"),
         icon: "users",
-        eligibility: "Two or more siblings enrolled concurrently at the institution.",
-        benefits: "Tuition concession of up to 25% for the additional sibling.",
-        deadline: "15 September 2026",
+        eligibility: t("site.admissions.scholarship_kinship_eligibility"),
+        benefits: t("site.admissions.scholarship_kinship_benefits"),
+        deadline: t("site.admissions.date_15_sep_2026"),
     },
     {
-        title: "Financial Assistance",
+        title: t("site.admissions.scholarship_financial_title"),
         icon: "briefcase",
-        eligibility: "Enrolled students facing sudden financial hardship.",
-        benefits: "Installment plans or emergency assistance as approved.",
-        deadline: "Open throughout the session",
+        eligibility: t("site.admissions.scholarship_financial_eligibility"),
+        benefits: t("site.admissions.scholarship_financial_benefits"),
+        deadline: t("site.admissions.deadline_open_session"),
     },
-];
+]);
 
-const dates = [
-    { label: "Application Opening", date: "01 August 2026" },
-    { label: "Application Deadline", date: "15 September 2026" },
-    { label: "Entry Test", date: "22 September 2026" },
-    { label: "Interview", date: "28 September 2026" },
-    { label: "Merit List", date: "05 October 2026" },
-    { label: "Fee Submission", date: "12 October 2026" },
-];
+const dates = computed(() => [
+    { label: t("site.admissions.date_application_opening_label"), date: t("site.admissions.date_01_aug_2026") },
+    { label: t("site.admissions.date_application_deadline_label"), date: t("site.admissions.date_15_sep_2026") },
+    { label: t("site.admissions.date_entry_test_label"), date: t("site.admissions.date_22_sep_2026") },
+    { label: t("site.admissions.date_interview_label"), date: t("site.admissions.date_28_sep_2026") },
+    { label: t("site.admissions.date_merit_list_label"), date: t("site.admissions.date_05_oct_2026") },
+    { label: t("site.admissions.date_fee_submission_label"), date: t("site.admissions.date_12_oct_2026") },
+]);
 
-const faqs = [
-    { q: "When do admissions open?", a: "Admissions for academic session 2026–27 open on 01 August 2026. The application deadline is 15 September 2026." },
-    { q: "How can I apply?", a: "Submit the online application from the Admissions page, upload the required documents, and pay the application fee. You may also visit the admissions office during office hours for guidance." },
-    { q: "What documents are required?", a: "Applicants should prepare CNIC or B-Form, a recent photograph, previous academic certificate, result card, domicile, and a transfer certificate if moving from another institution." },
-    { q: "Is there an admission test?", a: "Selected programmes require an entry test and/or interview. Test dates are published under Important Dates and on the notices board." },
-    { q: "How can I pay the application fee?", a: "The application fee can be paid through the designated bank challan or the approved online payment channel listed on the application form. Keep the receipt for your records." },
-    { q: "Are scholarships available?", a: "Yes. Merit, need-based, sports, special talent, kinship, and financial assistance options are available. Review eligibility, benefits, and deadlines on the Admissions page." },
-];
+const faqs = computed(() => [
+    { q: t("site.admissions.faq_1_q"), a: t("site.admissions.faq_1_a") },
+    { q: t("site.admissions.faq_2_q"), a: t("site.admissions.faq_2_a") },
+    { q: t("site.admissions.faq_3_q"), a: t("site.admissions.faq_3_a") },
+    { q: t("site.admissions.faq_4_q"), a: t("site.admissions.faq_4_a") },
+    { q: t("site.admissions.faq_5_q"), a: t("site.admissions.faq_5_a") },
+    { q: t("site.admissions.faq_6_q"), a: t("site.admissions.faq_6_a") },
+]);
 
 const eligibility = computed(() => eligibilityByType[type.value] || eligibilityByType.university);
 const fees = computed(() =>
@@ -169,11 +176,11 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
 
 <template>
     <PublicSiteLayout>
-        <Head title="Admissions">
+        <Head :title="t('site.admissions.page_title')">
             <meta
                 head-key="description"
                 name="description"
-                content="Admissions are open for academic session 2026–27. Review eligibility, fees, scholarships, required documents, and important dates."
+                :content="t('site.admissions.meta_description')"
             />
             <link head-key="canonical" rel="canonical" :href="route('publicSite.admissions')" />
         </Head>
@@ -181,22 +188,22 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
         <PublicPageHero
             image="/images/hero-admissions.jpg"
             object-position="center 38%"
-            alt="Students beginning their academic journey"
-            kicker="Academic Session 2026–27"
-            title="Admissions Open 2026–27"
-            description="Begin your educational journey with an institution committed to excellence, innovation, and student success. Review eligibility, fees, scholarships, and key dates below."
-            :crumbs="[{ label: 'Admissions' }]"
+            :alt="t('site.admissions.hero_alt')"
+            :kicker="t('site.admissions.hero_kicker')"
+            :title="t('site.admissions.hero_title')"
+            :description="t('site.admissions.hero_description')"
+            :crumbs="[{ label: t('site.admissions.crumb_admissions') }]"
             :facts="[
-                { icon: 'calendar', label: 'Apply by 15 September 2026' },
-                { icon: 'clipboard', label: 'Entry Test 22 September' },
-                { icon: 'star', label: 'Scholarships Available' },
-                { icon: 'pin', label: 'Lahore Campus' },
+                { icon: 'calendar', label: t('site.admissions.fact_apply_by') },
+                { icon: 'clipboard', label: t('site.admissions.fact_entry_test') },
+                { icon: 'star', label: t('site.admissions.fact_scholarships') },
+                { icon: 'pin', label: t('site.admissions.fact_campus') },
             ]"
         >
             <template #actions>
-                <a href="#apply" class="ps-btn ps-btn-primary">Apply Online</a>
+                <a href="#apply" class="ps-btn ps-btn-primary">{{ t('site.admissions.apply_online') }}</a>
                 <Link :href="`${route('publicSite.news')}#downloads`" class="ps-btn ps-btn-outline">
-                    Download Prospectus
+                    {{ t('site.admissions.download_prospectus') }}
                 </Link>
             </template>
         </PublicPageHero>
@@ -204,8 +211,8 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
         <section id="eligibility" class="ps-section ps-section-muted">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Eligibility</h2>
-                    <p class="ps-lead">Minimum academic requirements for {{ typeLabel.toLowerCase() }} programmes currently offered.</p>
+                    <h2 class="ps-h2">{{ t('site.admissions.eligibility_title') }}</h2>
+                    <p class="ps-lead">{{ t('site.admissions.eligibility_lead', { type: typeLabel.toLowerCase() }) }}</p>
                 </div>
                 <div class="ps-grid ps-grid-2">
                     <article
@@ -235,8 +242,8 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
         <section class="ps-section">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Required Documents</h2>
-                    <p class="ps-lead">Prepare these documents before submitting an application. Scanned colour copies are accepted with the online form.</p>
+                    <h2 class="ps-h2">{{ t('site.admissions.documents_title') }}</h2>
+                    <p class="ps-lead">{{ t('site.admissions.documents_lead') }}</p>
                 </div>
                 <div class="ps-grid ps-grid-3">
                     <article
@@ -263,8 +270,8 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
         <section id="scholarships" class="ps-section">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Scholarships</h2>
-                    <p class="ps-lead">Six award routes covering academic merit, financial need, sport, talent, kinship, and emergency assistance.</p>
+                    <h2 class="ps-h2">{{ t('site.admissions.scholarships_title') }}</h2>
+                    <p class="ps-lead">{{ t('site.admissions.scholarships_lead') }}</p>
                 </div>
                 <div class="ps-grid ps-grid-3">
                     <article
@@ -283,12 +290,12 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
                         </div>
                         <h3 class="ps-unit-name">{{ item.title }}</h3>
                         <div class="ps-unit-meta">
-                            <p class="ps-unit-meta-row"><strong>Eligibility:</strong> {{ item.eligibility }}</p>
-                            <p class="ps-unit-meta-row"><strong>Benefits:</strong> {{ item.benefits }}</p>
+                            <p class="ps-unit-meta-row"><strong>{{ t('site.admissions.label_eligibility') }}:</strong> {{ item.eligibility }}</p>
+                            <p class="ps-unit-meta-row"><strong>{{ t('site.admissions.label_benefits') }}:</strong> {{ item.benefits }}</p>
                         </div>
                         <p class="ps-unit-deadline">
                             <PublicIcon name="calendar" />
-                            <span>Deadline: {{ item.deadline }}</span>
+                            <span>{{ t('site.admissions.label_deadline') }}: {{ item.deadline }}</span>
                         </p>
                     </article>
                 </div>
@@ -298,7 +305,7 @@ const rupees = (value) => `Rs ${Number(value).toLocaleString("en-PK")}`;
         <section class="ps-section ps-section-muted">
             <div class="ps-container" style="max-width: 48rem">
                 <div class="ps-section-head">
-                    <h2 class="ps-h2">Admission FAQ</h2>
+                    <h2 class="ps-h2">{{ t('site.admissions.faq_title') }}</h2>
                 </div>
                 <PublicAccordion v-for="item in faqs" :key="item.q" :question="item.q">
                     {{ item.a }}

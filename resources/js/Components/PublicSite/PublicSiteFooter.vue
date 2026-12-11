@@ -4,7 +4,9 @@ import { computed, ref } from "vue";
 import InstitutionLogo from "@/Components/PublicSite/InstitutionLogo.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import PublicModal from "@/Components/PublicSite/PublicModal.vue";
+import { useI18n } from "@/composables/useI18n";
 
+const { t } = useI18n();
 const cms = computed(() => usePage().props.institution || {});
 const name = computed(() => cms.value.name || "Technofog");
 const phone = computed(() => cms.value.phone || "+1 (214) 477-9291");
@@ -21,30 +23,30 @@ const social = computed(() => ({
 
 const legalCopy = {
     privacy: {
-        title: "Privacy Policy",
-        body: "Technofog uses information submitted through this website to respond to enquiries and provide requested services. Personal information is not sold to third parties.",
+        title: t("site.footer.privacy"),
+        body: t("site.footer.privacy_body"),
     },
     terms: {
-        title: "Terms & Conditions",
-        body: "Website content is provided for general information about Technofog and its services. Service availability and details may change; agreed work is governed by the applicable proposal or service agreement.",
+        title: t("site.footer.terms"),
+        body: t("site.footer.terms_body"),
     },
     accessibility: {
-        title: "Accessibility",
-        body: "We aim to keep this website usable with keyboard navigation, readable contrast, and descriptive labels. If you encounter a barrier, please contact us through the Contact Us page.",
+        title: t("site.footer.accessibility"),
+        body: t("site.footer.accessibility_body"),
     },
 };
 
 const linkColumns = [
     [
-        { label: "About", href: route("publicSite.about") },
-        { label: "Team", href: `${route("publicSite.about")}#leadership` },
-        { label: "Testimonials", href: route("publicSite.about") },
+        { label: t("site.footer.about"), href: route("publicSite.about") },
+        { label: t("site.footer.team"), href: `${route("publicSite.about")}#leadership` },
+        { label: t("site.footer.testimonials"), href: route("publicSite.about") },
     ],
     [
-        { label: "Services", href: route("publicSite.academics") },
-        { label: "News & Blog", href: route("publicSite.news") },
-        { label: "Clients", href: route("publicSite.home") },
-        { label: "Contact Us", href: route("publicSite.contact") },
+        { label: t("site.footer.services"), href: route("publicSite.academics") },
+        { label: t("site.footer.news_blog"), href: route("publicSite.news") },
+        { label: t("site.footer.clients"), href: route("publicSite.home") },
+        { label: t("site.footer.contact_us"), href: route("publicSite.contact") },
     ],
 ];
 
@@ -68,7 +70,7 @@ const phoneHref = computed(() => `tel:${phone.value.replace(/[^\d+]/g, "")}`);
                     <div class="ps-social ps-mt-6">
                         <a
                             :href="social.linkedin"
-                            aria-label="LinkedIn"
+                            :aria-label="t('site.footer.linkedin')"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -76,7 +78,7 @@ const phoneHref = computed(() => `tel:${phone.value.replace(/[^\d+]/g, "")}`);
                         </a>
                         <a
                             :href="social.facebook"
-                            aria-label="Facebook"
+                            :aria-label="t('site.footer.facebook')"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -84,24 +86,24 @@ const phoneHref = computed(() => `tel:${phone.value.replace(/[^\d+]/g, "")}`);
                         </a>
                         <a
                             :href="social.instagram"
-                            aria-label="Instagram"
+                            :aria-label="t('site.footer.instagram')"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
                             <PublicIcon name="instagram" class="h-5 w-5" />
                         </a>
-                        <a :href="social.email" aria-label="Email">
+                        <a :href="social.email" :aria-label="t('site.footer.email')">
                             <PublicIcon name="mail" class="h-5 w-5" />
                         </a>
                     </div>
                     <a :href="phoneHref" class="ps-footer-phone">
-                        Call Us: {{ phone }}
+                        {{ t("site.footer.call_us", { phone }) }}
                     </a>
                 </div>
 
                 <div class="ps-footer-links">
                     <div class="ps-footer-heading">
-                        <h3>Links</h3>
+                        <h3>{{ t("site.footer.links") }}</h3>
                         <span aria-hidden="true"></span>
                     </div>
                     <div class="ps-footer-link-columns">
@@ -119,10 +121,10 @@ const phoneHref = computed(() => `tel:${phone.value.replace(/[^\d+]/g, "")}`);
 
                 <div class="ps-footer-partner">
                     <div class="ps-footer-heading">
-                        <h3>Trusted Technology Partner</h3>
+                        <h3>{{ t("site.footer.trusted_partner") }}</h3>
                         <span aria-hidden="true"></span>
                     </div>
-                    <div class="ps-partner-badge" aria-label="Zoho Authorized Partner">
+                    <div class="ps-partner-badge" :aria-label="t('site.footer.zoho_authorized')">
                         <div class="ps-partner-logo">
                             <svg
                                 class="ps-partner-symbol"
@@ -138,18 +140,18 @@ const phoneHref = computed(() => `tel:${phone.value.replace(/[^\d+]/g, "")}`);
                             <span>ZOHO</span>
                         </div>
                         <div class="ps-partner-copy">
-                            <strong>Zoho</strong>
-                            <span>Authorized<br />Partner</span>
+                            <strong>{{ t("site.footer.zoho") }}</strong>
+                            <span>{{ t("site.footer.authorized") }}<br />{{ t("site.footer.partner") }}</span>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="ps-footer-bottom">
-                <p class="ps-mb-0">© {{ year }} {{ name }}. All Rights Reserved.</p>
+                <p class="ps-mb-0">{{ t("site.footer.all_rights", { year, name }) }}</p>
                 <div class="ps-footer-legal">
-                    <button type="button" @click="legal = 'privacy'">Privacy Policy</button>
-                    <button type="button" @click="legal = 'terms'">Terms &amp; Conditions</button>
-                    <button type="button" @click="legal = 'accessibility'">Accessibility</button>
+                    <button type="button" @click="legal = 'privacy'">{{ t("site.footer.privacy") }}</button>
+                    <button type="button" @click="legal = 'terms'">{{ t("site.footer.terms") }}</button>
+                    <button type="button" @click="legal = 'accessibility'">{{ t("site.footer.accessibility") }}</button>
                 </div>
             </div>
         </div>

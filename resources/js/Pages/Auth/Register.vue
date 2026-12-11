@@ -57,7 +57,7 @@ const submit = () => {
                     v-model="form.name"
                     required
                     autofocus
-                    placeholder="John Doe"
+                    :placeholder="t('auth.placeholder_full_name')"
                     autocomplete="name"
                 />
                 <InputError class="mt-1.5" :message="form.errors.name" />
@@ -72,7 +72,7 @@ const submit = () => {
                     class="mt-1.5"
                     v-model="form.email"
                     required
-                    placeholder="name@company.com"
+                    :placeholder="t('auth.placeholder_email')"
                     autocomplete="username"
                 />
                 <InputError class="mt-1.5" :message="form.errors.email" />
@@ -95,7 +95,11 @@ const submit = () => {
                         type="button"
                         class="theme-text-muted absolute inset-y-0 right-0 flex items-center pr-3 transition-colors hover:text-[var(--color-heading)] focus:outline-none"
                         @click="showPassword = !showPassword"
-                        :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                        :aria-label="
+                            showPassword
+                                ? t('auth.hide_password')
+                                : t('auth.show_password')
+                        "
                     >
                         <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.644C3.483 8.613 8.242 4.5 12 4.5c3.758 0 8.517 4.113 9.964 7.178.07.147.07.315 0 .462-1.447 3.065-4.206 7.178-9.964 7.178-3.758 0-8.517-4.113-9.964-7.178Z" />
@@ -126,7 +130,11 @@ const submit = () => {
                         type="button"
                         class="theme-text-muted absolute inset-y-0 right-0 flex items-center pr-3 transition-colors hover:text-[var(--color-heading)] focus:outline-none"
                         @click="showConfirmPassword = !showConfirmPassword"
-                        :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
+                        :aria-label="
+                            showConfirmPassword
+                                ? t('auth.hide_password')
+                                : t('auth.show_password')
+                        "
                     >
                         <svg v-if="!showConfirmPassword" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.644C3.483 8.613 8.242 4.5 12 4.5c3.758 0 8.517 4.113 9.964 7.178.07.147.07.315 0 .462-1.447 3.065-4.206 7.178-9.964 7.178-3.758 0-8.517-4.113-9.964-7.178Z" />

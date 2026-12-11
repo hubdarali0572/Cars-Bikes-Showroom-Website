@@ -23,18 +23,18 @@ class DatabaseContentTranslatorTest extends TestCase
         Http::fake([
             'api.mymemory.translated.net/*' => Http::response([
                 'responseStatus' => 200,
-                'responseData' => ['translatedText' => 'Hej världen'],
+                'responseData' => ['translatedText' => 'ہیلو دنیا'],
             ]),
         ]);
 
         $translator = app(DatabaseContentTranslator::class);
 
-        $this->assertSame('Hej världen', $translator->translate('Hello world'));
-        $this->assertSame('Hej världen', $translator->translate('Hello world'));
+        $this->assertSame('ہیلو دنیا', $translator->translate('Hello world', null, true, 'ur'));
+        $this->assertSame('ہیلو دنیا', $translator->translate('Hello world', null, true, 'ur'));
 
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => $request['q'] === 'Hello world'
-            && $request['langpair'] === 'en|sv'
+            && $request['langpair'] === 'en|ur'
             && ! str_contains($request->url(), 'key='));
     }
 
@@ -43,7 +43,7 @@ class DatabaseContentTranslatorTest extends TestCase
         Http::fake([
             'api.mymemory.translated.net/*' => fn (Request $request) => Http::response([
                 'responseStatus' => 200,
-                'responseData' => ['translatedText' => 'sv:'.$request['q']],
+                'responseData' => ['translatedText' => 'ur:'.$request['q']],
             ]),
         ]);
 
@@ -53,14 +53,14 @@ class DatabaseContentTranslatorTest extends TestCase
             'url' => 'https://example.test/page',
             'id' => 42,
             'details' => ['description' => 'English description'],
-        ]);
+        ], null, true, 'ur');
 
         $this->assertSame([
-            'title' => 'sv:English title',
+            'title' => 'ur:English title',
             'author' => 'Jane Doe',
             'url' => 'https://example.test/page',
             'id' => 42,
-            'details' => ['description' => 'sv:English description'],
+            'details' => ['description' => 'ur:English description'],
         ], $result);
         Http::assertSentCount(2);
     }
@@ -76,25 +76,25 @@ class DatabaseContentTranslatorTest extends TestCase
 
         $source = str_repeat('å', 600);
 
-        $this->assertSame($source, app(DatabaseContentTranslator::class)->translate($source));
+        $this->assertSame($source, app(DatabaseContentTranslator::class)->translate($source, null, true, 'ur'));
 
         Http::assertSentCount(3);
         Http::assertSent(fn (Request $request) => strlen($request['q']) <= 450);
     }
 
-    public function test_it_only_translates_role_labels_for_swedish(): void
+    public function test_it_only_translates_role_labels_for_non_default_locales(): void
     {
         Http::fake([
             'api.mymemory.translated.net/*' => Http::response([
                 'responseStatus' => 200,
-                'responseData' => ['translatedText' => 'Redaktör'],
+                'responseData' => ['translatedText' => 'مدیر'],
             ]),
         ]);
 
         $translator = app(DatabaseContentTranslator::class);
 
         $this->assertSame('Editor', $translator->translateForLocale('Editor', 'en'));
-        $this->assertSame('Redaktör', $translator->translateForLocale('Editor', 'sv'));
+        $this->assertSame('مدیر', $translator->translateForLocale('Editor', 'ur'));
 
         Http::assertSentCount(1);
     }
@@ -104,10 +104,10 @@ class DatabaseContentTranslatorTest extends TestCase
         Http::fake([
             'api.mymemory.translated.net/*' => fn (Request $request) => Http::response([
                 'responseStatus' => 200,
-                'responseData' => ['translatedText' => 'sv:'.$request['q']],
+                'responseData' => ['translatedText' => 'ur:'.$request['q']],
             ]),
         ]);
-        app()->setLocale('sv');
+        app()->setLocale('ur');
 
         $category = new Category();
         $category->setRawAttributes([
@@ -117,8 +117,8 @@ class DatabaseContentTranslatorTest extends TestCase
         ], true);
         $category->exists = true;
 
-        $this->assertSame('sv:Technology', $category->localizedDisplayValue('type'));
-        $this->assertSame('sv:web-development', $category->localizedDisplayValue('slug'));
+        $this->assertSame('ur:Technology', $category->localizedDisplayValue('type'));
+        $this->assertSame('ur:web-development', $category->localizedDisplayValue('slug'));
         $this->assertSame('Technology', $category->getRawOriginal('type'));
         $this->assertSame('web-development', $category->getRawOriginal('slug'));
         Http::assertSentCount(2);

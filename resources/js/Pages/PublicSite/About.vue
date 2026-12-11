@@ -4,6 +4,9 @@ import { computed } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const cms = computed(() => {
     const value = usePage().props.institution;
@@ -36,106 +39,106 @@ const leadership = computed(() => {
     const heads = {
         school: {
             name: "Dr. Ahmed Khan",
-            designation: "Principal",
+            designation: t("site.about.role_principal"),
             qualification: "PhD Education, University of the Punjab",
-            experience: "22 years in school leadership and curriculum development",
+            experience: t("site.about.exp_principal_school"),
             photo: images.leader,
         },
         college: {
             name: "Dr. Ahmed Khan",
-            designation: "Principal",
+            designation: t("site.about.role_principal"),
             qualification: "PhD Physics, Quaid-i-Azam University",
-            experience: "20 years in college administration and science education",
+            experience: t("site.about.exp_principal_college"),
             photo: images.leader,
         },
         university: {
             name: "Dr. Ahmed Khan",
-            designation: "Vice Chancellor",
+            designation: t("site.about.role_vc"),
             qualification: "PhD Computer Science, University of Cambridge",
-            experience: "25 years in higher education, research, and academic leadership",
+            experience: t("site.about.exp_vc"),
             photo: images.leader,
         },
     };
 
     const roles = {
         school: [
-            { name: "Ms. Ayesha Malik", designation: "Vice Principal", qualification: "MPhil Education", experience: "16 years", photo: images.faculty1 },
-            { name: "Mr. Imran Qureshi", designation: "Academic Director", qualification: "MS Mathematics", experience: "14 years", photo: images.faculty2 },
-            { name: "Dr. Sana Raza", designation: "Head of Secondary", qualification: "PhD Computer Science", experience: "12 years", photo: images.faculty3 },
-            { name: "Mr. Hassan Ali", designation: "Head of Primary", qualification: "MBA, MPhil Management", experience: "15 years", photo: images.faculty4 },
-            { name: "Dr. Nadia Sheikh", designation: "Head of Student Affairs", qualification: "PhD Educational Leadership", experience: "18 years", photo: images.faculty5 },
-            { name: "Mr. Usman Tariq", designation: "Head of Examinations", qualification: "MEd Assessment", experience: "13 years", photo: images.faculty6 },
-            { name: "Mr. Bilal Ahmad", designation: "Head of Administration", qualification: "MBA", experience: "11 years", photo: images.faculty7 },
-            { name: "Ms. Hina Farooq", designation: "Head of Early Years", qualification: "MA Education", experience: "10 years", photo: images.faculty8 },
+            { name: "Ms. Ayesha Malik", designation: t("site.about.role_vice_principal"), qualification: "MPhil Education", experience: t("site.about.exp_years_16"), photo: images.faculty1 },
+            { name: "Mr. Imran Qureshi", designation: t("site.about.role_academic_director"), qualification: "MS Mathematics", experience: t("site.about.exp_years_14"), photo: images.faculty2 },
+            { name: "Dr. Sana Raza", designation: t("site.about.role_head_secondary"), qualification: "PhD Computer Science", experience: t("site.about.exp_years_12"), photo: images.faculty3 },
+            { name: "Mr. Hassan Ali", designation: t("site.about.role_head_primary"), qualification: "MBA, MPhil Management", experience: t("site.about.exp_years_15"), photo: images.faculty4 },
+            { name: "Dr. Nadia Sheikh", designation: t("site.about.role_head_student_affairs"), qualification: "PhD Educational Leadership", experience: t("site.about.exp_years_18"), photo: images.faculty5 },
+            { name: "Mr. Usman Tariq", designation: t("site.about.role_head_examinations"), qualification: "MEd Assessment", experience: t("site.about.exp_years_13"), photo: images.faculty6 },
+            { name: "Mr. Bilal Ahmad", designation: t("site.about.role_head_administration"), qualification: "MBA", experience: t("site.about.exp_years_11"), photo: images.faculty7 },
+            { name: "Ms. Hina Farooq", designation: t("site.about.role_head_early_years"), qualification: "MA Education", experience: t("site.about.exp_years_10"), photo: images.faculty8 },
         ],
         college: [
-            { name: "Ms. Ayesha Malik", designation: "Vice Principal", qualification: "MPhil Education", experience: "16 years", photo: images.faculty1 },
-            { name: "Mr. Imran Qureshi", designation: "Academic Director", qualification: "MS Mathematics", experience: "14 years", photo: images.faculty2 },
-            { name: "Dr. Sana Raza", designation: "Head of Computer Science", qualification: "PhD Computer Science", experience: "12 years", photo: images.faculty3 },
-            { name: "Mr. Hassan Ali", designation: "Head of Science", qualification: "MBA, MPhil Management", experience: "15 years", photo: images.faculty4 },
-            { name: "Dr. Nadia Sheikh", designation: "Head of Student Affairs", qualification: "PhD Educational Leadership", experience: "18 years", photo: images.faculty5 },
-            { name: "Mr. Usman Tariq", designation: "Controller of Examinations", qualification: "MEd Assessment", experience: "13 years", photo: images.faculty6 },
-            { name: "Mr. Bilal Ahmad", designation: "Director Administration", qualification: "MBA", experience: "11 years", photo: images.faculty7 },
-            { name: "Ms. Hina Farooq", designation: "Head of Commerce", qualification: "MCom, MPhil", experience: "10 years", photo: images.faculty8 },
+            { name: "Ms. Ayesha Malik", designation: t("site.about.role_vice_principal"), qualification: "MPhil Education", experience: t("site.about.exp_years_16"), photo: images.faculty1 },
+            { name: "Mr. Imran Qureshi", designation: t("site.about.role_academic_director"), qualification: "MS Mathematics", experience: t("site.about.exp_years_14"), photo: images.faculty2 },
+            { name: "Dr. Sana Raza", designation: t("site.about.role_head_cs"), qualification: "PhD Computer Science", experience: t("site.about.exp_years_12"), photo: images.faculty3 },
+            { name: "Mr. Hassan Ali", designation: t("site.about.role_head_science"), qualification: "MBA, MPhil Management", experience: t("site.about.exp_years_15"), photo: images.faculty4 },
+            { name: "Dr. Nadia Sheikh", designation: t("site.about.role_head_student_affairs"), qualification: "PhD Educational Leadership", experience: t("site.about.exp_years_18"), photo: images.faculty5 },
+            { name: "Mr. Usman Tariq", designation: t("site.about.role_controller_examinations"), qualification: "MEd Assessment", experience: t("site.about.exp_years_13"), photo: images.faculty6 },
+            { name: "Mr. Bilal Ahmad", designation: t("site.about.role_director_administration"), qualification: "MBA", experience: t("site.about.exp_years_11"), photo: images.faculty7 },
+            { name: "Ms. Hina Farooq", designation: t("site.about.role_head_commerce"), qualification: "MCom, MPhil", experience: t("site.about.exp_years_10"), photo: images.faculty8 },
         ],
         university: [
-            { name: "Prof. Khalid Mehmood", designation: "Pro-Vice Chancellor", qualification: "PhD Engineering", experience: "21 years", photo: images.faculty7 },
-            { name: "Ms. Ayesha Malik", designation: "Registrar", qualification: "MPhil Education", experience: "16 years", photo: images.faculty1 },
-            { name: "Mr. Imran Qureshi", designation: "Academic Director", qualification: "MS Mathematics", experience: "14 years", photo: images.faculty2 },
-            { name: "Dr. Sana Raza", designation: "Head of Computer Science", qualification: "PhD Computer Science", experience: "12 years", photo: images.faculty3 },
-            { name: "Mr. Hassan Ali", designation: "Head of Business Studies", qualification: "MBA, MPhil Management", experience: "15 years", photo: images.faculty4 },
-            { name: "Dr. Nadia Sheikh", designation: "Director Quality Enhancement", qualification: "PhD Educational Leadership", experience: "18 years", photo: images.faculty5 },
-            { name: "Mr. Usman Tariq", designation: "Controller of Examinations", qualification: "MEd Assessment", experience: "13 years", photo: images.faculty6 },
-            { name: "Ms. Hina Farooq", designation: "Director Student Affairs", qualification: "MA Education", experience: "10 years", photo: images.faculty8 },
+            { name: "Prof. Khalid Mehmood", designation: t("site.about.role_pro_vc"), qualification: "PhD Engineering", experience: t("site.about.exp_years_21"), photo: images.faculty7 },
+            { name: "Ms. Ayesha Malik", designation: t("site.about.role_registrar"), qualification: "MPhil Education", experience: t("site.about.exp_years_16"), photo: images.faculty1 },
+            { name: "Mr. Imran Qureshi", designation: t("site.about.role_academic_director"), qualification: "MS Mathematics", experience: t("site.about.exp_years_14"), photo: images.faculty2 },
+            { name: "Dr. Sana Raza", designation: t("site.about.role_head_cs"), qualification: "PhD Computer Science", experience: t("site.about.exp_years_12"), photo: images.faculty3 },
+            { name: "Mr. Hassan Ali", designation: t("site.about.role_head_business"), qualification: "MBA, MPhil Management", experience: t("site.about.exp_years_15"), photo: images.faculty4 },
+            { name: "Dr. Nadia Sheikh", designation: t("site.about.role_director_qec"), qualification: "PhD Educational Leadership", experience: t("site.about.exp_years_18"), photo: images.faculty5 },
+            { name: "Mr. Usman Tariq", designation: t("site.about.role_controller_examinations"), qualification: "MEd Assessment", experience: t("site.about.exp_years_13"), photo: images.faculty6 },
+            { name: "Ms. Hina Farooq", designation: t("site.about.role_director_student_affairs"), qualification: "MA Education", experience: t("site.about.exp_years_10"), photo: images.faculty8 },
         ],
     };
 
     return [heads[type.value] || heads.university, ...(roles[type.value] || roles.university)];
 });
 
-const values = [
-    { title: "Excellence", icon: "star", body: "We pursue high academic standards and continuous improvement in teaching, learning, and institutional practice." },
-    { title: "Integrity", icon: "check", body: "Honesty, fairness, and ethical conduct guide our classrooms, assessments, and professional relationships." },
-    { title: "Innovation", icon: "flask", body: "We adopt effective methods, technologies, and ideas that strengthen learning without losing academic rigor." },
-    { title: "Respect", icon: "users", body: "Every student, parent, and colleague is treated with dignity in an inclusive and courteous community." },
-    { title: "Leadership", icon: "cap", body: "We prepare learners to take responsibility, collaborate well, and lead with purpose in their fields." },
-    { title: "Responsibility", icon: "briefcase", body: "We act as stewards of student welfare, public trust, and our contribution to wider society." },
-];
+const values = computed(() => [
+    { title: t("site.about.value_excellence_title"), icon: "star", body: t("site.about.value_excellence_body") },
+    { title: t("site.about.value_integrity_title"), icon: "check", body: t("site.about.value_integrity_body") },
+    { title: t("site.about.value_innovation_title"), icon: "flask", body: t("site.about.value_innovation_body") },
+    { title: t("site.about.value_respect_title"), icon: "users", body: t("site.about.value_respect_body") },
+    { title: t("site.about.value_leadership_title"), icon: "cap", body: t("site.about.value_leadership_body") },
+    { title: t("site.about.value_responsibility_title"), icon: "briefcase", body: t("site.about.value_responsibility_body") },
+]);
 
 const achievements = computed(() => {
     const programCount = type.value === "university" ? "30+" : type.value === "college" ? "18+" : "12+";
     const items = [
-        { title: "15+ Years of Excellence", body: "A consistent record of academic growth since 2010." },
-        { title: "95% Graduate Success Rate", body: "Students progress to universities, professional programmes, and careers." },
-        { title: `${programCount} Programs`, body: "A structured academic portfolio matched to our institution type." },
-        { title: "National Recognition", body: "Faculty and student achievements acknowledged in academic and co-curricular forums." },
-        { title: "Accredited Programmes", body: "Programme accreditation details are published when formally conferred by the relevant body." },
+        { title: t("site.about.achievement_years_title"), body: t("site.about.achievement_years_body") },
+        { title: t("site.about.achievement_success_title"), body: t("site.about.achievement_success_body") },
+        { title: t("site.about.achievement_programs_title", { count: programCount }), body: t("site.about.achievement_programs_body") },
+        { title: t("site.about.achievement_recognition_title"), body: t("site.about.achievement_recognition_body") },
+        { title: t("site.about.achievement_accredited_title"), body: t("site.about.achievement_accredited_body") },
     ];
 
     if (type.value !== "school") {
-        items.push({ title: "10,000+ Alumni", body: "Graduates contributing across education, industry, public service, and enterprise." });
+        items.push({ title: t("site.about.achievement_alumni_title"), body: t("site.about.achievement_alumni_body") });
     }
 
     return items;
 });
 
 const accreditation = computed(() => cms.value.accreditation || []);
-const objectives = [
-    "Deliver high-quality teaching aligned with recognized academic standards.",
-    "Develop confident, ethical, and responsible learners.",
-    "Provide an inclusive environment that supports diverse abilities and backgrounds.",
-    "Prepare students for higher education, careers, and civic life.",
-    "Contribute meaningfully to the educational and social development of our community.",
-];
+const objectives = computed(() => [
+    t("site.about.objective_1"),
+    t("site.about.objective_2"),
+    t("site.about.objective_3"),
+    t("site.about.objective_4"),
+    t("site.about.objective_5"),
+]);
 </script>
 
 <template>
     <PublicSiteLayout>
-        <Head title="About">
+        <Head :title="t('site.about.page_title')">
             <meta
                 head-key="description"
                 name="description"
-                content="Learn about the history, vision, mission, leadership, and achievements of Bright Future Educational Institute."
+                :content="t('site.about.meta_description')"
             />
             <link head-key="canonical" rel="canonical" :href="route('publicSite.about')" />
         </Head>
@@ -143,36 +146,36 @@ const objectives = [
         <PublicPageHero
             image="/images/hero-about.jpg"
             object-position="center 40%"
-            alt="Campus architecture of Bright Future Educational Institute"
-            kicker="Our Institution"
-            title="About Bright Future Educational Institute"
-            :description="`Founded in ${established}, ${name} has grown into a respected educational institution committed to academic excellence, character development, and holistic student growth in Lahore.`"
-            :crumbs="[{ label: 'About' }]"
+            :alt="t('site.about.hero_alt')"
+            :kicker="t('site.about.hero_kicker')"
+            :title="t('site.about.hero_title')"
+            :description="t('site.about.hero_description', { established, name })"
+            :crumbs="[{ label: t('site.about.crumb_about') }]"
             :facts="[
-                { icon: 'calendar', label: `Established ${established}` },
+                { icon: 'calendar', label: t('site.about.fact_established', { year: established }) },
                 { icon: 'pin', label: 'Lahore, Pakistan' },
-                { icon: 'cap', label: 'Academic Excellence' },
-                { icon: 'users', label: 'Leadership & Character' },
+                { icon: 'cap', label: t('site.about.fact_academic_excellence') },
+                { icon: 'users', label: t('site.about.fact_leadership_character') },
             ]"
         />
 
         <section class="ps-section">
             <div class="ps-container ps-grid p-8">
-                <h2 class="ps-h2">Our History</h2>
+                <h2 class="ps-h2">{{ t('site.about.history_title') }}</h2>
                 <p class="ps-lead">
-                    Founded in 2010, Bright Future Educational Institute has grown into a respected educational institution committed to academic excellence and holistic student development. What began as a focused academic community in Lahore is now a trusted place of learning for students, families, and educators across the region.
+                    {{ t('site.about.history_body') }}
                 </p>
-                <h2 class="ps-h2 ps-mt-8">Educational Philosophy</h2>
+                <h2 class="ps-h2 ps-mt-8">{{ t('site.about.philosophy_title') }}</h2>
                 <p class="ps-lead">
-                    Our educational philosophy holds that knowledge, character, and service are inseparable. We combine rigorous teaching with pastoral care, modern learning resources, and a culture of respect so that every learner can thrive.
+                    {{ t('site.about.philosophy_body') }}
                 </p>
-                <h2 class="ps-h2 ps-mt-8">Institutional Objectives</h2>
+                <h2 class="ps-h2 ps-mt-8">{{ t('site.about.objectives_title') }}</h2>
                 <ul class="ps-mt-4" style="display: grid; gap: 0.6rem; padding-left: 1.1rem">
                     <li v-for="item in objectives" :key="item">{{ item }}</li>
                 </ul>
-                <h2 class="ps-h2 ps-mt-8">Community Contribution</h2>
+                <h2 class="ps-h2 ps-mt-8">{{ t('site.about.community_title') }}</h2>
                 <p class="ps-lead">
-                    Through outreach programmes, parent partnerships, community service, and academic events, the Institute remains an active contributor to Lahore’s educational landscape.
+                    {{ t('site.about.community_body') }}
                 </p>
             </div>
         </section>
@@ -180,17 +183,17 @@ const objectives = [
         <section id="vision" class="ps-section ps-section-muted">
             <div class="ps-container ps-grid ps-grid-2">
                 <article class="ps-card" data-aos="fade-right">
-                    <p class="ps-kicker">Vision</p>
-                    <h2 class="ps-h2">Our Vision</h2>
+                    <p class="ps-kicker">{{ t('site.about.vision_kicker') }}</p>
+                    <h2 class="ps-h2">{{ t('site.about.vision_title') }}</h2>
                     <p class="ps-lead">
-                        To become a leading educational institution recognized for academic excellence, innovation, character development, and contribution to society.
+                        {{ t('site.about.vision_body') }}
                     </p>
                 </article>
                 <article class="ps-card" data-aos="fade-left">
-                    <p class="ps-kicker">Mission</p>
-                    <h2 class="ps-h2">Our Mission</h2>
+                    <p class="ps-kicker">{{ t('site.about.mission_kicker') }}</p>
+                    <h2 class="ps-h2">{{ t('site.about.mission_title') }}</h2>
                     <p class="ps-lead">
-                        To provide accessible, high-quality education that develops knowledgeable, ethical, creative, and responsible individuals prepared to succeed in a rapidly changing world.
+                        {{ t('site.about.mission_body') }}
                     </p>
                 </article>
             </div>
@@ -199,7 +202,7 @@ const objectives = [
         <section class="ps-section">
             <div class="ps-container">
                 <div class="ps-section-head center" data-aos="fade-up">
-                    <h2 class="ps-h2">Core Values</h2>
+                    <h2 class="ps-h2">{{ t('site.about.values_title') }}</h2>
                 </div>
                 <div class="ps-grid ps-grid-3">
                     <article
@@ -222,8 +225,8 @@ const objectives = [
         <section id="leadership" class="ps-section ps-section-muted">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Leadership</h2>
-                    <p class="ps-lead">Academic and administrative leaders responsible for teaching quality, student welfare, and institutional direction.</p>
+                    <h2 class="ps-h2">{{ t('site.about.leadership_title') }}</h2>
+                    <p class="ps-lead">{{ t('site.about.leadership_lead') }}</p>
                 </div>
                 <div class="ps-grid ps-grid-3">
                     <article
@@ -256,7 +259,7 @@ const objectives = [
         <section id="achievements" class="ps-section">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Achievements</h2>
+                    <h2 class="ps-h2">{{ t('site.about.achievements_title') }}</h2>
                 </div>
                 <div class="ps-grid ps-grid-3">
                     <article
@@ -275,14 +278,14 @@ const objectives = [
 
         <section class="ps-section ps-section-muted">
             <div class="ps-container">
-                <h2 class="ps-h2">Accreditation</h2>
+                <h2 class="ps-h2">{{ t('site.about.accreditation_title') }}</h2>
                 <div v-if="accreditation.length" class="ps-grid ps-grid-4 ps-mt-6">
                     <article v-for="item in accreditation" :key="item.title" class="ps-card">
                         {{ item.title }}
                     </article>
                 </div>
                 <p v-else class="ps-empty ps-mt-4">
-                    Accreditation and certification details will be published here when officially supplied by the institution. This website does not display unaudited or assumed affiliations.
+                    {{ t('site.about.accreditation_empty') }}
                 </p>
             </div>
         </section>

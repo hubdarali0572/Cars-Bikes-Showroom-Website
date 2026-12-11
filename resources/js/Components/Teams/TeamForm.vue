@@ -306,30 +306,6 @@ const submit = () => {
                         class="mt-1.5"
                     />
                 </div>
-
-                <!-- Department -->
-                <div class="flex flex-col">
-                    <InputLabel
-                        for="team-form-department"
-                        :value="t('teams.department')"
-                        class="theme-form-label"
-                    />
-                    <TextInput
-                        id="team-form-department"
-                        v-model="form.department"
-                        type="text"
-                        class="theme-form-input"
-                        :placeholder="t('teams.placeholder_department')"
-                    />
-                    <InputError
-                        :message="form.errors.department"
-                        class="mt-1.5"
-                    />
-                </div>
-            </div>
-
-            <!-- ── Row 2: Photo | Email | Experience ── -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <!-- Photo Upload -->
                 <div class="flex flex-col">
                     <InputLabel
@@ -391,7 +367,10 @@ const submit = () => {
                     </div>
                     <InputError :message="form.errors.photo" class="mt-1" />
                 </div>
+            </div>
 
+            <!-- ── Row 2: Photo | Email | Experience ── -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <!-- Email -->
                 <div class="flex flex-col">
                     <InputLabel
@@ -427,29 +406,6 @@ const submit = () => {
                     />
                     <InputError
                         :message="form.errors.experience_years"
-                        class="mt-1.5"
-                    />
-                </div>
-            </div>
-
-            <!-- ── Row 3: LinkedIn | Skills | Status ── -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <!-- LinkedIn -->
-                <div class="flex flex-col">
-                    <InputLabel
-                        for="team-form-linkedin"
-                        :value="t('teams.linkedin_url')"
-                        class="theme-form-label"
-                    />
-                    <TextInput
-                        id="team-form-linkedin"
-                        v-model="form.linkedin_url"
-                        type="text"
-                        class="theme-form-input"
-                        :placeholder="t('teams.placeholder_linkedin_url')"
-                    />
-                    <InputError
-                        :message="form.errors.linkedin_url"
                         class="mt-1.5"
                     />
                 </div>

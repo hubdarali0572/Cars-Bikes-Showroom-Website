@@ -4,6 +4,9 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import { plainText } from "@/utils/plainText";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
     solution: {
@@ -39,11 +42,11 @@ const fallbackImage = "/images/hero-news.jpg";
             :image="solution.banner_url || solution.thumbnail_url || fallbackImage"
             object-position="center 40%"
             :alt="plainText(solution.title)"
-            :kicker="solution.category ? plainText(solution.category.name) : 'Solution'"
+            :kicker="solution.category ? plainText(solution.category.name) : t('site.solution_detail.fallback_kicker')"
             :title="plainText(solution.title)"
             :description="solution.excerpt"
             :crumbs="[
-                { label: 'Solutions', href: route('publicSite.solutions') },
+                { label: t('site.solution_detail.solutions_crumb'), href: route('publicSite.solutions') },
                 { label: plainText(solution.title) },
             ]"
         />
@@ -61,7 +64,7 @@ const fallbackImage = "/images/hero-news.jpg";
 
                         <!-- Related Products -->
                         <div v-if="solution.products && solution.products.length" class="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800">
-                            <h2 class="text-xl font-bold mb-4">Related Products</h2>
+                            <h2 class="text-xl font-bold mb-4">{{ t("site.solution_detail.related_products") }}</h2>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <Link
                                     v-for="p in solution.products"
@@ -82,17 +85,17 @@ const fallbackImage = "/images/hero-news.jpg";
                     <!-- Sidebar -->
                     <aside class="space-y-6">
                         <div class="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-4">
-                            <h2 class="font-bold text-base border-b border-slate-200 dark:border-slate-700 pb-2">Overview</h2>
+                            <h2 class="font-bold text-base border-b border-slate-200 dark:border-slate-700 pb-2">{{ t("site.solution_detail.overview") }}</h2>
                             <div v-if="solution.category" class="text-sm">
-                                <span class="text-slate-500">Category:</span>
+                                <span class="text-slate-500">{{ t("site.solution_detail.category_label") }}</span>
                                 <span class="font-semibold ml-1">{{ plainText(solution.category.name) }}</span>
                             </div>
                             <div v-if="solution.published_at" class="text-sm">
-                                <span class="text-slate-500">Published:</span>
+                                <span class="text-slate-500">{{ t("site.solution_detail.published_label") }}</span>
                                 <span class="font-semibold ml-1">{{ solution.published_at }}</span>
                             </div>
                             <Link :href="route('publicSite.contact')" class="ps-btn ps-btn-primary w-full text-center block mt-4">
-                                Inquire About Solution
+                                {{ t("site.solution_detail.inquire") }}
                             </Link>
                         </div>
 

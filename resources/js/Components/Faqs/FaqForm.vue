@@ -311,41 +311,6 @@ const submit = () => {
                 <InputError :message="form.errors.answer" class="mt-1.5" />
             </div>
 
-            <!-- ── Row 3: Meta Title (rich text) ── -->
-            <div class="flex flex-col">
-                <InputLabel
-                    for="faq-form-meta-title"
-                    :value="t('faqs.meta_title')"
-                    class="theme-form-label"
-                />
-                <RichTextEditor
-                    id="faq-form-meta-title"
-                    v-model="form.meta_title"
-                    :placeholder="t('faqs.placeholder_meta_title')"
-                    min-height="5rem"
-                />
-                <InputError :message="form.errors.meta_title" class="mt-1.5" />
-            </div>
-
-            <!-- ── Row 4: Meta Description (rich text) ── -->
-            <div class="flex flex-col">
-                <InputLabel
-                    for="faq-form-meta-description"
-                    :value="t('faqs.meta_description')"
-                    class="theme-form-label"
-                />
-                <RichTextEditor
-                    id="faq-form-meta-description"
-                    v-model="form.meta_description"
-                    :placeholder="t('faqs.placeholder_meta_description')"
-                    min-height="8rem"
-                />
-                <InputError
-                    :message="form.errors.meta_description"
-                    class="mt-1.5"
-                />
-            </div>
-
             <!-- ── Actions ── -->
             <div
                 class="flex flex-wrap items-center justify-center gap-2.5 border-t border-slate-200 pt-3.5 dark:border-slate-700"

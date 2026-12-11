@@ -1,5 +1,8 @@
 <script setup>
 import { onMounted, onUnmounted, watch } from "vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
     open: { type: Boolean, default: false },
@@ -29,12 +32,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div v-if="open" class="ps-modal" role="dialog" aria-modal="true" :aria-label="title || 'Dialog'">
+    <div v-if="open" class="ps-modal" role="dialog" aria-modal="true" :aria-label="title || t('site.common.dialog')">
         <div class="ps-modal-backdrop" @click="emit('close')" />
         <div class="ps-modal-panel">
             <div class="ps-row" style="justify-content: space-between; margin-bottom: 1rem">
                 <h2 class="ps-h3">{{ title }}</h2>
-                <button type="button" class="ps-menu-btn" aria-label="Close" @click="emit('close')">
+                <button type="button" class="ps-menu-btn" :aria-label="t('site.common.close')" @click="emit('close')">
                     <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>

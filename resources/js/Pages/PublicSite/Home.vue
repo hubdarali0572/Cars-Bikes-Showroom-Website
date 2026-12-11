@@ -3,6 +3,9 @@ import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const cms = computed(() => {
     const value = usePage().props.institution;
@@ -16,12 +19,7 @@ const type = computed(() => {
         ? value
         : "university";
 });
-const typeLabel = computed(
-    () =>
-        ({ school: "School", college: "College", university: "University" })[
-            type.value
-        ],
-);
+const typeLabel = computed(() => t(`site.home.type_${type.value}`));
 
 const images = {
     hero: "/images/hero-home.avif",
@@ -48,20 +46,20 @@ const images = {
 
 const statisticsByType = {
     school: [
-        { value: 1800, suffix: "+", label: "Students" },
-        { value: 120, suffix: "+", label: "Faculty Members" },
-        { value: 12, suffix: "+", label: "Academic Programs" },
+        { value: 1800, suffix: "+", label: t("site.home.stat_students") },
+        { value: 120, suffix: "+", label: t("site.home.stat_faculty") },
+        { value: 12, suffix: "+", label: t("site.home.stat_programs") },
     ],
     college: [
-        { value: 3200, suffix: "+", label: "Students" },
-        { value: 160, suffix: "+", label: "Faculty Members" },
-        { value: 18, suffix: "+", label: "Academic Programs" },
+        { value: 3200, suffix: "+", label: t("site.home.stat_students") },
+        { value: 160, suffix: "+", label: t("site.home.stat_faculty") },
+        { value: 18, suffix: "+", label: t("site.home.stat_programs") },
     ],
     university: [
-        { value: 5000, suffix: "+", label: "Students" },
-        { value: 250, suffix: "+", label: "Faculty Members" },
-        { value: 30, suffix: "+", label: "Academic Programs" },
-        { value: 10000, suffix: "+", label: "Alumni" },
+        { value: 5000, suffix: "+", label: t("site.home.stat_students") },
+        { value: 250, suffix: "+", label: t("site.home.stat_faculty") },
+        { value: 30, suffix: "+", label: t("site.home.stat_programs") },
+        { value: 10000, suffix: "+", label: t("site.home.stat_alumni") },
     ],
 };
 
@@ -69,151 +67,133 @@ const programCatalog = {
     school: [
         {
             id: "early-years",
-            name: "Early Years",
-            level: "Foundation",
-            duration: "2 years",
-            description:
-                "A nurturing introduction to school life focusing on language, play, motor skills, and social development.",
+            name: t("site.home.program_early_years_name"),
+            level: t("site.home.level_foundation"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_early_years_desc"),
         },
         {
             id: "primary",
-            name: "Primary",
-            level: "Primary",
-            duration: "5 years",
-            description:
-                "A broad primary curriculum covering literacy, numeracy, science, arts, and personal development.",
+            name: t("site.home.program_primary_name"),
+            level: t("site.home.level_primary"),
+            duration: t("site.home.duration_5_years"),
+            description: t("site.home.program_primary_desc"),
         },
         {
             id: "middle",
-            name: "Middle School",
-            level: "Middle",
-            duration: "3 years",
-            description:
-                "Specialist subject teaching that strengthens independent study and prepares students for secondary school.",
+            name: t("site.home.program_middle_name"),
+            level: t("site.home.level_middle"),
+            duration: t("site.home.duration_3_years"),
+            description: t("site.home.program_middle_desc"),
         },
         {
             id: "secondary",
-            name: "Secondary School",
-            level: "Secondary",
-            duration: "2 years",
-            description:
-                "Secondary education with a focus on core subjects, examination habits, and responsible citizenship.",
+            name: t("site.home.program_secondary_name"),
+            level: t("site.home.level_secondary"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_secondary_desc"),
         },
         {
             id: "olevel",
-            name: "O-Level",
-            level: "O-Level",
-            duration: "2 years",
-            description:
-                "Cambridge O-Level pathway with structured subject options and regular assessment.",
+            name: t("site.home.program_olevel_name"),
+            level: t("site.home.level_olevel"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_olevel_desc"),
         },
         {
             id: "alevel",
-            name: "A-Level",
-            level: "A-Level",
-            duration: "2 years",
-            description:
-                "Advanced Level study for university entry, with guidance on subject combinations and applications.",
+            name: t("site.home.program_alevel_name"),
+            level: t("site.home.level_alevel"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_alevel_desc"),
         },
     ],
     college: [
         {
             id: "pre-medical",
-            name: "FSc Pre-Medical",
-            level: "Intermediate",
-            duration: "2 years",
-            description:
-                "Biology, chemistry, and physics for medical and allied health university pathways.",
+            name: t("site.home.program_premedical_name"),
+            level: t("site.home.level_intermediate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_premedical_desc"),
         },
         {
             id: "pre-engineering",
-            name: "FSc Pre-Engineering",
-            level: "Intermediate",
-            duration: "2 years",
-            description:
-                "Mathematics, physics, and chemistry for engineering and technology programmes.",
+            name: t("site.home.program_preengineering_name"),
+            level: t("site.home.level_intermediate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_preengineering_desc"),
         },
         {
             id: "ics",
-            name: "ICS",
-            level: "Intermediate",
-            duration: "2 years",
-            description:
-                "Intermediate Computer Science combining programming foundations with mathematics and physics or statistics.",
+            name: t("site.home.program_ics_name"),
+            level: t("site.home.level_intermediate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_ics_desc"),
         },
         {
             id: "icom",
-            name: "I.Com",
-            level: "Intermediate",
-            duration: "2 years",
-            description:
-                "Accounting, commerce, and economics for business and professional accounting routes.",
+            name: t("site.home.program_icom_name"),
+            level: t("site.home.level_intermediate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_icom_desc"),
         },
         {
             id: "adp-cs",
-            name: "Associate Degree in Computer Science",
-            level: "Associate Degree",
-            duration: "2 years",
-            description:
-                "A two-year associate degree building applied computing skills for work or further study.",
+            name: t("site.home.program_adpcs_name"),
+            level: t("site.home.level_associate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_adpcs_desc"),
         },
         {
             id: "adp-ba",
-            name: "Associate Degree in Business",
-            level: "Associate Degree",
-            duration: "2 years",
-            description:
-                "Foundations of management, accounting, and entrepreneurship at associate degree level.",
+            name: t("site.home.program_adpba_name"),
+            level: t("site.home.level_associate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_adpba_desc"),
         },
     ],
     university: [
         {
             id: "bscs",
-            name: "BS Computer Science",
-            level: "Undergraduate",
-            duration: "4 years",
-            description:
-                "A rigorous computing degree covering programming, algorithms, databases, and software systems.",
+            name: t("site.home.program_bscs_name"),
+            level: t("site.home.level_undergraduate"),
+            duration: t("site.home.duration_4_years"),
+            description: t("site.home.program_bscs_desc"),
         },
         {
             id: "bsse",
-            name: "BS Software Engineering",
-            level: "Undergraduate",
-            duration: "4 years",
-            description:
-                "Software process, design, quality, and team-based development for professional engineering practice.",
+            name: t("site.home.program_bsse_name"),
+            level: t("site.home.level_undergraduate"),
+            duration: t("site.home.duration_4_years"),
+            description: t("site.home.program_bsse_desc"),
         },
         {
             id: "bsit",
-            name: "BS Information Technology",
-            level: "Undergraduate",
-            duration: "4 years",
-            description:
-                "Applied IT systems, networks, and digital services for organizational environments.",
+            name: t("site.home.program_bsit_name"),
+            level: t("site.home.level_undergraduate"),
+            duration: t("site.home.duration_4_years"),
+            description: t("site.home.program_bsit_desc"),
         },
         {
             id: "bba",
-            name: "BBA",
-            level: "Undergraduate",
-            duration: "4 years",
-            description:
-                "Business administration with pathways in marketing, finance, and management.",
+            name: t("site.home.program_bba_name"),
+            level: t("site.home.level_undergraduate"),
+            duration: t("site.home.duration_4_years"),
+            description: t("site.home.program_bba_desc"),
         },
         {
             id: "bsmath",
-            name: "BS Mathematics",
-            level: "Undergraduate",
-            duration: "4 years",
-            description:
-                "Pure and applied mathematics preparing students for teaching, analysis, and graduate study.",
+            name: t("site.home.program_bsmath_name"),
+            level: t("site.home.level_undergraduate"),
+            duration: t("site.home.duration_4_years"),
+            description: t("site.home.program_bsmath_desc"),
         },
         {
             id: "mba",
-            name: "MBA",
-            level: "Graduate",
-            duration: "2 years",
-            description:
-                "A professional master’s programme for leadership, strategy, and managerial decision-making.",
+            name: t("site.home.program_mba_name"),
+            level: t("site.home.level_graduate"),
+            duration: t("site.home.duration_2_years"),
+            description: t("site.home.program_mba_desc"),
         },
     ],
 };
@@ -221,17 +201,17 @@ const programCatalog = {
 const leadersByType = {
     school: {
         name: "Dr. Ahmed Khan",
-        designation: "Principal",
+        designation: t("site.home.designation_principal"),
         photo: images.leader,
     },
     college: {
         name: "Dr. Ahmed Khan",
-        designation: "Principal",
+        designation: t("site.home.designation_principal"),
         photo: images.leader,
     },
     university: {
         name: "Dr. Ahmed Khan",
-        designation: "Vice Chancellor",
+        designation: t("site.home.designation_vice_chancellor"),
         photo: images.leader,
     },
 };
@@ -253,147 +233,144 @@ const leader = computed(
 const whyItems = [
     {
         icon: "cap",
-        title: "Qualified Faculty",
-        body: "Experienced educators and subject specialists committed to high academic standards and student mentoring.",
+        title: t("site.home.why_qualified_title"),
+        body: t("site.home.why_qualified_body"),
     },
     {
         icon: "building",
-        title: "Modern Learning Environment",
-        body: "Purpose-built classrooms, collaborative spaces, and campus facilities that support focused study.",
+        title: t("site.home.why_modern_title"),
+        body: t("site.home.why_modern_body"),
     },
     {
         icon: "flask",
-        title: "Advanced Laboratories",
-        body: "Well-equipped science, computing, and practical labs that turn theory into applied learning.",
+        title: t("site.home.why_labs_title"),
+        body: t("site.home.why_labs_body"),
     },
     {
         icon: "monitor",
-        title: "Digital Learning",
-        body: "A learning management system, smart classrooms, and digital resources that extend study beyond campus hours.",
+        title: t("site.home.why_digital_title"),
+        body: t("site.home.why_digital_body"),
     },
     {
         icon: "trophy",
-        title: "Student Development",
-        body: "Clubs, sports, leadership opportunities, and counselling that develop character alongside academic ability.",
+        title: t("site.home.why_development_title"),
+        body: t("site.home.why_development_body"),
     },
     {
         icon: "briefcase",
-        title: "Career & Academic Support",
-        body: "Dedicated guidance for examinations, higher education pathways, internships, and career planning.",
+        title: t("site.home.why_career_title"),
+        body: t("site.home.why_career_body"),
     },
 ];
 
 const news = [
     {
-        title: "Annual Sports Gala 2026",
-        date: "12 March 2026",
-        category: "Campus",
+        title: t("site.home.news_sports_title"),
+        date: t("site.home.news_sports_date"),
+        category: t("site.home.news_sports_category"),
         icon: "trophy",
         image: images.sports,
-        excerpt:
-            "Students participated in football, cricket, athletics, badminton, and other sporting activities.",
+        excerpt: t("site.home.news_sports_excerpt"),
     },
     {
-        title: "Science Exhibition 2026",
-        date: "18 February 2026",
-        category: "Academics",
+        title: t("site.home.news_science_title"),
+        date: t("site.home.news_science_date"),
+        category: t("site.home.news_science_category"),
         icon: "flask",
         image: images.science,
-        excerpt:
-            "Learners presented laboratory projects, models, and investigative posters to visitors and judges.",
+        excerpt: t("site.home.news_science_excerpt"),
     },
     {
-        title: "New Academic Session Announced",
-        date: "01 August 2026",
-        category: "Admissions",
+        title: t("site.home.news_session_title"),
+        date: t("site.home.news_session_date"),
+        category: t("site.home.news_session_category"),
         icon: "clipboard",
         image: images.students,
-        excerpt:
-            "The Institute has announced admissions and key dates for academic session 2026–27.",
+        excerpt: t("site.home.news_session_excerpt"),
     },
 ];
 
 const events = [
     {
-        date: "05 September 2026",
+        date: t("site.home.event_orientation_date"),
         day: "05",
-        month: "Sep",
-        title: "Orientation Day",
-        place: "Main Auditorium",
+        month: t("site.home.month_sep"),
+        title: t("site.home.event_orientation_title"),
+        place: t("site.home.event_orientation_place"),
         icon: "users",
     },
     {
-        date: "15 September 2026",
+        date: t("site.home.event_sports_date"),
         day: "15",
-        month: "Sep",
-        title: "Annual Sports Gala",
-        place: "Sports Complex",
+        month: t("site.home.month_sep"),
+        title: t("site.home.event_sports_title"),
+        place: t("site.home.facility_sports_complex_name"),
         icon: "trophy",
     },
     {
-        date: "20 September 2026",
+        date: t("site.home.event_ptm_date"),
         day: "20",
-        month: "Sep",
-        title: "Parent-Teacher Meeting",
-        place: "Academic Block",
+        month: t("site.home.month_sep"),
+        title: t("site.home.event_ptm_title"),
+        place: t("site.home.event_ptm_place"),
         icon: "users",
     },
 ];
 
 const facilities = [
     {
-        name: "Smart Classrooms",
+        name: t("site.home.facility_classrooms_name"),
         image: images.classroom,
         icon: "monitor",
-        note: "Interactive teaching spaces",
+        note: t("site.home.facility_classrooms_note"),
     },
     {
-        name: "Library",
+        name: t("site.home.facility_library_name"),
         image: images.library,
         icon: "book",
-        note: "Print and digital collections",
+        note: t("site.home.facility_library_note"),
     },
     {
-        name: "Computer Labs",
+        name: t("site.home.facility_computer_labs_name"),
         image: images.computer,
         icon: "monitor",
-        note: "Networked practical computing",
+        note: t("site.home.facility_computer_labs_note"),
     },
     {
-        name: "Science Labs",
+        name: t("site.home.facility_science_labs_name"),
         image: images.science,
         icon: "flask",
-        note: "Biology, chemistry, and physics",
+        note: t("site.home.facility_science_labs_note"),
     },
     {
-        name: "Sports Complex",
+        name: t("site.home.facility_sports_complex_name"),
         image: images.sports,
         icon: "trophy",
-        note: "Indoor and outdoor training",
+        note: t("site.home.facility_sports_complex_note"),
     },
     {
-        name: "Auditorium",
+        name: t("site.home.facility_auditorium_name"),
         image: images.auditorium,
         icon: "users",
-        note: "Seminars and formal events",
+        note: t("site.home.facility_auditorium_note"),
     },
     {
-        name: "Cafeteria",
+        name: t("site.home.facility_cafeteria_name"),
         image: images.cafeteria,
         icon: "cafe",
-        note: "Dining spaces for students and staff",
+        note: t("site.home.facility_cafeteria_note"),
     },
     {
-        name: "Medical Center",
+        name: t("site.home.facility_medical_name"),
         image: images.medical,
         icon: "plus",
-        note: "First aid and campus health support",
+        note: t("site.home.facility_medical_note"),
     },
     {
-        name: "Hostel",
+        name: t("site.home.facility_hostel_name"),
         image: images.hostel,
         icon: "building",
-        note: "Supervised residential accommodation",
+        note: t("site.home.facility_hostel_note"),
     },
 ];
 
@@ -447,11 +424,11 @@ onUnmounted(() => observer?.disconnect());
 
 <template>
     <PublicSiteLayout>
-        <Head title="Home">
+        <Head :title="t('site.home.page_title')">
             <meta
                 head-key="description"
                 name="description"
-                content="Bright Future Educational Institute — academic excellence, character development, and student success in Lahore, Pakistan."
+                :content="t('site.home.meta_description')"
             />
             <link
                 head-key="canonical"
@@ -466,7 +443,7 @@ onUnmounted(() => observer?.disconnect());
                 <img
                     class="ps-hero-media"
                     src="/images/hero-home.avif"
-                    alt="Bright Future Educational Institute campus"
+                    :alt="t('site.home.hero_image_alt')"
                     width="740"
                     height="419"
                     fetchpriority="high"
@@ -478,19 +455,16 @@ onUnmounted(() => observer?.disconnect());
             <div class="ps-container">
                 <div class="ps-hero-content" data-aos="fade-up">
                     <p class="ps-kicker">
-                        Admissions Open · Academic Session 2026–27
+                        {{ t("site.home.hero_kicker") }}
                     </p>
-                    <h1 class="ps-h1">Empowering Minds. Building Futures.</h1>
+                    <h1 class="ps-h1">{{ t("site.home.hero_title") }}</h1>
                     <p class="ps-lead">
-                        Welcome to Bright Future Educational Institute, where
-                        academic excellence, character development, innovation,
-                        and leadership come together to prepare students for a
-                        successful future.
+                        {{ t("site.home.hero_lead") }}
                     </p>
                     <div class="ps-hero-facts">
                         <span class="ps-hero-fact">
                             <PublicIcon name="calendar" />
-                            Established 2010
+                            {{ t("site.home.hero_fact_established") }}
                         </span>
                         <span class="ps-hero-fact">
                             <PublicIcon name="pin" />
@@ -498,11 +472,11 @@ onUnmounted(() => observer?.disconnect());
                         </span>
                         <span class="ps-hero-fact">
                             <PublicIcon name="book" />
-                            30+ Academic Programmes
+                            {{ t("site.home.hero_fact_programmes") }}
                         </span>
                         <span class="ps-hero-fact">
                             <PublicIcon name="clipboard" />
-                            Admissions Open 2026–27
+                            {{ t("site.home.hero_fact_admissions") }}
                         </span>
                     </div>
                     <div class="ps-actions ps-hero-actions">
@@ -510,13 +484,13 @@ onUnmounted(() => observer?.disconnect());
                             :href="route('publicSite.admissions')"
                             class="ps-btn ps-btn-primary"
                         >
-                            Apply Now
+                            {{ t("site.home.hero_apply") }}
                         </Link>
                         <Link
                             :href="route('publicSite.academics')"
                             class="ps-btn ps-btn-outline"
                         >
-                            Explore Programs
+                            {{ t("site.home.hero_explore") }}
                         </Link>
                     </div>
                 </div>
@@ -531,14 +505,14 @@ onUnmounted(() => observer?.disconnect());
                     <span
                         class="text-primary font-bold uppercase tracking-widest text-sm mb-4 block"
                     >
-                        About Our Institution
+                        {{ t("site.home.about_kicker") }}
                     </span>
 
                     <!-- Heading with a subtle accent line -->
                     <h2
                         class="text-4xl lg:text-5xl font-extrabold text-slate-900 leading-tight mb-6 relative"
                     >
-                        Excellence in Education Since 2010
+                        {{ t("site.home.about_title") }}
                         <span
                             class="block h-1.5 w-20 bg-primary mt-4 rounded-full"
                         ></span>
@@ -548,11 +522,7 @@ onUnmounted(() => observer?.disconnect());
                     <p
                         class="text-lg text-slate-600 leading-relaxed mb-8 max-w-lg"
                     >
-                        Bright Future Educational Institute is committed to
-                        providing high-quality education in a supportive,
-                        innovative, and inclusive environment. Our institution
-                        focuses on academic excellence, personal development,
-                        leadership, and preparation for the future.
+                        {{ t("site.home.about_body") }}
                     </p>
 
                     <div class="ps-actions">
@@ -560,7 +530,7 @@ onUnmounted(() => observer?.disconnect());
                             :href="route('publicSite.about')"
                             class="ps-btn ps-btn-primary shadow-lg hover:shadow-xl transition-all px-8 py-3 rounded-md"
                         >
-                            Discover Our Institution
+                            {{ t("site.home.about_cta") }}
                         </Link>
                     </div>
                 </div>
@@ -592,16 +562,19 @@ onUnmounted(() => observer?.disconnect());
         <section class="ps-section ps-programs">
             <div class="ps-container">
                 <div class="ps-programs-head" data-aos="fade-up">
-                    <p class="ps-programs-kicker">Academic Pathways</p>
+                    <p class="ps-programs-kicker">
+                        {{ t("site.home.programs_kicker") }}
+                    </p>
                     <h2 class="ps-programs-title">
-                        Explore Our Academic Programs
+                        {{ t("site.home.programs_title") }}
                     </h2>
                     <span class="ps-programs-rule" aria-hidden="true" />
                     <p class="ps-programs-lead">
-                        Rigorous, well-structured pathways for
-                        {{ typeLabel.toLowerCase() }} students — each programme
-                        defined by level, duration, and a clear route to the
-                        next stage of study or professional practice.
+                        {{
+                            t("site.home.programs_lead", {
+                                type: typeLabel.toLowerCase(),
+                            })
+                        }}
                     </p>
                 </div>
                 <div class="ps-programs-grid">
@@ -628,7 +601,7 @@ onUnmounted(() => observer?.disconnect());
                                 {{ program.duration }}
                             </span>
                             <span class="ps-program-cta">
-                                View Program
+                                {{ t("site.home.program_cta") }}
                                 <PublicIcon name="arrow" />
                             </span>
                         </div>
@@ -640,14 +613,13 @@ onUnmounted(() => observer?.disconnect());
         <section class="ps-section ps-section-muted ps-why">
             <div class="ps-container">
                 <div class="ps-why-head" data-aos="fade-up">
-                    <p class="ps-why-kicker">Our Distinction</p>
-                    <h2 class="ps-why-title">Why Choose Our Institution?</h2>
+                    <p class="ps-why-kicker">
+                        {{ t("site.home.why_kicker") }}
+                    </p>
+                    <h2 class="ps-why-title">{{ t("site.home.why_title") }}</h2>
                     <span class="ps-why-rule" aria-hidden="true" />
                     <p class="ps-why-lead">
-                        A complete academic environment — expert teaching,
-                        modern facilities, and student support that prepares
-                        learners for the next stage of study and professional
-                        life.
+                        {{ t("site.home.why_lead") }}
                     </p>
                 </div>
                 <div class="ps-why-grid">
@@ -676,15 +648,23 @@ onUnmounted(() => observer?.disconnect());
         <section class="ps-section ps-leader">
             <div class="ps-container">
                 <div class="ps-leader-head" data-aos="fade-up">
-                    <p class="ps-leader-kicker">Leadership</p>
+                    <p class="ps-leader-kicker">
+                        {{ t("site.home.leader_kicker") }}
+                    </p>
                     <h2 class="ps-leader-title">
-                        Message from the {{ leader.designation }}
+                        {{
+                            t("site.home.leader_title", {
+                                designation: leader.designation,
+                            })
+                        }}
                     </h2>
                     <span class="ps-leader-rule" aria-hidden="true" />
                     <p class="ps-leader-lead">
-                        A word from {{ leader.name }} on academic excellence,
-                        character, and the purpose of education at our
-                        institution.
+                        {{
+                            t("site.home.leader_lead", {
+                                name: leader.name,
+                            })
+                        }}
                     </p>
                 </div>
 
@@ -708,10 +688,7 @@ onUnmounted(() => observer?.disconnect());
                             <PublicIcon name="quote" />
                         </span>
                         <blockquote class="ps-leader-quote">
-                            Education is not simply about acquiring knowledge.
-                            It is about developing the skills, character,
-                            confidence, and vision required to make a meaningful
-                            contribution to society.
+                            {{ t("site.home.leader_quote") }}
                         </blockquote>
                         <div class="ps-leader-person">
                             <span class="ps-leader-person-icon" aria-hidden="true">
@@ -726,7 +703,7 @@ onUnmounted(() => observer?.disconnect());
                             :href="`${route('publicSite.about')}#leadership`"
                             class="ps-btn ps-btn-primary"
                         >
-                            Read More About Leadership
+                            {{ t("site.home.leader_cta") }}
                             <PublicIcon name="arrow" />
                         </Link>
                     </div>
@@ -737,19 +714,22 @@ onUnmounted(() => observer?.disconnect());
         <section class="ps-section ps-section-muted ps-updates">
             <div class="ps-container">
                 <div class="ps-updates-head" data-aos="fade-up">
-                    <p class="ps-updates-kicker">Campus Updates</p>
-                    <h2 class="ps-updates-title">News & Upcoming Events</h2>
+                    <p class="ps-updates-kicker">
+                        {{ t("site.home.updates_kicker") }}
+                    </p>
+                    <h2 class="ps-updates-title">
+                        {{ t("site.home.updates_title") }}
+                    </h2>
                     <span class="ps-updates-rule" aria-hidden="true" />
                     <p class="ps-updates-lead">
-                        Official notices, campus stories, and key dates for
-                        students, parents, and applicants.
+                        {{ t("site.home.updates_lead") }}
                     </p>
                 </div>
                 <div class="ps-updates-grid">
                     <div class="ps-updates-col">
                         <h3 class="ps-updates-col-title">
                             <PublicIcon name="bell" />
-                            Latest News
+                            {{ t("site.home.latest_news") }}
                         </h3>
                         <div class="ps-updates-list">
                         <Link
@@ -790,7 +770,7 @@ onUnmounted(() => observer?.disconnect());
                     <div class="ps-updates-col">
                         <h3 class="ps-updates-col-title">
                             <PublicIcon name="calendar" />
-                            Upcoming Events
+                            {{ t("site.home.upcoming_events") }}
                         </h3>
                         <div class="ps-updates-list">
                         <article
@@ -829,7 +809,7 @@ onUnmounted(() => observer?.disconnect());
                         :href="route('publicSite.news')"
                         class="ps-btn ps-btn-primary"
                     >
-                        View All News & Events
+                        {{ t("site.home.updates_cta") }}
                         <PublicIcon name="arrow" />
                     </Link>
                 </div>
@@ -839,12 +819,15 @@ onUnmounted(() => observer?.disconnect());
         <section class="ps-section ps-facilities">
             <div class="ps-container">
                 <div class="ps-facilities-head" data-aos="fade-up">
-                    <p class="ps-facilities-kicker">Campus Environment</p>
-                    <h2 class="ps-facilities-title">Campus Facilities</h2>
+                    <p class="ps-facilities-kicker">
+                        {{ t("site.home.facilities_kicker") }}
+                    </p>
+                    <h2 class="ps-facilities-title">
+                        {{ t("site.home.facilities_title") }}
+                    </h2>
                     <span class="ps-facilities-rule" aria-hidden="true" />
                     <p class="ps-facilities-lead">
-                        Purpose-built spaces that support teaching, research,
-                        sport, and student life across the campus.
+                        {{ t("site.home.facilities_lead") }}
                     </p>
                 </div>
                 <div class="ps-facilities-grid">

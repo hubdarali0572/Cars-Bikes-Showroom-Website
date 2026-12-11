@@ -5,7 +5,9 @@ import InstitutionLogo from "@/Components/PublicSite/InstitutionLogo.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import PublicSiteNavLink from "@/Components/PublicSite/PublicSiteNavLink.vue";
 import LanguageSwitcher from "@/Components/LanguageSwitcher.vue";
+import { useI18n } from "@/composables/useI18n";
 
+const { t } = useI18n();
 const page = usePage();
 const cms = computed(() => page.props.institution || {});
 const name = computed(() => cms.value.name || "Technofog");
@@ -15,16 +17,16 @@ const isMobileMenuOpen = ref(false);
 const isDesktop = ref(false);
 
 const navItems = [
-    { label: "Home", href: route("publicSite.home"), routeName: "publicSite.home" },
-    { label: "About Us", href: route("publicSite.about"), routeName: "publicSite.about" },
+    { label: t("site.header.home"), href: route("publicSite.home"), routeName: "publicSite.home" },
+    { label: t("site.header.about_us"), href: route("publicSite.about"), routeName: "publicSite.about" },
     {
-        label: "Services",
+        label: t("site.header.services"),
         href: route("publicSite.academics"),
         routeName: "publicSite.academics",
     },
-    { label: "Blog", href: route("publicSite.news"), routeName: "publicSite.news" },
+    { label: t("site.header.blog"), href: route("publicSite.news"), routeName: "publicSite.news" },
     {
-        label: "Contact Us",
+        label: t("site.header.contact_us"),
         href: route("publicSite.contact"),
         routeName: "publicSite.contact",
     },
@@ -74,7 +76,7 @@ onUnmounted(() => {
 <template>
     <div class="ps-chrome">
         <header class="ps-header">
-            <nav class="ps-container ps-header-inner" aria-label="Primary">
+            <nav class="ps-container ps-header-inner" :aria-label="t('site.common.primary_nav')">
                 <Link
                     :href="route('publicSite.home')"
                     class="ps-brand"
@@ -110,13 +112,13 @@ onUnmounted(() => {
                     <a
                         :href="`tel:${phone.replace(/[^\d+]/g, '')}`"
                         class="ps-phone-link"
-                        :aria-label="`Call Us Now: ${phone}`"
+                        :aria-label="t('site.common.call_aria', { phone })"
                     >
                         <span class="ps-phone-icon">
                             <PublicIcon name="phone" class="h-6 w-6" />
                         </span>
                         <span class="ps-phone-copy">
-                            <span>Call Us Now</span>
+                            <span>{{ t("site.common.call_us_now") }}</span>
                             <strong>{{ phone }}</strong>
                         </span>
                     </a>
@@ -127,7 +129,9 @@ onUnmounted(() => {
                         :aria-expanded="isMobileMenuOpen"
                         aria-controls="public-mobile-menu"
                         :aria-label="
-                            isMobileMenuOpen ? 'Close menu' : 'Open menu'
+                            isMobileMenuOpen
+                                ? t('site.common.close_menu')
+                                : t('site.common.open_menu')
                         "
                         @click="isMobileMenuOpen = !isMobileMenuOpen"
                     >
@@ -186,7 +190,7 @@ onUnmounted(() => {
                         class="ps-mobile-link ps-mobile-phone-link"
                         @click="closeMobileMenu"
                     >
-                        <span>Call Us Now</span>
+                        <span>{{ t("site.common.call_us_now") }}</span>
                         <strong>{{ phone }}</strong>
                     </a>
                 </div>

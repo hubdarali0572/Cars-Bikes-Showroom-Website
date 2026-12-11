@@ -4,6 +4,9 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import { plainText } from "@/utils/plainText";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
     product: {
@@ -39,11 +42,11 @@ const fallbackImage = "/images/hero-news.jpg";
             :image="product.thumbnail_url || fallbackImage"
             object-position="center 40%"
             :alt="plainText(product.title)"
-            :kicker="product.category ? plainText(product.category.name) : 'Product'"
+            :kicker="product.category ? plainText(product.category.name) : t('site.product_detail.fallback_kicker')"
             :title="plainText(product.title)"
             :description="product.excerpt"
             :crumbs="[
-                { label: 'Products', href: route('publicSite.products') },
+                { label: t('site.product_detail.products_crumb'), href: route('publicSite.products') },
                 { label: plainText(product.title) },
             ]"
         />
@@ -59,10 +62,10 @@ const fallbackImage = "/images/hero-news.jpg";
 
                         <!-- Gallery -->
                         <div v-if="product.gallery && product.gallery.length" class="space-y-2">
-                            <h2 class="font-bold text-base">Product Gallery</h2>
+                            <h2 class="font-bold text-base">{{ t("site.product_detail.gallery_heading") }}</h2>
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                 <div v-for="(img, idx) in product.gallery" :key="idx" class="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
-                                    <img :src="img" alt="Product Gallery Image" class="w-full h-32 object-cover" />
+                                    <img :src="img" :alt="t('site.product_detail.gallery_alt')" class="w-full h-32 object-cover" />
                                 </div>
                             </div>
                         </div>
@@ -71,7 +74,7 @@ const fallbackImage = "/images/hero-news.jpg";
 
                         <!-- Associated Solutions -->
                         <div v-if="product.solutions && product.solutions.length" class="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800">
-                            <h2 class="text-xl font-bold mb-4">Powered by Solutions</h2>
+                            <h2 class="text-xl font-bold mb-4">{{ t("site.product_detail.powered_by") }}</h2>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <Link
                                     v-for="s in product.solutions"
@@ -93,24 +96,24 @@ const fallbackImage = "/images/hero-news.jpg";
                                 ${{ product.price }}
                             </div>
                             <div v-if="product.sku" class="text-xs font-mono text-slate-500">
-                                SKU: {{ product.sku }}
+                                {{ t("site.product_detail.sku", { sku: product.sku }) }}
                             </div>
                             <div v-if="product.category" class="text-sm">
-                                <span class="text-slate-500">Category:</span>
+                                <span class="text-slate-500">{{ t("site.product_detail.category_label") }}</span>
                                 <span class="font-semibold ml-1">{{ plainText(product.category.name) }}</span>
                             </div>
                             <div v-if="product.published_at" class="text-sm">
-                                <span class="text-slate-500">Released:</span>
+                                <span class="text-slate-500">{{ t("site.product_detail.released_label") }}</span>
                                 <span class="font-semibold ml-1">{{ product.published_at }}</span>
                             </div>
                             <Link :href="route('publicSite.contact')" class="ps-btn ps-btn-primary w-full text-center block mt-4">
-                                Order / Request Quote
+                                {{ t("site.product_detail.order_quote") }}
                             </Link>
                         </div>
 
                         <!-- Related Products -->
                         <div v-if="relatedProducts.length" class="p-6 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                            <h2 class="font-bold text-base">Other Products</h2>
+                            <h2 class="font-bold text-base">{{ t("site.product_detail.other_products") }}</h2>
                             <div v-for="rel in relatedProducts" :key="rel.slug" class="border-b border-slate-100 dark:border-slate-800 pb-3 last:border-0 last:pb-0">
                                 <Link :href="route('publicSite.product', rel.slug)" class="font-semibold text-sm hover:text-primary transition">
                                     {{ plainText(rel.title) }}

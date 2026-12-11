@@ -1,4 +1,5 @@
 import "../css/public/public-theme.css";
+import "../css/fonts.css";
 import "../css/public/public.css";
 import "../css/public/public-components.css";
 import "../css/public/public-utilities.css";

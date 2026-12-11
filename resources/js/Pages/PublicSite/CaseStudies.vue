@@ -4,6 +4,9 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import { plainText } from "@/utils/plainText";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 defineProps({
     caseStudies: {
@@ -18,11 +21,11 @@ const fallbackImage = "/images/hero-news.jpg";
 <template>
     <PublicSiteLayout>
         <Head>
-            <title>Case Studies</title>
+            <title>{{ t("site.case_studies.title") }}</title>
             <meta
                 head-key="description"
                 name="description"
-                content="Explore Technofog case studies covering digital transformation, web platforms, and technology partnerships."
+                :content="t('site.case_studies.meta_description')"
             />
             <link
                 head-key="canonical"
@@ -34,25 +37,24 @@ const fallbackImage = "/images/hero-news.jpg";
         <PublicPageHero
             image="/images/hero-news.jpg"
             object-position="center 40%"
-            alt="Technofog case studies and client work"
-            kicker="Our Work"
-            title="Case Studies"
-            description="See how we help clients solve real business problems with thoughtful strategy, reliable engineering, and measurable results."
-            :crumbs="[{ label: 'Case Studies' }]"
+            :alt="t('site.case_studies.hero_alt')"
+            :kicker="t('site.case_studies.kicker')"
+            :title="t('site.case_studies.title')"
+            :description="t('site.case_studies.description')"
+            :crumbs="[{ label: t('site.case_studies.title') }]"
             :facts="[
-                { icon: 'briefcase', label: 'Client Partnerships' },
-                { icon: 'chart', label: 'Measurable Outcomes' },
-                { icon: 'bolt', label: 'Technology Delivery' },
+                { icon: 'briefcase', label: t('site.case_studies.fact_partnerships') },
+                { icon: 'chart', label: t('site.case_studies.fact_outcomes') },
+                { icon: 'bolt', label: t('site.case_studies.fact_delivery') },
             ]"
         />
 
         <section class="ps-section">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Selected Case Studies</h2>
+                    <h2 class="ps-h2">{{ t("site.case_studies.selected_heading") }}</h2>
                     <p class="ps-lead">
-                        A closer look at the projects we have delivered and the
-                        impact they created for our clients.
+                        {{ t("site.case_studies.selected_lead") }}
                     </p>
                 </div>
 
@@ -75,7 +77,7 @@ const fallbackImage = "/images/hero-news.jpg";
                                 <PublicIcon
                                     :name="item.is_featured ? 'star' : 'briefcase'"
                                 />
-                                {{ item.is_featured ? "Featured" : "Case Study" }}
+                                {{ item.is_featured ? t("site.case_studies.featured_badge") : t("site.case_studies.case_study_badge") }}
                             </span>
                         </div>
                         <div class="ps-story-body">
@@ -86,7 +88,7 @@ const fallbackImage = "/images/hero-news.jpg";
                             <h3 class="ps-story-name">{{ plainText(item.title) }}</h3>
                             <div class="ps-story-copy rich-content" v-html="item.excerpt" />
                             <span class="ps-btn ps-btn-ghost ps-story-more">
-                                Read Case Study
+                                {{ t("site.case_studies.read_case_study") }}
                                 <PublicIcon name="arrow" />
                             </span>
                         </div>
@@ -94,17 +96,16 @@ const fallbackImage = "/images/hero-news.jpg";
                 </div>
 
                 <div v-else class="ps-card ps-mt-6" style="padding: 2rem; text-align: center">
-                    <h3 class="ps-h3">Case studies are coming soon</h3>
+                    <h3 class="ps-h3">{{ t("site.case_studies.empty_heading") }}</h3>
                     <p class="ps-lead" style="margin-left: auto; margin-right: auto">
-                        We are preparing detailed stories about our recent work.
-                        In the meantime, contact us to learn how we can help.
+                        {{ t("site.case_studies.empty_text") }}
                     </p>
                     <div class="ps-actions" style="justify-content: center">
                         <Link
                             :href="route('publicSite.contact')"
                             class="ps-btn ps-btn-primary"
                         >
-                            Contact Us
+                            {{ t("site.case_studies.contact_us") }}
                             <PublicIcon name="arrow" />
                         </Link>
                     </div>
@@ -115,17 +116,16 @@ const fallbackImage = "/images/hero-news.jpg";
         <section class="ps-section ps-section-navy">
             <div class="ps-container">
                 <div class="ps-section-head center" data-aos="fade-up">
-                    <h2 class="ps-h2">Have a project in mind?</h2>
+                    <h2 class="ps-h2">{{ t("site.case_studies.cta_heading") }}</h2>
                     <p class="ps-lead">
-                        Tell us about your goals and we will help you choose the
-                        right approach, technology, and delivery plan.
+                        {{ t("site.case_studies.cta_text") }}
                     </p>
                     <div class="ps-actions" style="justify-content: center">
                         <Link
                             :href="route('publicSite.contact')"
                             class="ps-btn ps-btn-primary"
                         >
-                            Start a Conversation
+                            {{ t("site.case_studies.start_conversation") }}
                             <PublicIcon name="arrow" />
                         </Link>
                     </div>

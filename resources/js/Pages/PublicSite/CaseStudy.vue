@@ -4,6 +4,9 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 import PublicPageHero from "@/Components/PublicSite/PublicPageHero.vue";
 import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
 import { plainText } from "@/utils/plainText";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
     caseStudy: {
@@ -37,7 +40,12 @@ const hasTestimonial =
 
 const heroFacts = [
     props.caseStudy?.completed_at
-        ? { icon: "calendar", label: `Completed ${props.caseStudy.completed_at}` }
+        ? {
+              icon: "calendar",
+              label: t("site.case_study.hero_fact_completed", {
+                  date: props.caseStudy.completed_at,
+              }),
+          }
         : null,
     services.length
         ? {
@@ -46,7 +54,12 @@ const heroFacts = [
           }
         : null,
     techStack.length
-        ? { icon: "bolt", label: `${techStack.length} technologies` }
+        ? {
+              icon: "bolt",
+              label: t("site.case_study.hero_fact_technologies", {
+                  count: techStack.length,
+              }),
+          }
         : null,
 ].filter(Boolean);
 </script>
@@ -71,11 +84,11 @@ const heroFacts = [
             :image="caseStudy.cover || caseStudy.image || fallbackImage"
             object-position="center 40%"
             :alt="plainText(caseStudy.title)"
-            kicker="Case Study"
+            :kicker="t('site.case_study.kicker')"
             :title="plainText(caseStudy.title)"
             :description="caseStudy.excerpt || ''"
             :crumbs="[
-                { label: 'Case Studies', href: route('publicSite.caseStudies') },
+                { label: t('site.case_study.crumb'), href: route('publicSite.caseStudies') },
                 { label: plainText(caseStudy.title) },
             ]"
             :facts="heroFacts"
@@ -97,7 +110,7 @@ const heroFacts = [
                         </div>
 
                         <div class="ps-section-head">
-                            <h2 class="ps-h2">Project Overview</h2>
+                            <h2 class="ps-h2">{{ t("site.case_study.project_overview") }}</h2>
                         </div>
                         <div
                             v-if="caseStudy.overview"
@@ -111,7 +124,7 @@ const heroFacts = [
 
                         <div v-if="hasTestimonial" class="ps-mt-8">
                             <div class="ps-section-head">
-                                <h2 class="ps-h2">Client Feedback</h2>
+                                <h2 class="ps-h2">{{ t("site.case_study.client_feedback") }}</h2>
                             </div>
                             <blockquote class="ps-quote">
                                 <div class="rich-content" v-html="testimonial.quote" />
@@ -127,7 +140,7 @@ const heroFacts = [
 
                     <aside>
                         <div v-if="techStack.length" class="ps-card ps-mb-6">
-                            <h3 class="ps-h3">Technologies</h3>
+                            <h3 class="ps-h3">{{ t("site.case_study.technologies") }}</h3>
                             <div class="ps-row ps-mt-4">
                                 <span
                                     v-for="tech in techStack"
@@ -140,7 +153,7 @@ const heroFacts = [
                         </div>
 
                         <div v-if="services.length" class="ps-card ps-mb-6">
-                            <h3 class="ps-h3">Services Provided</h3>
+                            <h3 class="ps-h3">{{ t("site.case_study.services_provided") }}</h3>
                             <ul class="ps-footer-list ps-mt-4">
                                 <li
                                     v-for="service in services"
@@ -155,33 +168,32 @@ const heroFacts = [
                             v-if="caseStudy.started_at || caseStudy.completed_at"
                             class="ps-card ps-mb-6"
                         >
-                            <h3 class="ps-h3">Timeline</h3>
+                            <h3 class="ps-h3">{{ t("site.case_study.timeline") }}</h3>
                             <p
                                 v-if="caseStudy.started_at"
                                 class="ps-caption ps-mt-3"
                             >
-                                Started: {{ caseStudy.started_at }}
+                                {{ t("site.case_study.started", { date: caseStudy.started_at }) }}
                             </p>
                             <p
                                 v-if="caseStudy.completed_at"
                                 class="ps-caption ps-mt-2"
                             >
-                                Completed: {{ caseStudy.completed_at }}
+                                {{ t("site.case_study.completed", { date: caseStudy.completed_at }) }}
                             </p>
                         </div>
 
                         <div class="ps-card">
-                            <h3 class="ps-h3">Discuss a similar project</h3>
+                            <h3 class="ps-h3">{{ t("site.case_study.discuss_heading") }}</h3>
                             <p class="ps-caption ps-mt-3">
-                                Share your goals and we will recommend the right
-                                approach for your business.
+                                {{ t("site.case_study.discuss_text") }}
                             </p>
                             <div class="ps-actions">
                                 <Link
                                     :href="route('publicSite.contact')"
                                     class="ps-btn ps-btn-primary"
                                 >
-                                    Contact Us
+                                    {{ t("site.case_study.contact_us") }}
                                     <PublicIcon name="arrow" />
                                 </Link>
                             </div>
@@ -194,7 +206,7 @@ const heroFacts = [
         <section v-if="gallery.length" class="ps-section ps-section-muted">
             <div class="ps-container">
                 <div class="ps-section-head" data-aos="fade-up">
-                    <h2 class="ps-h2">Project Gallery</h2>
+                    <h2 class="ps-h2">{{ t("site.case_study.project_gallery") }}</h2>
                 </div>
                 <div class="ps-grid ps-grid-3">
                     <figure
@@ -206,7 +218,7 @@ const heroFacts = [
                     >
                         <img
                             :src="image"
-                            :alt="`${caseStudy.title} gallery image ${index + 1}`"
+                            :alt="t('site.case_study.gallery_alt', { title: plainText(caseStudy.title), index: index + 1 })"
                             loading="lazy"
                         />
                     </figure>
@@ -222,7 +234,7 @@ const heroFacts = [
                         class="ps-btn ps-btn-outline"
                     >
                         <PublicIcon name="arrow" />
-                        All Case Studies
+                        {{ t("site.case_study.all_case_studies") }}
                     </Link>
                 </div>
             </div>

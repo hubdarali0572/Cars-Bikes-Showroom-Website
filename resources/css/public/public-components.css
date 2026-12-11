@@ -2933,3 +2933,65 @@ form.ps-card {
         transition: none;
     }
 }
+
+/* ============================================================
+   RTL support (Urdu / Sindhi)
+   ============================================================ */
+[dir="rtl"] .ps-site {
+    --ps-font: "Noto Nastaliq Urdu", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+[dir="rtl"] .ps-body {
+    font-family: "Noto Nastaliq Urdu", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+[dir="rtl"] .ps-skip {
+    left: auto;
+    right: 1rem;
+}
+
+[dir="rtl"] .ps-header-actions {
+    margin-left: 0;
+    margin-right: auto;
+}
+
+[dir="rtl"] .ps-table th,
+[dir="rtl"] .ps-table td {
+    text-align: right;
+}
+
+[dir="rtl"] .ps-accordion-btn,
+[dir="rtl"] .ps-gallery-caption {
+    text-align: right;
+}
+
+[dir="rtl"] .ps-footer-list li {
+    padding-left: 0;
+    padding-right: 1.35rem;
+}
+
+[dir="rtl"] .ps-footer-list li::before {
+    left: auto;
+    right: 0;
+    border-right: 0;
+    border-left: 2px solid #1681d2;
+    transform: rotate(-45deg);
+}
+
+[dir="rtl"] .ps-leader-media-badge,
+[dir="rtl"] .ps-story-badge,
+[dir="rtl"] .ps-facility-icon {
+    left: auto;
+    right: 1rem;
+}
+
+[dir="rtl"] .ps-card::before,
+[dir="rtl"] .ps-unit-card-accent,
+[dir="rtl"] .ps-program-card-accent,
+[dir="rtl"] .ps-why-card::before {
+    transform-origin: right center;
+}
+
+[dir="rtl"] .ps-modal-panel {
+    text-align: right;
+}
