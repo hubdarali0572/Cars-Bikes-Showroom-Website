@@ -47,7 +47,7 @@ const highlights = computed(() => [
                 class="relative z-10 flex w-full flex-col justify-between p-8 xl:p-12"
             >
                 <Link :href="route('login')" class="flex w-fit items-center gap-3">
-                    <ApplicationLogo class="h-8 w-auto shrink-0" />
+                    <ApplicationLogo class="h-16 w-auto shrink-0" />
                 </Link>
 
                 <div class="max-w-md">
@@ -112,7 +112,7 @@ const highlights = computed(() => [
                     :aria-label="t('app.brand')"
                 >
                     <ApplicationLogo
-                        class="theme-icon-brand h-7 w-7 shrink-0 sm:h-8 sm:w-8"
+                        class="theme-icon-brand h-16 w-16 shrink-0 sm:h-20 sm:w-20"
                     />
                     <span class="theme-heading truncate text-sm font-bold">{{
                         t("app.brand")

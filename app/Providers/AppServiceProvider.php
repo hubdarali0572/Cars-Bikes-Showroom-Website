@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
             'category' => \App\Models\Category::class,
             'client' => \App\Models\Client::class,
             'team' => \App\Models\Team::class,
+            'service' => Service::class,
         ]);
 
         Gate::before(function ($user, ?string $ability = null) {
