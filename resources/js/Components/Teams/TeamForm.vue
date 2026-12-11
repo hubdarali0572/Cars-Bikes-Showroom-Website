@@ -381,7 +381,7 @@ const submit = () => {
                     <TextInput
                         id="team-form-email"
                         v-model="form.email"
-                        type="email"
+                        type="number"
                         class="theme-form-input"
                         :placeholder="t('teams.placeholder_email')"
                     />

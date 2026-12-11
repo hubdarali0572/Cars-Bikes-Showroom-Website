@@ -350,7 +350,7 @@ const confirmDelete = () => {
                                 {{ t("clients.info") }}
                             </th>
                             <th class="theme-table-header-cell">
-                                {{ t("clients.industry") }}
+                                {{ t("clients.website") }}
                             </th>
                             <th class="theme-table-header-cell">
                                 {{ t("clients.person") }}
@@ -360,9 +360,6 @@ const confirmDelete = () => {
                             </th>
                             <th class="theme-table-header-cell">
                                 {{ t("clients.status") }}
-                            </th>
-                            <th class="theme-table-header-cell">
-                                {{ t("clients.published_at") }}
                             </th>
                             <th
                                 v-if="showActions"
@@ -378,17 +375,21 @@ const confirmDelete = () => {
                             :key="item.id"
                             class="theme-table-row group"
                         >
-                            <!-- Info: Logo + Name + Slug -->
+                            <!-- Info: Logo (clickable) + Name -->
                             <td class="theme-table-cell">
                                 <div class="flex items-center gap-3">
-                                    <div
-                                        class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-700"
+                                    <button
+                                        type="button"
+                                        class="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-1 shadow-sm transition hover:border-sky-400 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-700 dark:hover:border-sky-500"
+                                        :title="t('clients.view')"
+                                        :aria-label="t('clients.view')"
+                                        @click="openViewModal(item)"
                                     >
                                         <img
                                             v-if="showClientImage(item)"
                                             :src="clientImage(item)"
                                             :alt="plainText(item.name)"
-                                            class="h-full w-full object-cover"
+                                            class="h-full w-full object-contain"
                                             loading="lazy"
                                             decoding="async"
                                             @error="markImageBroken(item.id)"
@@ -407,9 +408,9 @@ const confirmDelete = () => {
                                                 d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z"
                                             />
                                         </svg>
-                                    </div>
+                                    </button>
                                     <div class="min-w-0 max-w-[360px]">
-                                        <!-- FIXED: stored HTML tags render here -->
+                                        <!-- stored HTML tags render here -->
                                         <div
                                             class="theme-heading rich-content index-record-title line-clamp-2 break-words cursor-pointer text-sm font-bold leading-snug tracking-tight hover:underline"
                                             v-html="item.name"
@@ -422,17 +423,13 @@ const confirmDelete = () => {
                             <!-- Industry + Website -->
                             <td class="theme-table-cell">
                                 <div class="flex flex-col gap-0.5">
-                                    <span
-                                        class="text-xs font-semibold text-slate-700 dark:text-slate-200"
-                                    >
-                                        {{ item.industry || "—" }}
-                                    </span>
                                     <a
                                         v-if="item.website_url"
                                         :href="item.website_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="theme-text-muted max-w-[180px] truncate text-[11px] hover:underline"
+                                        :title="item.website_url"
+                                        class="max-w-[240px] truncate text-xs font-medium text-sky-600 underline decoration-sky-400/60 underline-offset-2 transition hover:text-sky-700 hover:decoration-sky-600 dark:text-sky-400 dark:decoration-sky-500/60 dark:hover:text-sky-300"
                                     >
                                         {{ item.website_url }}
                                     </a>
@@ -476,15 +473,6 @@ const confirmDelete = () => {
                                     :class="statusClass(item.status)"
                                 >
                                     {{ statusLabel(item.status) }}
-                                </span>
-                            </td>
-
-                            <!-- Published At -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="text-xs font-semibold font-mono text-slate-700 dark:text-slate-200"
-                                >
-                                    {{ formatPublishedAt(item.published_at) }}
                                 </span>
                             </td>
 
@@ -571,7 +559,7 @@ const confirmDelete = () => {
 
                         <tr v-if="clients.data.length === 0">
                             <td
-                                colspan="8"
+                                colspan="6"
                                 class="theme-table-cell py-12 text-center text-slate-400"
                             >
                                 {{ t("clients.empty") }}

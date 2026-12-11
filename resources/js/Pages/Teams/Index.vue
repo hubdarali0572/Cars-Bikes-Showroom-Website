@@ -158,13 +158,29 @@ const confirmDelete = () => {
 
         <div class="theme-table-card">
             <!-- Filter Bar Above Table -->
-            <div class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-3 sm:px-4">
-                <div class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center gap-2.5">
+            <div
+                class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-3 sm:px-4"
+            >
+                <div
+                    class="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center gap-2.5"
+                >
                     <!-- Filter by Name -->
                     <div class="relative flex-1 min-w-[150px]">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        <span
+                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"
+                        >
+                            <svg
+                                class="h-3.5 w-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                                />
                             </svg>
                         </span>
                         <input
@@ -180,19 +196,44 @@ const confirmDelete = () => {
                             type="button"
                             class="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                             :title="t('common.cancel')"
-                            @click="filterForm.name = ''; applyFilters(true)"
+                            @click="
+                                filterForm.name = '';
+                                applyFilters(true);
+                            "
                         >
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            <svg
+                                class="h-3.5 w-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
                             </svg>
                         </button>
                     </div>
 
                     <!-- Filter by Designation -->
                     <div class="relative flex-1 min-w-[150px]">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        <span
+                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400"
+                        >
+                            <svg
+                                class="h-3.5 w-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                                />
                             </svg>
                         </span>
                         <input
@@ -208,55 +249,25 @@ const confirmDelete = () => {
                             type="button"
                             class="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                             :title="t('common.cancel')"
-                            @click="filterForm.designation = ''; applyFilters(true)"
+                            @click="
+                                filterForm.designation = '';
+                                applyFilters(true);
+                            "
                         >
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            <svg
+                                class="h-3.5 w-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
                             </svg>
                         </button>
-                    </div>
-
-                    <!-- Filter by Department -->
-                    <div class="relative flex-1 min-w-[150px]">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                            </svg>
-                        </span>
-                        <input
-                            v-model="filterForm.department"
-                            type="text"
-                            :placeholder="t('teams.department') + '...'"
-                            class="theme-form-input !h-8 w-full pl-8 pr-7 text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-                            @input="applyFilters(false)"
-                            @keydown.enter.prevent="applyFilters(true)"
-                        />
-                        <button
-                            v-if="filterForm.department"
-                            type="button"
-                            class="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                            :title="t('common.cancel')"
-                            @click="filterForm.department = ''; applyFilters(true)"
-                        >
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <!-- Filter by Status -->
-                    <div class="w-full sm:w-44 shrink-0">
-                        <select
-                            v-model="filterForm.status"
-                            :aria-label="t('teams.status')"
-                            class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
-                            @change="applyFilters(true)"
-                        >
-                            <option value="">{{ t("teams.status") }} ({{ t("common.all") }})</option>
-                            <option value="published">{{ t("teams.status_published") }}</option>
-                            <option value="draft">{{ t("teams.status_draft") }}</option>
-                            <option value="scheduled">{{ t("teams.status_scheduled") }}</option>
-                        </select>
                     </div>
 
                     <!-- Reset Button -->
@@ -266,8 +277,18 @@ const confirmDelete = () => {
                         class="inline-flex items-center justify-center gap-1 h-8 px-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded transition shrink-0"
                         @click="resetFilters"
                     >
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        <svg
+                            class="h-3.5 w-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M6 18L18 6M6 6l12 12"
+                            />
                         </svg>
                         {{ t("common.cancel") }}
                     </button>
@@ -277,8 +298,18 @@ const confirmDelete = () => {
                         :href="route('teams.create')"
                         class="theme-btn-primary !h-8 !min-w-0 !px-3 !text-xs shrink-0"
                     >
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        <svg
+                            class="h-3.5 w-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M12 4.5v15m7.5-7.5h-15"
+                            />
                         </svg>
                         {{ t("teams.create_title") }}
                     </Link>
@@ -292,23 +323,18 @@ const confirmDelete = () => {
                             <th class="theme-table-header-cell">
                                 {{ t("teams.info") }}
                             </th>
+
                             <th class="theme-table-header-cell">
-                                {{ t("teams.designation") }}
+                                {{ t("teams.email") }}
                             </th>
                             <th class="theme-table-header-cell">
-                                {{ t("teams.department") }}
+                                {{ t("teams.designation") }}
                             </th>
                             <th class="theme-table-header-cell">
                                 {{ t("teams.skills") }}
                             </th>
                             <th class="theme-table-header-cell">
                                 {{ t("teams.experience_years") }}
-                            </th>
-                            <th class="theme-table-header-cell">
-                                {{ t("teams.status") }}
-                            </th>
-                            <th class="theme-table-header-cell">
-                                {{ t("teams.published_at") }}
                             </th>
                             <th
                                 v-if="showActions"
@@ -324,17 +350,21 @@ const confirmDelete = () => {
                             :key="item.id"
                             class="theme-table-row group"
                         >
-                            <!-- Info: Photo + Name + Slug -->
+                            <!-- Info: Photo (clickable) + Name -->
                             <td class="theme-table-cell">
                                 <div class="flex items-center gap-3">
-                                    <div
-                                        class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-700"
+                                    <button
+                                        type="button"
+                                        class="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-1 shadow-sm transition hover:border-sky-400 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-700 dark:hover:border-sky-500"
+                                        :title="t('teams.view')"
+                                        :aria-label="t('teams.view')"
+                                        @click="openViewModal(item)"
                                     >
                                         <img
                                             v-if="showTeamImage(item)"
                                             :src="teamImage(item)"
                                             :alt="plainText(item.name)"
-                                            class="h-full w-full object-cover"
+                                            class="h-full w-full object-contain"
                                             loading="lazy"
                                             decoding="async"
                                             @error="markImageBroken(item.id)"
@@ -353,7 +383,7 @@ const confirmDelete = () => {
                                                 d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
                                             />
                                         </svg>
-                                    </div>
+                                    </button>
                                     <div class="flex min-w-0 flex-col gap-0.5">
                                         <!-- stored HTML tags render here -->
                                         <div
@@ -365,6 +395,13 @@ const confirmDelete = () => {
                                 </div>
                             </td>
 
+                            <td class="theme-table-cell">
+                                <span
+                                    class="text-xs font-semibold text-slate-700 dark:text-slate-200 font-mono"
+                                >
+                                    {{ t(`${item.email}`) }}
+                                </span>
+                            </td>
                             <!-- Designation -->
                             <td class="theme-table-cell">
                                 <span
@@ -372,24 +409,18 @@ const confirmDelete = () => {
                                     class="rich-content text-xs font-semibold text-slate-700 dark:text-slate-200"
                                     v-html="item.designation"
                                 />
-                                <span v-else class="theme-text-muted text-xs">—</span>
-                            </td>
-
-                            <!-- Department -->
-                            <td class="theme-table-cell">
-                                <span
-                                    v-if="plainText(item.department)"
-                                    class="rich-content text-xs text-slate-700 dark:text-slate-200"
-                                    v-html="item.department"
-                                />
-                                <span v-else class="theme-text-muted text-xs">—</span>
+                                <span v-else class="theme-text-muted text-xs"
+                                    >—</span
+                                >
                             </td>
 
                             <!-- Skills (first 3 chips) -->
                             <td class="theme-table-cell">
                                 <div class="flex flex-wrap items-center gap-1">
                                     <span
-                                        v-for="(skill, index) in (item.skills ?? []).slice(0, 3)"
+                                        v-for="(skill, index) in (
+                                            item.skills ?? []
+                                        ).slice(0, 3)"
                                         :key="`${skill}-${index}`"
                                         class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
                                     >
@@ -423,30 +454,6 @@ const confirmDelete = () => {
                                     }}
                                 </span>
                             </td>
-
-                            <!-- Publish Status -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
-                                    :class="{
-                                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300': item.status === 'published',
-                                        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300': item.status === 'scheduled',
-                                        'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300': item.status === 'draft',
-                                    }"
-                                >
-                                    {{ t(`teams.status_${item.status}`) }}
-                                </span>
-                            </td>
-
-                            <!-- Published At -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="text-xs font-semibold font-mono text-slate-700 dark:text-slate-200"
-                                >
-                                    {{ formatPublishedAt(item.published_at) }}
-                                </span>
-                            </td>
-
                             <!-- Actions -->
                             <td
                                 v-if="showActions"
@@ -530,7 +537,7 @@ const confirmDelete = () => {
 
                         <tr v-if="teams.data.length === 0">
                             <td
-                                colspan="9"
+                                colspan="6"
                                 class="theme-table-cell py-12 text-center text-slate-400"
                             >
                                 {{ t("teams.empty") }}

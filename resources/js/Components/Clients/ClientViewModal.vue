@@ -59,8 +59,6 @@ const statusClass = computed(() => {
     return "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300";
 });
 
-const isInactive = computed(() => props.client?.status_checking === "inactive");
-
 /* ── Logo / initials (initials are built from plain text, never from HTML) ── */
 const logoUrl = computed(
     () => props.client?.logo ?? props.client?.image ?? null,
@@ -79,40 +77,16 @@ const clientInitials = computed(() => initialsOf(props.client?.name));
 const personInitials = computed(() => initialsOf(props.client?.person_name));
 
 /* ── Rating ── */
-const rating = computed(() => Number(props.client?.rating) || 0);
-
-/* ── Website (only http / https, adds https:// when missing) ── */
-const websiteHref = computed(() => {
-    const raw = (props.client?.website_url ?? "").trim();
-    if (!raw) return null;
-
-    const withProtocol = /^[a-z][a-z0-9+.-]*:/i.test(raw)
-        ? raw
-        : `https://${raw}`;
-
-    return /^https?:\/\//i.test(withProtocol) ? withProtocol : null;
-});
-
-const websiteText = computed(() =>
-    (props.client?.website_url ?? "")
-        .replace(/^https?:\/\//i, "")
-        .replace(/\/$/, ""),
+const rating = computed(() =>
+    Math.min(5, Math.max(0, Number(props.client?.rating) || 0)),
 );
 
-/* ── Person / testimonial ── */
+/* ── Person / review ── */
 const hasPerson = computed(
     () => !!(props.client?.person_name || props.client?.person_role),
 );
 
 const hasTestimonial = computed(() => !!props.client?.testimonial);
-
-const createdAtText = computed(() => props.client?.created_at ?? "");
-const updatedAtText = computed(() => props.client?.updated_at ?? "");
-const publishedAtText = computed(() =>
-    props.client?.published_at
-        ? String(props.client.published_at).replace("T", " ")
-        : "",
-);
 </script>
 
 <template>
@@ -138,7 +112,8 @@ const publishedAtText = computed(() =>
                 >
                     <div
                         v-if="show && client"
-                      class="theme-modal-panel !w-[calc(100vw-2rem)] lg:!w-[calc(100vw-10rem)] !max-w-[70rem] max-h-[90vh] flex flex-col" role="dialog"
+                        class="theme-modal-panel !w-[calc(100vw-2rem)] !max-w-2xl max-h-[90vh] flex flex-col"
+                        role="dialog"
                         aria-modal="true"
                     >
                         <!-- Header -->
@@ -169,13 +144,14 @@ const publishedAtText = computed(() =>
                         </div>
 
                         <!-- Body -->
-                        <div
-                            class="space-y-3 overflow-y-auto p-4 max-h-[calc(90vh-7rem)]"
-                        >
-                            <!-- Logo + Name + badges -->
-                            <div class="flex items-center gap-3">
+                        <div class="overflow-y-auto max-h-[calc(90vh-7rem)]">
+                            <!-- Hero: Logo + Showroom name + Person + Role -->
+                            <div
+                                class="flex flex-col items-center border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white px-5 pb-4 pt-3 text-center dark:border-slate-700 dark:from-slate-900/70 dark:to-slate-900"
+                            >
+                                <!-- Logo -->
                                 <div
-                                    class="h-14 w-14 shrink-0 overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                                    class="flex h-40 w-40 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-md ring-4 ring-white dark:border-slate-700 dark:bg-slate-800 dark:ring-slate-900 sm:h-44 sm:w-44"
                                 >
                                     <img
                                         v-if="logoUrl"
@@ -185,16 +161,16 @@ const publishedAtText = computed(() =>
                                     />
                                     <div
                                         v-else-if="clientInitials"
-                                        class="flex h-full w-full items-center justify-center text-base font-bold tracking-wide text-slate-400 dark:text-slate-500"
+                                        class="flex h-full w-full items-center justify-center rounded-xl bg-slate-100 text-4xl font-bold tracking-wide text-slate-400 dark:bg-slate-700 dark:text-slate-300"
                                     >
                                         {{ clientInitials }}
                                     </div>
                                     <div
                                         v-else
-                                        class="flex h-full w-full items-center justify-center text-slate-400 dark:text-slate-500"
+                                        class="flex h-full w-full items-center justify-center text-slate-300 dark:text-slate-600"
                                     >
                                         <svg
-                                            class="h-6 w-6"
+                                            class="h-16 w-16"
                                             fill="none"
                                             stroke="currentColor"
                                             viewBox="0 0 24 24"
@@ -202,225 +178,94 @@ const publishedAtText = computed(() =>
                                             <path
                                                 stroke-linecap="round"
                                                 stroke-linejoin="round"
-                                                stroke-width="1.5"
+                                                stroke-width="1.25"
                                                 d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z"
                                             />
                                         </svg>
                                     </div>
                                 </div>
 
-                                <div class="min-w-0 flex-1">
-                                    <!-- Name: stored HTML tags render here -->
+                                <!-- Showroom name: stored HTML tags render here -->
+                                <div
+                                    class="theme-heading rich-content mt-2 max-w-full text-xl font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
+                                    v-html="client.name"
+                                />
+                                <!-- Person name + role -->
+                                <div
+                                    v-if="hasPerson"
+                                    class="mt-2 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-4 text-left shadow-sm dark:border-slate-700 dark:bg-slate-800"
+                                >
                                     <div
-                                        class="theme-heading rich-content text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
-                                        v-html="client.name"
-                                    />
-                                    <div
-                                        class="mt-1 flex flex-wrap items-center gap-1.5"
+                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-200"
                                     >
-                                        <span
-                                            class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
-                                            :class="statusClass"
+                                        {{ personInitials || "?" }}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p
+                                            class="theme-heading text-sm font-semibold leading-tight break-words [overflow-wrap:anywhere]"
                                         >
-                                            {{ statusLabel }}
-                                        </span>
+                                            {{ client.person_name || "—" }}
+                                        </p>
+                                        <p
+                                            v-if="client.person_role"
+                                            class="theme-text-muted text-xs font-medium break-words [overflow-wrap:anywhere]"
+                                        >
+                                            {{ client.person_role }}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Details grid -->
-                            <dl
-                                class="grid grid-cols-2 gap-px overflow-hidden rounded-[3px] border border-slate-200 bg-slate-200 text-xs dark:border-slate-700 dark:bg-slate-700 sm:grid-cols-12 max-sm:[&>div:last-child:nth-child(odd)]:col-span-2"
-                            >
-                                <!-- Slug (row 1) -->
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-4">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("clients.slug") }}
-                                    </dt>
-                                    <dd
-                                        class="theme-heading mt-0.5 truncate font-mono font-semibold"
-                                        :title="client.slug"
+                            <!-- Review -->
+                            <div class="p-4">
+                                <section
+                                    class="rounded-lg border border-slate-200 dark:border-slate-700"
+                                >
+                                    <header
+                                        class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900/60"
                                     >
-                                        {{ client.slug || "—" }}
-                                    </dd>
-                                </div>
-
-                                <!-- Industry (row 1) -->
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-4">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("clients.industry") }}
-                                    </dt>
-                                    <dd
-                                        class="theme-heading mt-0.5 truncate font-semibold"
-                                        :title="client.industry"
-                                    >
-                                        {{ client.industry || "—" }}
-                                    </dd>
-                                </div>
-
-                                <!-- Rating (row 1) -->
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-4">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("clients.rating") }}
-                                    </dt>
-                                    <dd v-if="rating" class="mt-0.5 flex items-center gap-1.5">
-                                        <span class="tracking-wider">
-                                            <span class="text-amber-500">{{ "★".repeat(rating) }}</span
-                                            ><span class="text-slate-300 dark:text-slate-600">{{
-                                                "★".repeat(5 - rating)
-                                            }}</span>
-                                        </span>
-                                        <span class="theme-text-muted font-mono text-[11px]">
-                                            {{ rating }}/5
-                                        </span>
-                                    </dd>
-                                    <dd v-else class="theme-heading mt-0.5 font-semibold">—</dd>
-                                </div>
-
-                                <!-- Website (row 2) -->
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-3">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("clients.website_url") }}
-                                    </dt>
-                                    <dd class="mt-0.5 truncate font-semibold">
-                                        <a
-                                            v-if="websiteHref"
-                                            :href="websiteHref"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="theme-heading hover:underline"
-                                            :title="websiteText"
+                                        <span
+                                            class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider"
                                         >
-                                            {{ websiteText }}
-                                        </a>
-                                        <span v-else class="theme-heading">
-                                            {{ client.website_url || "—" }}
+                                            {{ t("clients.testimonial") }}
                                         </span>
-                                    </dd>
-                                </div>
-
-                                <!-- Published / scheduled date (row 2) -->
-                                <div
-                                    v-if="publishedAtText"
-                                    class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-3"
-                                >
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("contents.published_at") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
-                                        {{ publishedAtText }}
-                                    </dd>
-                                </div>
-
-                                <!-- Created (row 2) -->
-                                <div
-                                    v-if="createdAtText"
-                                    class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-3"
-                                >
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("clients.created_at") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
-                                        {{ createdAtText }}
-                                    </dd>
-                                </div>
-
-                                <!-- Updated (row 2) -->
-                                <div
-                                    v-if="updatedAtText"
-                                    class="bg-white px-3 py-2 dark:bg-slate-900 sm:col-span-3"
-                                >
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("clients.updated_at") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
-                                        {{ updatedAtText }}
-                                    </dd>
-                                </div>
-                            </dl>
-
-                            <!-- Contact Person -->
-                            <section
-                                class="rounded-[3px] border border-slate-200 dark:border-slate-700"
-                            >
-                                <header
-                                    class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60"
-                                >
-                                    <span
-                                        class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider"
-                                    >
-                                        {{ t("clients.person") }}
-                                    </span>
-                                </header>
-                                <div class="px-3 py-2.5">
-                                    <div
-                                        v-if="hasPerson"
-                                        class="flex items-center gap-2.5"
-                                    >
+                                        <span
+                                            v-if="rating"
+                                            class="text-sm font-semibold tracking-wider text-amber-500"
+                                            :aria-label="`${rating} / 5`"
+                                        >
+                                            {{ "★".repeat(rating) + "☆".repeat(5 - rating) }}
+                                        </span>
+                                    </header>
+                                    <div class="px-4 py-3.5 text-sm">
                                         <div
-                                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-xs font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                            v-if="hasTestimonial"
+                                            class="flex gap-3"
                                         >
-                                            {{ personInitials || "?" }}
-                                        </div>
-                                        <div class="min-w-0">
-                                            <p
-                                                class="theme-heading text-sm font-semibold leading-tight break-words [overflow-wrap:anywhere]"
+                                            <svg
+                                                class="mt-0.5 h-5 w-5 shrink-0 text-slate-300 dark:text-slate-600"
+                                                fill="currentColor"
+                                                viewBox="0 0 24 24"
                                             >
-                                                {{ client.person_name || "—" }}
-                                            </p>
-                                            <p
-                                                v-if="client.person_role"
-                                                class="theme-text-muted text-xs font-medium break-words [overflow-wrap:anywhere]"
-                                            >
-                                                {{ client.person_role }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <span
-                                        v-else
-                                        class="text-xs italic text-slate-400"
-                                        >—</span
-                                    >
-                                </div>
-                            </section>
-
-                            <!-- Testimonial: stored HTML tags render here -->
-                            <section
-                                class="rounded-[3px] border border-slate-200 dark:border-slate-700"
-                            >
-                                <header
-                                    class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60"
-                                >
-                                    <span
-                                        class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider"
-                                    >
-                                        {{ t("clients.testimonial") }}
-                                    </span>
-                                </header>
-                                <div class="px-3 py-2.5 text-sm">
-                                    <div v-if="hasTestimonial" class="flex gap-2.5">
-                                        <svg
-                                            class="mt-0.5 h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600"
-                                            fill="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z"
+                                                <path
+                                                    d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z"
+                                                />
+                                            </svg>
+                                            <!-- Review: stored HTML tags render here -->
+                                            <div
+                                                class="rich-content min-w-0 break-words italic leading-relaxed text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]"
+                                                v-html="client.testimonial"
                                             />
-                                        </svg>
-                                        <div
-                                            class="rich-content min-w-0 break-words italic leading-relaxed text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]"
-                                            v-html="client.testimonial"
-                                        />
+                                        </div>
+                                        <span
+                                            v-else
+                                            class="text-xs italic text-slate-400"
+                                        >
+                                            {{ t("clients.no_testimonial") }}
+                                        </span>
                                     </div>
-                                    <span
-                                        v-else
-                                        class="text-xs italic text-slate-400"
-                                    >
-                                        {{ t("clients.no_testimonial") }}
-                                    </span>
-                                </div>
-                            </section>
+                                </section>
+                            </div>
                         </div>
 
                         <!-- Footer -->

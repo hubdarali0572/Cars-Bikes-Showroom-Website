@@ -45,7 +45,7 @@ class CategoryController extends Controller implements HasMiddleware
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('categories', 'slug')->whereNull('deleted_at')],
-            'type' => 'required|string|max:255',
+            'type' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:5000',
             'display_order' => 'nullable|integer|min:0',
             'image' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,bmp,svg,ico,avif,tif,tiff',
@@ -112,7 +112,7 @@ class CategoryController extends Controller implements HasMiddleware
         $request->validate([
             'name' => 'required|string|max:255',
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('categories', 'slug')->whereNull('deleted_at')->ignore($category->id)],
-            'type' => 'required|string|max:255',
+            'type' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:5000',
             'display_order' => 'nullable|integer|min:0',
             'image' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,bmp,svg,ico,avif,tif,tiff',

@@ -214,9 +214,6 @@ const confirmDelete = () => {
                                         {{ t("categories.info") }}
                                     </th>
                                     <th class="theme-table-header-cell">
-                                        {{ t("categories.type") }}
-                                    </th>
-                                    <th class="theme-table-header-cell">
                                         {{ t("categories.status") }}
                                     </th>
                                     <th
@@ -240,14 +237,18 @@ const confirmDelete = () => {
                                     <!-- Info: Image + Name -->
                                     <td class="theme-table-cell">
                                         <div class="flex items-center gap-3">
-                                            <div
-                                                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-700"
+                                            <button
+                                                type="button"
+                                                class="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-1 shadow-sm transition hover:border-sky-400 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-700 dark:hover:border-sky-500"
+                                                :title="t('categories.view')"
+                                                :aria-label="t('categories.view')"
+                                                @click="openViewModal(cat)"
                                             >
                                                 <img
                                                     v-if="showCategoryImage(cat)"
                                                     :src="cat.image"
                                                     :alt="cat.name"
-                                                    class="h-full w-full object-cover"
+                                                    class="h-full w-full object-contain"
                                                     loading="lazy"
                                                     decoding="async"
                                                     @error="markImageBroken(cat.id)"
@@ -266,7 +267,7 @@ const confirmDelete = () => {
                                                         d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25c.621 0 1.217.246 1.657.686L11.56 6.09a2.25 2.25 0 0 0 1.657.66h4.533A2.25 2.25 0 0 1 20 9v9.75A2.25 2.25 0 0 1 17.75 21H6a2.25 2.25 0 0 1-2.25-2.25V6Z"
                                                     />
                                                 </svg>
-                                            </div>
+                                            </button>
                                             <div class="min-w-0">
                                                 <div
                                                     class="theme-heading index-record-title line-clamp-1 cursor-pointer text-sm font-bold tracking-tight hover:underline"
@@ -276,13 +277,6 @@ const confirmDelete = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    </td>
-
-                                    <!-- Type -->
-                                    <td class="theme-table-cell">
-                                        <span class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                            {{ cat.display_type || cat.type || "—" }}
-                                        </span>
                                     </td>
 
                                     <!-- Status -->

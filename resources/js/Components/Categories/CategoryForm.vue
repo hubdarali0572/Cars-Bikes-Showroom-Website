@@ -197,28 +197,6 @@ const submit = () => {
                 <InputError :message="form.errors.slug" class="mt-1.5" />
             </div>
 
-            <!-- Vehicle Type (plain input) -->
-            <div class="flex flex-col">
-                <div class="flex items-center gap-1">
-                    <InputLabel
-                        for="category-form-type"
-                        :value="t('categories.type_label')"
-                        class="theme-form-label"
-                    />
-                    <span class="theme-form-label text-red-500">*</span>
-                </div>
-                <input
-                    id="category-form-type"
-                    v-model="form.type"
-                    type="text"
-                    class="theme-form-input w-full"
-                    :placeholder="t('categories.placeholder_type')"
-                    maxlength="255"
-                    required
-                />
-                <InputError :message="form.errors.type" class="mt-1.5" />
-            </div>
-
             <!-- Description (textarea) -->
             <div class="flex flex-col">
                 <InputLabel

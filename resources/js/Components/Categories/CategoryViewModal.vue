@@ -86,87 +86,52 @@ const isInactive = computed(
                         </div>
 
                         <!-- Body -->
-                        <div class="space-y-3 overflow-y-auto p-4 max-h-[calc(90vh-7rem)]">
-                            <!-- Image + Name + badges -->
-                            <div class="flex items-center gap-3">
+                        <div class="space-y-4 overflow-y-auto p-4 max-h-[calc(90vh-7rem)]">
+                            <!-- Hero: Image (top, centered) + Name + Status -->
+                            <div class="flex flex-col items-center text-center">
                                 <div
-                                    class="h-14 w-14 shrink-0 overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                                    class="flex h-48 w-full items-center justify-center overflow-hidden rounded-[3px] border border-slate-200 bg-white p-3 sm:h-56 dark:border-slate-700 dark:bg-slate-800"
                                 >
                                     <img
                                         v-if="category.image"
                                         :src="category.image"
                                         :alt="plainText(category.name)"
-                                        class="h-full w-full object-cover"
+                                        class="h-full w-full object-contain"
                                     />
                                     <div
                                         v-else
-                                        class="flex h-full w-full items-center justify-center text-slate-400 dark:text-slate-500"
+                                        class="flex h-full w-full items-center justify-center text-slate-300 dark:text-slate-600"
                                     >
-                                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="h-16 w-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path
                                                 stroke-linecap="round"
                                                 stroke-linejoin="round"
-                                                stroke-width="1.5"
+                                                stroke-width="1.25"
                                                 d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25c.621 0 1.217.246 1.657.686L11.56 6.09a2.25 2.25 0 0 0 1.657.66h4.533A2.25 2.25 0 0 1 20 9v9.75A2.25 2.25 0 0 1 17.75 21H6a2.25 2.25 0 0 1-2.25-2.25V6Z"
                                             />
                                         </svg>
                                     </div>
                                 </div>
 
-                                <div class="min-w-0 flex-1">
-                                    <!-- Name: plain text -->
-                                    <div
-                                        class="theme-heading text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
+                                <!-- Name: plain text -->
+                                <div
+                                    class="theme-heading mt-3 max-w-full text-lg font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
+                                >
+                                    {{ category.name }}
+                                </div>
+                                <div class="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
+                                    <span
+                                        class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
+                                        :class="
+                                            isInactive
+                                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                        "
                                     >
-                                        {{ category.name }}
-                                    </div>
-                                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                        <span
-                                            class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
-                                            :class="
-                                                isInactive
-                                                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                            "
-                                        >
-                                            {{ isInactive ? t("categories.inactive") : t("categories.active") }}
-                                        </span>
-                                    </div>
+                                        {{ isInactive ? t("categories.inactive") : t("categories.active") }}
+                                    </span>
                                 </div>
                             </div>
-
-                            <!-- Details grid -->
-                            <dl
-                                class="grid grid-cols-3 gap-px overflow-hidden rounded-[3px] border border-slate-200 bg-slate-200 text-xs dark:border-slate-700 dark:bg-slate-700"
-                            >
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("categories.slug") }}
-                                    </dt>
-                                    <dd
-                                        class="theme-heading mt-0.5 truncate font-mono font-semibold"
-                                        :title="category.display_slug || category.slug"
-                                    >
-                                        {{ category.display_slug || category.slug || "—" }}
-                                    </dd>
-                                </div>
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("categories.type_label") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 truncate font-semibold">
-                                        {{ category.display_type || category.type || "—" }}
-                                    </dd>
-                                </div>
-                                <div class="bg-white px-3 py-2 dark:bg-slate-900">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("categories.created_at") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
-                                        {{ category.created_at || "—" }}
-                                    </dd>
-                                </div>
-                            </dl>
 
                             <!-- Description -->
                             <div

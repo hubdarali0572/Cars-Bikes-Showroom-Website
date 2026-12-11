@@ -180,7 +180,7 @@ class TeamController extends Controller implements HasMiddleware
             'designation'      => 'required|string|max:255',
             'department'       => 'nullable|string|max:255',
             'bio'              => 'nullable|string',
-            'email'            => 'nullable|email|max:255',
+            'email'            => 'nullable|string|max:255',
             'linkedin_url'     => 'nullable|url|max:255',
             'experience_years' => 'nullable|integer|min:0|max:60',
             'status'           => 'nullable|in:draft,scheduled,published',
