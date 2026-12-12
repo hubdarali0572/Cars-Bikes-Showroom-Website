@@ -13,6 +13,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -41,7 +42,7 @@ class VehicleController extends Controller implements HasMiddleware
             ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
             ->when($request->filled('condition'), fn($q) => $q->where('condition', $request->condition))
             ->latest()
-            ->paginate(8)
+            ->paginate(10)
             ->withQueryString()
             ->through(fn($item) => $this->formatVehicle($item));
 
@@ -80,23 +81,17 @@ class VehicleController extends Controller implements HasMiddleware
         $vehicle = new Vehicle();
         $vehicle->user_id = auth()->id();
         $vehicle->fill($this->payload($request, $data));
-        $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $request->title);
+        $vehicle->title = $this->resolveVehicleTitle($data);
+        $vehicle->price = $request->filled('price') ? $data['price'] : 0;
+        $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $vehicle->title);
         $vehicle->published_at = $request->filled('published_at') ? $request->published_at : now();
         $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
 
-        if ($request->hasFile('inspection_pdf')) {
-            $vehicle->inspection_pdf = $request->file('inspection_pdf')->store('vehicles/inspections', 'public');
-        }
-
         $vehicle->save();
 
-        if ($request->hasFile('image')) {
-            $media = $vehicle->addMediaFromRequest('image')->toMediaCollection('images');
-            $vehicle->image = $media->getUrl();
-            $vehicle->saveQuietly();
-        }
-
+        $this->syncVehicleMedia($vehicle, $request);
         $this->syncGalleryMedia($vehicle, $request);
+        $vehicle->saveQuietly();
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle created successfully.');
     }
@@ -130,34 +125,24 @@ class VehicleController extends Controller implements HasMiddleware
         $data = $request->validate($this->rules($vehicle));
 
         $vehicle->fill($this->payload($request, $data));
-        $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $request->title, $vehicle->id);
+        $vehicle->title = $this->resolveVehicleTitle($data);
+        if ($request->filled('price')) {
+            $vehicle->price = $data['price'];
+        }
+        $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $vehicle->title, $vehicle->id);
         $vehicle->published_at = $request->filled('published_at') ? $request->published_at : $vehicle->published_at;
 
         if ($request->has('status_checking')) {
             $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
         }
 
-        if ($request->hasFile('image')) {
-            $this->deleteFile($vehicle->getRawOriginal('image'));
-            $media = $vehicle->addMediaFromRequest('image')->toMediaCollection('images');
-            $vehicle->image = $media->getUrl();
-        } elseif ($request->boolean('remove_image')) {
-            $this->deleteFile($vehicle->getRawOriginal('image'));
-            $vehicle->clearMediaCollection('images');
-            $vehicle->image = null;
-        }
-
-        if ($request->hasFile('inspection_pdf')) {
-            $this->deleteFile($vehicle->getRawOriginal('inspection_pdf'));
-            $vehicle->inspection_pdf = $request->file('inspection_pdf')->store('vehicles/inspections', 'public');
-        } elseif ($request->boolean('remove_inspection_pdf')) {
-            $this->deleteFile($vehicle->getRawOriginal('inspection_pdf'));
-            $vehicle->inspection_pdf = null;
-        }
+        $this->syncVehicleMedia($vehicle, $request);
 
         $vehicle->save();
 
-        $this->syncGalleryMedia($vehicle, $request);
+        if ($this->syncGalleryMedia($vehicle, $request)) {
+            $vehicle->saveQuietly();
+        }
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle updated successfully.');
     }
@@ -178,34 +163,65 @@ class VehicleController extends Controller implements HasMiddleware
 
     private function formLookups(?Vehicle $vehicle = null): array
     {
+        $brandTypeColumn = Schema::hasColumn('brands', 'type') ? 'type' : 'vehicle_type';
+        $categoryTypeColumn = Schema::hasColumn('categories', 'vehicle_type') ? 'vehicle_type' : 'type';
+        $categoryColumns = ['id', 'name', 'slug', $categoryTypeColumn . ' as vehicle_type'];
+        if ($categoryTypeColumn !== 'type' && Schema::hasColumn('categories', 'type')) {
+            $categoryColumns[] = 'type';
+        }
+
         return [
-            'categories' => Category::select('id', 'name', 'slug', 'type')
-                ->where(function ($q) use ($vehicle) {
-                    $q->where('status_checking', 'active');
-                    if ($vehicle?->category_id) {
-                        $q->orWhere('id', $vehicle->category_id);
-                    }
-                })
+            'categories' => Category::select($categoryColumns)
+                ->where('status_checking', 'active')
                 ->orderBy('name')
                 ->get(),
-            'brands' => Brand::select('id', 'name')->orderBy('name')->get(),
-            // vehicle_models must have a brand_id column (used for the dependent dropdown)
-            'models' => VehicleModel::select('id', 'brand_id', 'name')->orderBy('name')->get(),
+            'brands' => Brand::select('id', 'name', $brandTypeColumn . ' as vehicle_type')
+                ->where('status_checking', 'active')
+                ->orderBy('name')
+                ->get(),
+            'models' => VehicleModel::select('id', 'brand_id', 'category_id', 'name')
+                ->where('status_checking', 'active')
+                ->orderBy('name')
+                ->get(),
         ];
     }
 
     private function rules(?Vehicle $vehicle = null): array
     {
-        $rules = [
-            'category_id' => ['required', Rule::exists('categories', 'id')],
-            'brand_id'    => ['required', Rule::exists('brands', 'id')],
-            'model_id'    => ['required', Rule::exists('vehicle_models', 'id')->where('brand_id', request('brand_id'))],
+        $brandTypeColumn = Schema::hasColumn('brands', 'type') ? 'type' : 'vehicle_type';
+        $category = Category::find(request('category_id'));
+        $categoryType = $category
+            ? ($category->vehicle_type ?? $category->type)
+            : null;
+        $categoryType = $categoryType ?: $category?->slug ?: $category?->name;
+        $normalizedCategoryType = $this->normalizeVehicleType($categoryType);
 
-            'title'             => 'required|string|max:255',
+        $rules = [
+            'category_id' => ['required', Rule::exists('categories', 'id')
+                ->where('status_checking', 'active')
+                ->whereNull('deleted_at')],
+            'brand_id'    => ['required', Rule::exists('brands', 'id')
+                ->where('status_checking', 'active')
+                ->whereNull('deleted_at')
+                ->where(function ($query) use ($brandTypeColumn, $categoryType, $normalizedCategoryType) {
+                    $query->whereIn($brandTypeColumn, array_filter([
+                        $categoryType,
+                        $normalizedCategoryType,
+                        $normalizedCategoryType . 's',
+                        'both',
+                    ]))->orWhereNull($brandTypeColumn);
+                })],
+            'model_id'    => ['required', Rule::exists('vehicle_models', 'id')
+                ->where('brand_id', request('brand_id'))
+                ->where('category_id', request('category_id'))
+                ->where('status_checking', 'active')
+                ->whereNull('deleted_at')],
+
+            'title'             => 'nullable|string|max:255',
             'slug'              => 'nullable|string|max:255',
             'manufacture_date'  => 'required|date',
             'condition'         => 'required|in:new,used',
-            'price'             => 'required|numeric|min:0|max:9999999999.99',
+            'price'             => 'nullable|numeric|min:0|max:9999999999.99',
             'purchase_price'    => 'nullable|numeric|min:0|max:9999999999.99',
             'price_note'        => 'nullable|string|max:255',
             'city'              => 'nullable|string|max:255',
@@ -265,6 +281,13 @@ class VehicleController extends Controller implements HasMiddleware
         }
 
         return $rules;
+    }
+
+    private function normalizeVehicleType(?string $type): string
+    {
+        $type = Str::lower(preg_replace('/[^a-z]/i', '', $type ?? ''));
+
+        return Str::endsWith($type, 's') ? substr($type, 0, -1) : $type;
     }
 
     /**
@@ -347,7 +370,30 @@ class VehicleController extends Controller implements HasMiddleware
         }
     }
 
-    private function syncGalleryMedia(Vehicle $vehicle, Request $request): void
+    private function syncVehicleMedia(Vehicle $vehicle, Request $request): void
+    {
+        if ($request->hasFile('image')) {
+            $this->deleteFile($vehicle->getRawOriginal('image'));
+            $media = $vehicle->addMediaFromRequest('image')->toMediaCollection('images');
+            $vehicle->image = route('media.show', ['media' => $media->id]);
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteFile($vehicle->getRawOriginal('image'));
+            $vehicle->clearMediaCollection('images');
+            $vehicle->image = null;
+        }
+
+        if ($request->hasFile('inspection_pdf')) {
+            $this->deleteFile($vehicle->getRawOriginal('inspection_pdf'));
+            $media = $vehicle->addMediaFromRequest('inspection_pdf')->toMediaCollection('inspection_pdf');
+            $vehicle->inspection_pdf = route('media.show', ['media' => $media->id]);
+        } elseif ($request->boolean('remove_inspection_pdf')) {
+            $this->deleteFile($vehicle->getRawOriginal('inspection_pdf'));
+            $vehicle->clearMediaCollection('inspection_pdf');
+            $vehicle->inspection_pdf = null;
+        }
+    }
+
+    private function syncGalleryMedia(Vehicle $vehicle, Request $request): bool
     {
         $changed = false;
 
@@ -365,8 +411,9 @@ class VehicleController extends Controller implements HasMiddleware
 
         if ($changed) {
             $vehicle->images = $this->galleryUrls($vehicle);
-            $vehicle->saveQuietly();
         }
+
+        return $changed;
     }
 
     private function galleryUrls(Vehicle $vehicle): array
@@ -405,6 +452,22 @@ class VehicleController extends Controller implements HasMiddleware
         ));
 
         return $clean === [] ? null : $clean;
+    }
+
+    private function resolveVehicleTitle(array $data): string
+    {
+        if (isset($data['title']) && trim($data['title']) !== '') {
+            return trim($data['title']);
+        }
+
+        $category = Category::findOrFail($data['category_id']);
+        $brand = Brand::findOrFail($data['brand_id']);
+        $model = VehicleModel::findOrFail($data['model_id']);
+        $title = collect([$category->name, $brand->name, $model->name])
+            ->filter(fn ($name) => is_string($name) && trim($name) !== '')
+            ->implode(' ');
+
+        return Str::limit($title, 255, '');
     }
 
     private function formatVehicle(Vehicle $item): array

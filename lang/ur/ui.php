@@ -667,6 +667,9 @@ return [
         'delete_message' => 'کیا آپ واقعی اس گیلری آئٹم کو مستقل طور پر حذف کرنا چاہتے ہیں؟',
         'delete_confirm' => 'ہاں، آئٹم حذف کریں',
         'delete_cancel' => 'نہیں، آئٹم رکھیں',
+        'section_details'  => 'تفصیلات',
+        'section_upload'   => 'اپ لوڈ',
+        'section_selected' => 'منتخب کردہ فائلیں',
     ],
 
     // Service management translations for the admin panel

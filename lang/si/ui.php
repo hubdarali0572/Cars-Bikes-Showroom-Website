@@ -665,6 +665,9 @@ return [
         'delete_message' => 'ڇا توهان واقعي هن گيلري آئٽم کي هميشه لاءِ ڊليٽ ڪرڻ چاهيو ٿا؟',
         'delete_confirm' => 'ها، آئٽم ڊليٽ ڪريو',
         'delete_cancel' => 'نه، آئٽم رکو',
+        'section_details'  => 'تفصيل',
+        'section_upload'   => 'اپلوڊ',
+        'section_selected' => 'چونڊيل فائلون',
     ],
     'services' => [
         'title' => 'سروسز جو انتظام',

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
 import { plainText } from "@/utils/plainText";
 
@@ -41,6 +41,32 @@ onUnmounted(() => {
     document.body.style.overflow = "";
 });
 
+/* ── Images: main image first, then the gallery ── */
+const images = computed(() => {
+    const v = props.vehicle;
+    if (!v) return [];
+    const list = [v.image_url, ...(Array.isArray(v.gallery) ? v.gallery : [])].filter(Boolean);
+    return [...new Set(list)];
+});
+
+const activeIndex = ref(0);
+
+watch(
+    () => props.vehicle?.id,
+    () => {
+        activeIndex.value = 0;
+    },
+);
+
+const activeImage = computed(() => images.value[activeIndex.value] ?? images.value[0] ?? "");
+
+const step = (direction) => {
+    const total = images.value.length;
+    if (total < 2) return;
+    activeIndex.value = (activeIndex.value + direction + total) % total;
+};
+
+/* ── Header chips ── */
 const statusLabel = computed(() => {
     const s = props.vehicle?.status ?? "available";
     return tx(`vehicles.status_${s}`, s);
@@ -58,20 +84,18 @@ const isBike = computed(() => /bike|motor/i.test(plainText(props.vehicle?.catego
 const present = (v) => v !== null && v !== undefined && v !== "";
 const num = (v, suffix = "") => (present(v) ? `${Number(v).toLocaleString()}${suffix}` : null);
 
-const overview = computed(() => {
+/* ── Details (only what the form collects) ── */
+const details = computed(() => {
     const v = props.vehicle;
     if (!v) return [];
     const cur = t("vehicles.currency");
     return [
-        [t("vehicles.price"), present(v.price) ? `${cur} ${Number(v.price).toLocaleString()}` : null],
+        [t("vehicles.condition"), v.condition ? tx(`vehicles.condition_${v.condition}`, v.condition) : null],
         [
             t("vehicles.purchase_price"),
             present(v.purchase_price) ? `${cur} ${Number(v.purchase_price).toLocaleString()}` : null,
         ],
         [t("vehicles.sale_price"), v.price_note],
-        [t("vehicles.year"), v.year],
-        [t("vehicles.condition"), v.condition ? tx(`vehicles.condition_${v.condition}`, v.condition) : null],
-        [t("vehicles.city"), v.city],
         [t("vehicles.registration_city"), v.registration_city],
         [t("vehicles.registration_number"), v.registration_number],
         [t("vehicles.engine_number"), v.engine_number],
@@ -83,13 +107,6 @@ const overview = computed(() => {
                 ? tx(`vehicles.document_${v.document_status}`, v.document_status.replace(/_/g, " "))
                 : null,
         ],
-        [
-            t("vehicles.website_visibility"),
-            v.status_checking ? tx(`vehicles.${v.status_checking}`, v.status_checking) : null,
-        ],
-        [t("vehicles.views"), num(v.view_count)],
-        [t("vehicles.published_at"), v.published_at ? v.published_at.replace("T", " ") : null],
-        [t("vehicles.slug"), v.slug],
     ].filter(([, value]) => present(value));
 });
 
@@ -118,19 +135,6 @@ const specs = computed(() => {
           ];
     return [...common, ...extra].filter(([, value]) => present(value));
 });
-
-const badges = computed(() => {
-    const v = props.vehicle;
-    if (!v) return [];
-    return [
-        v.is_featured && t("vehicles.featured"),
-        v.is_verified && t("vehicles.verified"),
-        v.is_hot_deal && t("vehicles.hot_deal"),
-        v.installment_available && t("vehicles.installment_available"),
-    ].filter(Boolean);
-});
-
-const features = computed(() => (Array.isArray(props.vehicle?.features) ? props.vehicle.features : []));
 </script>
 
 <template>
@@ -156,7 +160,7 @@ const features = computed(() => (Array.isArray(props.vehicle?.features) ? props.
                 >
                     <div
                         v-if="show && vehicle"
-                        class="theme-modal-panel !w-[calc(100vw-2rem)] lg:!w-[calc(100vw-10rem)] !max-w-[70rem] max-h-[90vh] flex flex-col"
+                        class="theme-modal-panel !w-[calc(100vw-2rem)] !max-w-[48rem] max-h-[92vh] flex flex-col overflow-hidden"
                         role="dialog"
                         aria-modal="true"
                     >
@@ -169,156 +173,126 @@ const features = computed(() => (Array.isArray(props.vehicle?.features) ? props.
                             </button>
                         </div>
 
-                        <div class="space-y-3 overflow-y-auto p-4 max-h-[calc(90vh-7rem)]">
-                            <!-- Title + badges -->
-                            <div class="flex flex-col gap-3 sm:flex-row">
+                        <div class="flex-1 space-y-4 overflow-y-auto p-4">
+                            <!-- Image on top, fully visible -->
+                            <div v-if="images.length" class="space-y-2">
                                 <div
-                                    v-if="vehicle.image_url"
-                                    class="h-32 w-full shrink-0 overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 sm:w-48 dark:border-slate-700 dark:bg-slate-900"
+                                    class="relative flex h-60 w-full items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-100 sm:h-80 dark:border-slate-700 dark:bg-slate-900"
                                 >
-                                    <img :src="vehicle.image_url" :alt="plainText(vehicle.title)" class="h-full w-full object-cover" />
+                                    <img
+                                        :key="activeImage"
+                                        :src="activeImage"
+                                        :alt="plainText(vehicle.title)"
+                                        class="h-full w-full object-contain"
+                                    />
+
+                                    <template v-if="images.length > 1">
+                                        <button
+                                            type="button"
+                                            class="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white dark:bg-slate-800/90 dark:text-slate-200"
+                                            aria-label="Previous image"
+                                            @click="step(-1)"
+                                        >
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white dark:bg-slate-800/90 dark:text-slate-200"
+                                            aria-label="Next image"
+                                            @click="step(1)"
+                                        >
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                                        </button>
+                                        <span class="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white">
+                                            {{ activeIndex + 1 }} / {{ images.length }}
+                                        </span>
+                                    </template>
                                 </div>
-                                <div class="min-w-0">
-                                    <h4 class="theme-heading text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]">
-                                        {{ plainText(vehicle.title) }}
-                                    </h4>
-                                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                        {{ plainText(vehicle.brand?.name) }} {{ plainText(vehicle.model?.name) }}
-                                    </p>
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                        <span class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold" :class="statusClass">
-                                            {{ statusLabel }}
-                                        </span>
-                                        <span
-                                            v-if="vehicle.category"
-                                            class="inline-flex items-center rounded-[3px] bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
-                                        >
-                                            {{ plainText(vehicle.category.name) }}
-                                        </span>
-                                        <span
-                                            v-for="badge in badges"
-                                            :key="badge"
-                                            class="inline-flex items-center rounded-[3px] bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200"
-                                        >
-                                            {{ badge }}
-                                        </span>
-                                    </div>
+
+                                <!-- Thumbnails -->
+                                <div v-if="images.length > 1" class="flex gap-2 overflow-x-auto pb-1">
+                                    <button
+                                        v-for="(url, index) in images"
+                                        :key="`thumb-${index}`"
+                                        type="button"
+                                        class="h-14 w-20 shrink-0 overflow-hidden rounded border-2 bg-slate-100 transition dark:bg-slate-900"
+                                        :class="index === activeIndex
+                                            ? 'border-sky-500'
+                                            : 'border-transparent opacity-70 hover:opacity-100'"
+                                        @click="activeIndex = index"
+                                    >
+                                        <img :src="url" :alt="t('vehicles.gallery_image_alt', { number: index + 1 })" class="h-full w-full object-cover" />
+                                    </button>
                                 </div>
                             </div>
 
-                            <!-- Overview -->
-                            <section class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ t("vehicles.overview") }}</span>
-                                </header>
-                                <dl class="grid grid-cols-2 gap-px bg-slate-200 text-xs sm:grid-cols-4 dark:bg-slate-700">
-                                    <div v-for="[label, value] in overview" :key="label" class="bg-white px-3 py-2 dark:bg-slate-900">
+                            <!-- Title -->
+                            <div>
+                                <h4 class="theme-heading text-lg font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]">
+                                    {{ plainText(vehicle.title) }}
+                                </h4>
+                                <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                                    {{ plainText(vehicle.brand?.name) }} {{ plainText(vehicle.model?.name) }}
+                                </p>
+                                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <span class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold" :class="statusClass">
+                                        {{ statusLabel }}
+                                    </span>
+                                    <span
+                                        v-if="vehicle.category"
+                                        class="inline-flex items-center rounded-[3px] bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                                    >
+                                        {{ plainText(vehicle.category.name) }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Details -->
+                            <section v-if="details.length" class="overflow-hidden rounded-md border border-slate-200 dark:border-slate-700">
+                                <dl class="grid grid-cols-2 gap-px bg-slate-200 text-xs sm:grid-cols-3 dark:bg-slate-700">
+                                    <div v-for="[label, value] in details" :key="label" class="bg-white px-3 py-2.5 dark:bg-slate-900">
                                         <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ label }}</dt>
-                                        <dd class="theme-heading mt-0.5 truncate font-semibold" :title="String(value)">{{ value }}</dd>
+                                        <dd class="theme-heading mt-0.5 break-words font-semibold" :title="String(value)">{{ value }}</dd>
                                     </div>
                                 </dl>
                             </section>
 
                             <!-- Specifications -->
-                            <section v-if="specs.length" class="rounded-[3px] border border-slate-200 dark:border-slate-700">
+                            <section v-if="specs.length" class="overflow-hidden rounded-md border border-slate-200 dark:border-slate-700">
                                 <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
                                     <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
                                         {{ isBike ? t("vehicles.section_bike_specs") : t("vehicles.section_car_specs") }}
                                     </span>
                                 </header>
-                                <dl class="grid grid-cols-2 gap-px bg-slate-200 text-xs sm:grid-cols-4 dark:bg-slate-700">
-                                    <div v-for="[label, value] in specs" :key="label" class="bg-white px-3 py-2 dark:bg-slate-900">
+                                <dl class="grid grid-cols-2 gap-px bg-slate-200 text-xs sm:grid-cols-3 dark:bg-slate-700">
+                                    <div v-for="[label, value] in specs" :key="label" class="bg-white px-3 py-2.5 dark:bg-slate-900">
                                         <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ label }}</dt>
-                                        <dd class="theme-heading mt-0.5 truncate font-semibold">{{ value }}</dd>
+                                        <dd class="theme-heading mt-0.5 break-words font-semibold">{{ value }}</dd>
                                     </div>
                                 </dl>
                             </section>
 
-                            <!-- Features -->
-                            <section v-if="features.length" class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ t("vehicles.features") }}</span>
-                                </header>
-                                <div class="flex flex-wrap gap-1.5 p-2.5">
-                                    <span
-                                        v-for="(feature, index) in features"
-                                        :key="`${feature}-${index}`"
-                                        class="inline-flex items-center rounded-[3px] bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200"
-                                    >
-                                        {{ feature }}
-                                    </span>
-                                </div>
-                            </section>
-
-                            <!-- Gallery -->
-                            <section
-                                v-if="Array.isArray(vehicle.gallery) && vehicle.gallery.length"
-                                class="rounded-[3px] border border-slate-200 dark:border-slate-700"
-                            >
-                                <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ t("vehicles.gallery") }}</span>
-                                </header>
-                                <div class="grid grid-cols-2 gap-2 p-2.5 sm:grid-cols-4">
-                                    <div
-                                        v-for="(url, index) in vehicle.gallery"
-                                        :key="`gallery-${index}`"
-                                        class="overflow-hidden rounded-[3px] border border-slate-200 dark:border-slate-700"
-                                    >
-                                        <img
-                                            :src="url"
-                                            :alt="t('vehicles.gallery_image_alt', { number: index + 1 })"
-                                            class="h-20 w-full object-cover"
-                                        />
-                                    </div>
-                                </div>
-                            </section>
-
                             <!-- Description -->
-                            <section v-if="vehicle.description" class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ t("vehicles.description") }}</span>
-                                </header>
-                                <p class="whitespace-pre-line break-words px-3 py-2.5 text-sm text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]">
+                            <section v-if="vehicle.description">
+                                <h5 class="theme-text-muted mb-1 text-[10px] font-semibold uppercase tracking-wider">
+                                    {{ t("vehicles.description") }}
+                                </h5>
+                                <p class="whitespace-pre-line break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]">
                                     {{ plainText(vehicle.description) }}
                                 </p>
                             </section>
 
-                            <!-- Inspection -->
-                            <section
-                                v-if="vehicle.inspection_summary || vehicle.inspection_pdf_url"
-                                class="rounded-[3px] border border-slate-200 dark:border-slate-700"
+                            <!-- Inspection report -->
+                            <a
+                                v-if="vehicle.inspection_pdf_url"
+                                :href="vehicle.inspection_pdf_url"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex items-center gap-1.5 rounded-[3px] border border-slate-300 px-3 py-1.5 text-xs font-semibold text-sky-600 hover:border-sky-400 hover:bg-sky-50 dark:border-slate-600 dark:hover:bg-sky-950/30"
                             >
-                                <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">{{ t("vehicles.inspection") }}</span>
-                                    <a
-                                        v-if="vehicle.inspection_pdf_url"
-                                        :href="vehicle.inspection_pdf_url"
-                                        target="_blank"
-                                        rel="noopener"
-                                        class="text-[11px] font-semibold text-sky-600 hover:underline"
-                                    >
-                                        {{ t("vehicles.open_pdf_report") }}
-                                    </a>
-                                </header>
-                                <p
-                                    v-if="vehicle.inspection_summary"
-                                    class="whitespace-pre-line break-words px-3 py-2.5 text-sm text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]"
-                                >
-                                    {{ plainText(vehicle.inspection_summary) }}
-                                </p>
-                            </section>
-
-                            <!-- Video -->
-                            <div v-if="vehicle.video_url" class="text-xs">
-                                <a
-                                    :href="vehicle.video_url"
-                                    target="_blank"
-                                    rel="noopener"
-                                    class="font-semibold text-sky-600 hover:underline"
-                                >
-                                    {{ t("vehicles.watch_video") }}
-                                </a>
-                            </div>
+                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
+                                {{ t("vehicles.open_pdf_report") }}
+                            </a>
                         </div>
 
                         <div class="theme-modal-footer">

@@ -467,7 +467,7 @@ return [
         'select_brand_first' => 'Select a brand first',
         'title' => 'Title',
         'placeholder_title' => 'e.g. Toyota Corolla Altis 1.6 2020',
-        'date' => 'Date',
+        'date' => 'Year of manufacture',
         'condition' => 'Condition',
         'condition_new' => 'New',
         'condition_used' => 'Used',
@@ -530,7 +530,7 @@ return [
         'no_image_selected' => 'No image selected',
         'remove_image' => 'Remove image',
         'image_preview_alt' => 'Vehicle image preview',
-        'additional_images' => 'Additional images',
+        'additional_images' => 'images',
         'choose_images' => 'Choose images',
         'new_images_count' => ':count new image(s)',
         'saved_images_count' => ':count image(s) saved',
@@ -683,6 +683,10 @@ return [
         'delete_cancel' => 'No, Keep Item',
         // en
         'remove_file' => 'Remove :name',
+        'section_details'=>'Details',
+        'section_upload'=>'Upload',
+        'section_selected'=>'Selected Files',
+        'title_placeholder'=>'Enter title for this gallery item',
     ],
 
     // Service management translations for the admin panel

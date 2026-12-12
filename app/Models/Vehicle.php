@@ -98,6 +98,10 @@ class Vehicle extends Model implements HasMedia
 
         $this->addMediaCollection('gallery')
             ->useDisk('public');
+
+        $this->addMediaCollection('inspection_pdf')
+            ->singleFile()
+            ->useDisk('public');
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -144,6 +148,12 @@ class Vehicle extends Model implements HasMedia
 
     public function getInspectionPdfUrlAttribute(): ?string
     {
+        $media = $this->getFirstMedia('inspection_pdf');
+
+        if ($media) {
+            return route('media.show', ['media' => $media->id]);
+        }
+
         return static::fileUrl($this->attributes['inspection_pdf'] ?? null);
     }
 }

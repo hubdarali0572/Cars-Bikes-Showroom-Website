@@ -9,7 +9,6 @@ import { Head, Link, router } from "@inertiajs/vue3";
 import { computed, ref, watch } from "vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useI18n } from "@/composables/useI18n";
-import { formatPublishedAt } from "@/utils/formatPublishedAt";
 import { plainText } from "@/utils/plainText";
 
 const props = defineProps({
@@ -87,35 +86,19 @@ const deleteTarget = ref(null);
 const isViewModalOpen = ref(false);
 const viewTarget = ref(null);
 
-const statusLabel = (status) => {
-    if (status === "booked") return "Booked";
-    if (status === "sold") return "Sold";
-    return "Available";
-};
+/* Extra columns shown after Vehicle and Condition. */
+const detailColumns = [
+    { key: "registration_city", label: "vehicles.registration_city" },
+    { key: "registration_number", label: "vehicles.registration_number" },
+    { key: "engine_number", label: "vehicles.engine_number" },
+    { key: "chassis_number", label: "vehicles.chassis_number" },
+    { key: "color", label: "vehicles.color" },
+];
 
-const statusClass = (status) => {
-    if (status === "available") {
-        return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300";
-    }
-    if (status === "booked") {
-        return "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300";
-    }
-    return "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300";
-};
-
-const formatPrice = (value) =>
-    value === null || value === undefined || value === ""
+const cellValue = (value) =>
+    value === null || value === undefined || String(value).trim() === ""
         ? "—"
-        : `PKR ${Number(value).toLocaleString()}`;
-
-const badges = (item) => {
-    const list = [];
-    if (item.is_featured) list.push({ label: "Featured", cls: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300" });
-    if (item.is_verified) list.push({ label: "Verified", cls: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" });
-    if (item.is_hot_deal) list.push({ label: "Hot deal", cls: "bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300" });
-    if (item.installment_available) list.push({ label: "Installment", cls: "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300" });
-    return list;
-};
+        : String(value);
 
 const openViewModal = (item) => {
     viewTarget.value = item;
@@ -203,20 +186,6 @@ const confirmDelete = () => {
                         </select>
                     </div>
 
-                    <div class="w-full sm:w-40 shrink-0">
-                        <select
-                            v-model="filterForm.brand_id"
-                            :aria-label="t('vehicles.brand')"
-                            class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
-                            @change="applyFilters(true)"
-                        >
-                            <option value="">{{ t("vehicles.brand") }} ({{ t("common.all") }})</option>
-                            <option v-for="brand in brands" :key="brand.id" :value="brand.id">
-                                {{ plainText(brand.name) }}
-                            </option>
-                        </select>
-                    </div>
-
                     <div class="w-full sm:w-36 shrink-0">
                         <select
                             v-model="filterForm.condition"
@@ -274,13 +243,14 @@ const confirmDelete = () => {
                     <thead>
                         <tr class="theme-table-header">
                             <th class="theme-table-header-cell">{{ t("vehicles.vehicle") }}</th>
-                            <th class="theme-table-header-cell">{{ t("vehicles.category") }}</th>
-                            <th class="theme-table-header-cell">{{ t("vehicles.col_price") }}</th>
                             <th class="theme-table-header-cell">{{ t("vehicles.condition") }}</th>
-                            <th class="theme-table-header-cell">{{ t("vehicles.status") }}</th>
-                            <th class="theme-table-header-cell">{{ t("vehicles.badges") }}</th>
-                            <th class="theme-table-header-cell">{{ t("vehicles.views") }}</th>
-                            <th class="theme-table-header-cell">{{ t("vehicles.published_at") }}</th>
+                            <th
+                                v-for="col in detailColumns"
+                                :key="col.key"
+                                class="theme-table-header-cell"
+                            >
+                                {{ t(col.label) }}
+                            </th>
                             <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">
                                 {{ t("common.actions") }}
                             </th>
@@ -295,14 +265,6 @@ const confirmDelete = () => {
                             <!-- Vehicle -->
                             <td class="theme-table-cell">
                                 <div class="flex items-center gap-2.5">
-                                    <div class="h-10 w-14 shrink-0 overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
-                                        <img
-                                            v-if="item.image_url"
-                                            :src="item.image_url"
-                                            :alt="plainText(item.title)"
-                                            class="h-full w-full object-cover"
-                                        />
-                                    </div>
                                     <div class="min-w-0">
                                         <div
                                             class="theme-heading index-record-title line-clamp-1 break-words cursor-pointer text-sm font-bold leading-snug tracking-tight hover:underline"
@@ -319,23 +281,6 @@ const confirmDelete = () => {
                                 </div>
                             </td>
 
-                            <!-- Category -->
-                            <td class="theme-table-cell">
-                                <span
-                                    v-if="item.category"
-                                    class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
-                                >
-                                    {{ plainText(item.category.name) }}
-                                </span>
-                            </td>
-
-                            <!-- Price -->
-                            <td class="theme-table-cell">
-                                <span class="text-xs font-semibold font-mono text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                                    {{ formatPrice(item.price) }}
-                                </span>
-                            </td>
-
                             <!-- Condition -->
                             <td class="theme-table-cell">
                                 <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -343,42 +288,14 @@ const confirmDelete = () => {
                                 </span>
                             </td>
 
-                            <!-- Status -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
-                                    :class="statusClass(item.status)"
-                                >
-                                    {{ statusLabel(item.status) }}
-                                </span>
-                            </td>
-
-                            <!-- Badges -->
-                            <td class="theme-table-cell">
-                                <div class="flex flex-wrap gap-1">
-                                    <span
-                                        v-for="badge in badges(item)"
-                                        :key="badge.label"
-                                        class="inline-flex items-center rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold"
-                                        :class="badge.cls"
-                                    >
-                                        {{ badge.label }}
-                                    </span>
-                                    <span v-if="!badges(item).length" class="text-xs text-slate-400">—</span>
-                                </div>
-                            </td>
-
-                            <!-- Views -->
-                            <td class="theme-table-cell">
-                                <span class="text-xs font-semibold font-mono text-slate-700 dark:text-slate-200">
-                                    {{ Number(item.view_count ?? 0).toLocaleString() }}
-                                </span>
-                            </td>
-
-                            <!-- Published at -->
-                            <td class="theme-table-cell">
-                                <span class="text-xs font-semibold font-mono text-slate-700 dark:text-slate-200">
-                                    {{ formatPublishedAt(item.published_at) }}
+                            <!-- Registration city, Registration number, Engine number, Chassis number, Color -->
+                            <td
+                                v-for="col in detailColumns"
+                                :key="col.key"
+                                class="theme-table-cell"
+                            >
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                                    {{ cellValue(item[col.key]) }}
                                 </span>
                             </td>
 
@@ -427,7 +344,7 @@ const confirmDelete = () => {
                         </tr>
 
                         <tr v-if="vehicles.data.length === 0">
-                            <td colspan="9" class="theme-table-cell py-12 text-center text-slate-400">
+                            <td :colspan="detailColumns.length + 3" class="theme-table-cell py-12 text-center text-slate-400">
                                 {{ t("vehicles.empty") }}
                             </td>
                         </tr>
