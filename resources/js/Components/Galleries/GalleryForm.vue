@@ -25,6 +25,22 @@ const form = useForm({
 });
 
 const isEditing = computed(() => !!props.gallery);
+const currentFiles = computed(() => {
+    if (props.gallery?.files?.length) return props.gallery.files;
+    if (props.gallery?.file) {
+        return [{
+            id: props.gallery.file,
+            url: props.gallery.file,
+            type: props.gallery.type,
+            file_name: props.gallery.title,
+        }];
+    }
+    if (props.gallery?.preview) {
+        return [{ id: props.gallery.preview, url: props.gallery.preview, type: "image", file_name: "" }];
+    }
+
+    return [];
+});
 
 const fileInput = ref(null);
 const thumbInput = ref(null);
@@ -65,7 +81,6 @@ const addFiles = (list) => {
 
     if (isEditing.value) {
         clearSelected();
-        incoming = incoming.slice(0, 1);
     }
 
     incoming.forEach((file) => {
@@ -146,9 +161,8 @@ const submit = () => {
     form.transform((data) => {
         const out = { ...data };
 
-        if (isEditing.value) {
+        if (isEditing.value && !data.files.length) {
             delete out.files;
-            if (data.files[0]) out.file = data.files[0];
         }
         if (!out.thumbnail) delete out.thumbnail;
 
@@ -252,7 +266,7 @@ const submit = () => {
                             type="file"
                             class="hidden"
                             accept="image/*,video/*"
-                            :multiple="!isEditing"
+                            multiple
                             @change="onFileChange"
                         />
 
@@ -329,28 +343,39 @@ const submit = () => {
 
                 <!-- Current file (edit mode, nothing new selected) -->
                 <div
-                    v-if="isEditing && !selected.length && (gallery.preview || gallery.file)"
-                    class="mt-4 flex items-center gap-4 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/50"
+                    v-if="isEditing && !selected.length && currentFiles.length"
+                    class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
                 >
-                    <div class="relative h-24 w-36 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
-                        <img v-if="gallery.preview" :src="gallery.preview" :alt="gallery.title" class="h-full w-full object-cover" />
-                        <video
-                            v-else-if="gallery.type === 'video' && gallery.file"
-                            :src="gallery.file"
-                            class="h-full w-full object-cover"
-                            muted
-                            preload="metadata"
-                        ></video>
-                        <span
-                            v-if="gallery.type === 'video'"
-                            class="absolute bottom-1 left-1 rounded-[3px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white"
-                        >
-                            {{ t("galleries.type_video") }}
-                        </span>
+                    <div
+                        v-for="file in currentFiles"
+                        :key="file.id ?? file.url"
+                        class="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+                    >
+                        <div class="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                            <video
+                                v-if="file.type === 'video'"
+                                :src="file.url"
+                                class="h-full w-full object-cover"
+                                muted
+                                preload="metadata"
+                            ></video>
+                            <img
+                                v-else
+                                :src="file.url"
+                                :alt="file.file_name || gallery.title"
+                                class="h-full w-full object-cover"
+                            />
+                            <span
+                                v-if="file.type === 'video'"
+                                class="absolute bottom-1 left-1 rounded-[3px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                            >
+                                {{ t("galleries.type_video") }}
+                            </span>
+                        </div>
+                        <p class="truncate px-2.5 py-2 text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                            {{ file.file_name || t("galleries.current_file") }}
+                        </p>
                     </div>
-                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        {{ t("galleries.current_file") }}
-                    </p>
                 </div>
             </section>
 
@@ -431,23 +456,8 @@ const submit = () => {
                 </div>
             </section>
 
-            <!-- ═════════ SECTION 4: Caption ═════════ -->
-            <section class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/60">
-                <div class="flex flex-col">
-                    <InputLabel for="gallery-form-caption" :value="t('galleries.caption')" class="theme-form-label" />
-                    <textarea
-                        id="gallery-form-caption"
-                        v-model="form.caption"
-                        rows="3"
-                        class="theme-form-input resize-y"
-                        :placeholder="t('galleries.caption_placeholder')"
-                    />
-                    <InputError :message="form.errors.caption" class="mt-1.5" />
-                </div>
-            </section>
-
             <!-- ═════════ Actions ═════════ -->
-            <div class="flex flex-wrap items-center justify-center gap-2.5 border-t border-slate-200 pt-4 dark:border-slate-700">
+            <div class="flex flex-wrap items-center justify-center gap-2.5 border-slate-200 pt-4 dark:border-slate-700">
                 <Link
                     :href="route('galleries.index')"
                     class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-4 !text-xs"

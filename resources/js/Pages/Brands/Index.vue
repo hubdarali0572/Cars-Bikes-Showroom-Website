@@ -25,6 +25,19 @@ const props = defineProps({
 const { can } = usePermissions();
 const { t } = useI18n();
 
+/* ── Icon paths (Heroicons outline). Each icon is a list of path "d" values. ── */
+const icons = {
+    tag: [
+        "M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z",
+        "M6 6h.008v.008H6V6z",
+    ],
+    check: ["M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],
+    link: [
+        "M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244",
+    ],
+};
+
+/* ── Search ── */
 const searchName = ref(props.filters?.name ?? "");
 let searchTimeout = null;
 
@@ -63,12 +76,14 @@ watch(
     },
 );
 
+/* ── Permissions ── */
 const canCreate = computed(() => can("create brand"));
 const canEdit = computed(() => can("edit brand"));
 const canDelete = computed(() => can("delete brand"));
 const showActions = computed(() => true);
 const showFormPanel = computed(() => canCreate.value || canEdit.value);
 
+/* ── State ── */
 const activeBrand = ref(props.editingBrand);
 const brokenImages = ref({});
 const isDeleteModalOpen = ref(false);
@@ -89,6 +104,8 @@ const markImageBroken = (brandId) => {
 
 const showBrandImage = (brand) =>
     brand.image && !brokenImages.value[brand.id];
+
+const isInactive = (brand) => brand.status_checking === "inactive";
 
 const startEdit = (brand) => {
     activeBrand.value = {
@@ -173,17 +190,20 @@ const confirmDelete = () => {
                                 {{ t("brands.subtitle") }}
                             </p>
                         </div>
+
+                        <!-- Search field (tag icon = brand) -->
                         <div class="w-full sm:w-60 sm:shrink-0">
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
                                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                        <path v-for="(d, i) in icons.tag" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
                                     </svg>
                                 </span>
                                 <input
                                     v-model="searchName"
                                     type="text"
                                     :placeholder="t('common.search') + '...'"
+                                    :aria-label="t('common.search')"
                                     class="theme-form-input !h-8 w-full pl-8 pr-7 text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                                     @input="applyFilter(false)"
                                     @keydown.enter.prevent="applyFilter(true)"
@@ -207,11 +227,23 @@ const confirmDelete = () => {
                         <table class="theme-table">
                             <thead>
                                 <tr class="theme-table-header">
+                                    <!-- Brand -->
                                     <th class="theme-table-header-cell">
-                                        {{ t("brands.info") }}
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                                <path v-for="(d, i) in icons.tag" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                            </svg>
+                                            {{ t("brands.info") }}
+                                        </span>
                                     </th>
+                                    <!-- Status -->
                                     <th class="theme-table-header-cell">
-                                        {{ t("brands.status") }}
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                                <path v-for="(d, i) in icons.check" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                            </svg>
+                                            {{ t("brands.status") }}
+                                        </span>
                                     </th>
                                     <th
                                         v-if="showActions"
@@ -231,12 +263,12 @@ const confirmDelete = () => {
                                             activeBrand?.id === brand.id,
                                     }"
                                 >
-                                    <!-- Info: Image + Name -->
+                                    <!-- Brand: Image + Name + Slug -->
                                     <td class="theme-table-cell">
                                         <div class="flex items-center gap-3">
                                             <button
                                                 type="button"
-                                                class="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-1 shadow-sm transition hover:border-sky-400 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:bg-slate-700 dark:hover:border-sky-500"
+                                                class="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white p-1.5 ring-1 ring-slate-200 shadow-sm transition hover:ring-2 hover:ring-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-slate-700 dark:ring-slate-600 dark:hover:ring-sky-500"
                                                 :title="t('brands.view')"
                                                 :aria-label="t('brands.view')"
                                                 @click="openViewModal(brand)"
@@ -251,26 +283,44 @@ const confirmDelete = () => {
                                                     @error="markImageBroken(brand.id)"
                                                 />
                                                 <svg
-                                                    v-if="!showBrandImage(brand)"
-                                                    class="h-5 w-5 text-slate-400"
+                                                    v-else
+                                                    class="h-6 w-6 text-slate-400"
                                                     fill="none"
                                                     stroke="currentColor"
                                                     viewBox="0 0 24 24"
                                                     stroke-width="1.5"
                                                 >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25c.621 0 1.217.246 1.657.686L11.56 6.09a2.25 2.25 0 0 0 1.657.66h4.533A2.25 2.25 0 0 1 20 9v9.75A2.25 2.25 0 0 1 17.75 21H6a2.25 2.25 0 0 1-2.25-2.25V6Z"
-                                                    />
+                                                    <path v-for="(d, i) in icons.tag" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
                                                 </svg>
                                             </button>
-                                            <div class="min-w-0">
+
+                                            <div class="flex min-w-0 max-w-[280px] flex-col gap-0.5">
                                                 <div
-                                                    class="theme-heading index-record-title line-clamp-1 cursor-pointer text-sm font-bold tracking-tight hover:underline"
+                                                    class="theme-heading index-record-title line-clamp-1 cursor-pointer break-words text-sm font-bold tracking-tight transition hover:text-indigo-600 dark:hover:text-blue-300"
                                                     @click="openViewModal(brand)"
                                                 >
                                                     {{ brand.name }}
+                                                </div>
+                                                <div
+                                                    v-if="brand.slug || brand.type"
+                                                    class="flex min-w-0 flex-wrap items-center gap-1.5"
+                                                >
+                                                    <span
+                                                        v-if="brand.slug"
+                                                        class="inline-flex min-w-0 items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400"
+                                                        :title="brand.slug"
+                                                    >
+                                                        <svg class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                            <path v-for="(d, i) in icons.link" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                                        </svg>
+                                                        <span class="truncate font-mono">{{ brand.slug }}</span>
+                                                    </span>
+                                                    <span
+                                                        v-if="brand.type"
+                                                        class="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold capitalize text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                                                    >
+                                                        {{ brand.type }}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
@@ -279,18 +329,18 @@ const confirmDelete = () => {
                                     <!-- Status -->
                                     <td class="theme-table-cell">
                                         <span
-                                            class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                                             :class="
-                                                brand.status_checking === 'inactive'
+                                                isInactive(brand)
                                                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                                                     : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                                             "
                                         >
-                                            {{
-                                                brand.status_checking === "inactive"
-                                                    ? t("brands.inactive")
-                                                    : t("brands.active")
-                                            }}
+                                            <span
+                                                class="h-1.5 w-1.5 rounded-full"
+                                                :class="isInactive(brand) ? 'bg-rose-500' : 'bg-emerald-500'"
+                                            ></span>
+                                            {{ isInactive(brand) ? t("brands.inactive") : t("brands.active") }}
                                         </span>
                                     </td>
 
@@ -308,23 +358,9 @@ const confirmDelete = () => {
                                                 :aria-label="t('brands.view')"
                                                 @click="openViewModal(brand)"
                                             >
-                                                <svg
-                                                    class="h-3.5 w-3.5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    stroke-width="2"
-                                                >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        d="M2.036 12.322a1.012 1.012 0 010-.644C3.483 8.613 8.242 4.5 12 4.5c3.758 0 8.517 4.113 9.964 7.178.07.147.07.315 0 .462-1.447 3.065-4.206 7.178-9.964 7.178-3.758 0-8.517-4.113-9.964-7.178z"
-                                                    />
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                                    />
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.644C3.483 8.613 8.242 4.5 12 4.5c3.758 0 8.517 4.113 9.964 7.178.07.147.07.315 0 .462-1.447 3.065-4.206 7.178-9.964 7.178-3.758 0-8.517-4.113-9.964-7.178z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                 </svg>
                                             </button>
 
@@ -333,26 +369,13 @@ const confirmDelete = () => {
                                                 v-if="canEdit"
                                                 type="button"
                                                 class="theme-table-action-btn theme-table-action-edit"
-                                                :class="{
-                                                    'is-active':
-                                                        activeBrand?.id === brand.id,
-                                                }"
+                                                :class="{ 'is-active': activeBrand?.id === brand.id }"
                                                 :title="t('brands.edit')"
                                                 :aria-label="t('brands.edit')"
                                                 @click="startEdit(brand)"
                                             >
-                                                <svg
-                                                    class="h-3.5 w-3.5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    stroke-width="2"
-                                                >
-                                                    <path
-                                                        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    />
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
                                                 </svg>
                                             </button>
 
@@ -365,18 +388,8 @@ const confirmDelete = () => {
                                                 :aria-label="t('brands.delete')"
                                                 @click="openDeleteModal(brand)"
                                             >
-                                                <svg
-                                                    class="h-3.5 w-3.5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    stroke-width="2"
-                                                >
-                                                    <path
-                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    />
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
                                             </button>
                                         </div>

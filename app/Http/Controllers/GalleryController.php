@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -63,11 +64,6 @@ class GalleryController extends Controller implements HasMiddleware
         ]);
     }
 
-    /**
-     * Every uploaded file becomes its own gallery row, so images and
-     * videos can be mixed and uploaded in one go. A YouTube link adds
-     * one more (video) row.
-     */
     public function store(Request $request)
     {
         $this->authorize(Permissions::CREATE_GALLERY);
@@ -85,18 +81,31 @@ class GalleryController extends Controller implements HasMiddleware
             'youtube_url.regex' => __('ui.gallery.invalid_youtube'),
         ]);
 
-        $files   = array_values($request->file('files', []) ?? []);
+        $files = array_values($request->file('files', []) ?? []);
         $youtube = $request->filled('youtube_url') ? trim($request->youtube_url) : null;
-        $total   = count($files) + ($youtube ? 1 : 0);
-        $n       = 0;
+
+        $gallery = new Gallery([
+            'title' => $this->resolveTitle($request->title, $files[0] ?? null, $youtube),
+            'album' => $request->album ?: null,
+            'caption' => $request->caption ?: null,
+            'status_checking' => $request->input('status_checking', 'active'),
+            'youtube_url' => $youtube,
+            'type' => isset($files[0]) ? $this->typeOf($files[0]) : 'video',
+        ]);
+        $gallery->save();
 
         foreach ($files as $file) {
-            $this->makeEntry($request, $this->resolveTitle($request->title, $file->getClientOriginalName(), $n++, $total), $file, null);
+            $this->attachFile($gallery, $file);
         }
 
-        if ($youtube) {
-            $this->makeEntry($request, $this->resolveTitle($request->title, 'YouTube video', $n++, $total), null, $youtube);
+        $hasVideo = $youtube !== null || collect($files)->contains(
+            fn (UploadedFile $file) => $this->typeOf($file) === 'video'
+        );
+        if ($hasVideo && $request->hasFile('thumbnail')) {
+            $this->attachThumbnail($gallery, $request->file('thumbnail'));
         }
+
+        $gallery->saveQuietly();
 
         return redirect()->route('galleries.index')->with('success', __('ui.flash.gallery_created'));
     }
@@ -124,12 +133,19 @@ class GalleryController extends Controller implements HasMiddleware
             'status_checking' => 'nullable|in:active,inactive',
             'youtube_url'     => ['nullable', 'string', 'max:255', 'regex:' . Gallery::YOUTUBE_PATTERN],
             'file'            => 'nullable|' . self::MEDIA_RULE,
+            'files'           => 'sometimes|array',
+            'files.*'         => self::MEDIA_RULE,
             'thumbnail'       => self::THUMB_RULE,
         ], [
             'youtube_url.regex' => __('ui.gallery.invalid_youtube'),
         ]);
 
-        $hasFile    = $request->hasFile('file') || filled($gallery->file);
+        $files = array_values($request->file('files', []) ?? []);
+        if ($request->hasFile('file')) {
+            $files[] = $request->file('file');
+        }
+
+        $hasFile    = $files !== [] || filled($gallery->file);
         $hasYoutube = $request->filled('youtube_url');
 
         // a record must always keep either a file or a YouTube link
@@ -145,11 +161,13 @@ class GalleryController extends Controller implements HasMiddleware
         $gallery->status_checking = $request->input('status_checking', $gallery->status_checking);
         $gallery->youtube_url     = $hasYoutube ? trim($request->youtube_url) : null;
 
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
+        if ($files !== []) {
             $gallery->clearMediaCollection('file');
-            $this->attachFile($gallery, $file);
-            $gallery->type = $this->typeOf($file);
+            $gallery->file = null;
+            foreach ($files as $file) {
+                $this->attachFile($gallery, $file);
+            }
+            $gallery->type = $this->typeOf($files[0]);
         } elseif (! filled($gallery->file)) {
             $gallery->type = 'video'; // YouTube-only record
         }
@@ -185,34 +203,12 @@ class GalleryController extends Controller implements HasMiddleware
             ->pluck('album');
     }
 
-    private function makeEntry(Request $request, string $title, ?UploadedFile $file, ?string $youtube): void
-    {
-        $gallery = new Gallery([
-            'title'           => $title,
-            'album'           => $request->album ?: null,
-            'caption'         => $request->caption ?: null,
-            'status_checking' => $request->input('status_checking', 'active'),
-            'youtube_url'     => $youtube,
-        ]);
-        $gallery->type = $file ? $this->typeOf($file) : 'video';
-        $gallery->save();
-
-        if ($file) {
-            $this->attachFile($gallery, $file);
-        }
-
-        if ($gallery->type === 'video' && $request->hasFile('thumbnail')) {
-            $this->attachThumbnail($gallery, $request->file('thumbnail'));
-        }
-
-        $gallery->saveQuietly();
-    }
-
     private function attachFile(Gallery $gallery, UploadedFile $file): void
     {
-        // preservingOriginal: the same request file may be reused for several rows
         $media = $gallery->addMedia($file)->preservingOriginal()->toMediaCollection('file');
-        $gallery->file = route('media.show', ['media' => $media->id]);
+        if (! $gallery->file) {
+            $gallery->file = route('media.show', ['media' => $media->id]);
+        }
     }
 
     private function attachThumbnail(Gallery $gallery, UploadedFile $file): void
@@ -226,15 +222,18 @@ class GalleryController extends Controller implements HasMiddleware
         return str_starts_with((string) $file->getMimeType(), 'video/') ? 'video' : 'image';
     }
 
-    private function resolveTitle(?string $title, string $fallbackName, int $index, int $total): string
+    private function resolveTitle(?string $title, ?UploadedFile $file, ?string $youtube): string
     {
         $base = trim((string) $title);
 
-        if ($base === '') {
-            return pathinfo($fallbackName, PATHINFO_FILENAME) ?: $fallbackName;
+        if ($base !== '') {
+            return $base;
         }
 
-        return $total > 1 ? "{$base} " . ($index + 1) : $base;
+        $fallbackName = $file?->getClientOriginalName() ?? ($youtube ? 'YouTube video' : 'Gallery item');
+        $fallbackTitle = pathinfo($fallbackName, PATHINFO_FILENAME) ?: $fallbackName;
+
+        return Str::limit($fallbackTitle, 255, '');
     }
 
     private function format(Gallery $item): array
@@ -245,6 +244,15 @@ class GalleryController extends Controller implements HasMiddleware
             'title'           => $item->title,
             'album'           => $item->album,
             'file'            => $item->file,
+            'files'           => $item->getMedia('file')
+                ->map(fn ($media) => [
+                    'id'        => $media->id,
+                    'url'       => route('media.show', ['media' => $media->id]),
+                    'file_name' => $media->file_name,
+                    'type'      => str_starts_with((string) $media->mime_type, 'video/') ? 'video' : 'image',
+                ])
+                ->values()
+                ->all(),
             'youtube_url'     => $item->youtube_url,
             'youtube_id'      => $item->youtube_id,
             'thumbnail'       => $item->thumbnail,

@@ -2,13 +2,12 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import ConfirmModal from "@/Components/ConfirmModal.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
-import PageHeader from "@/Components/PageHeader.vue";
 import UserForm from "@/Components/Users/UserForm.vue";
+import PaginationFooter from "@/Components/PaginationFooter.vue";
 import { Head, router } from "@inertiajs/vue3";
 import { computed, ref, watch } from "vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useI18n } from "@/composables/useI18n";
-import PaginationFooter from "@/Components/PaginationFooter.vue";
 
 const props = defineProps({
     users: Object,
@@ -28,12 +27,29 @@ const props = defineProps({
 
 const { can } = usePermissions();
 const { t } = useI18n();
+
+/* ── Icon paths (Heroicons outline). Each icon is a list of path "d" values. ── */
+const icons = {
+    user: [
+        "M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z",
+    ],
+    mail: [
+        "M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75",
+    ],
+    shield: [
+        "M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z",
+    ],
+    check: ["M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"],
+};
+
+/* ── Permissions ── */
 const canCreate = computed(() => can("create user"));
 const canEdit = computed(() => can("edit user"));
 const canDelete = computed(() => can("delete user"));
 const showActions = computed(() => canEdit.value || canDelete.value);
 const showFormPanel = computed(() => canCreate.value || canEdit.value);
 
+/* ── Search ── */
 const filterForm = ref({
     search: props.filters?.search ?? "",
 });
@@ -63,6 +79,7 @@ watch(
     { deep: true },
 );
 
+/* ── State ── */
 const activeUser = ref(props.editingUser);
 const brokenImages = ref({});
 const isModalOpen = ref(false);
@@ -81,6 +98,8 @@ const markImageBroken = (userId) => {
 
 const showUserImage = (user) =>
     user.profile_image && !brokenImages.value[user.id];
+
+const isInactive = (user) => user.status_checking === "inactive";
 
 const startEdit = (user) => {
     activeUser.value = {
@@ -153,17 +172,20 @@ const confirmDelete = () => {
                                 {{ t("users.subtitle") }}
                             </p>
                         </div>
-                        <div class="w-full sm:w-60 sm:shrink-0">
+
+                        <!-- Search field (user icon = name / email) -->
+                        <div class="w-full sm:w-64 sm:shrink-0">
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
                                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                        <path v-for="(d, i) in icons.user" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
                                     </svg>
                                 </span>
                                 <input
                                     v-model="filterForm.search"
                                     type="text"
                                     :placeholder="t('users.full_name') + ' / ' + t('users.email') + '...'"
+                                    :aria-label="t('users.full_name') + ' / ' + t('users.email')"
                                     class="theme-form-input !h-8 w-full rounded border-slate-300 bg-white pl-8 pr-7 text-xs dark:border-slate-700 dark:bg-slate-800"
                                     @input="applyFilters(false)"
                                     @keydown.enter.prevent="applyFilters(true)"
@@ -175,7 +197,9 @@ const confirmDelete = () => {
                                     :title="t('common.cancel')"
                                     @click="filterForm.search = ''; applyFilters(true)"
                                 >
-                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
                                 </button>
                             </div>
                         </div>
@@ -185,15 +209,33 @@ const confirmDelete = () => {
                         <table class="theme-table">
                             <thead>
                                 <tr class="theme-table-header">
+                                    <!-- User -->
                                     <th class="theme-table-header-cell">
-                                        {{ t("users.info") }}
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                                <path v-for="(d, i) in icons.user" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                            </svg>
+                                            {{ t("users.info") }}
+                                        </span>
                                     </th>
+                                    <!-- Role -->
                                     <th class="theme-table-header-cell">
-                                        {{ t("users.role") }}
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                                <path v-for="(d, i) in icons.shield" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                            </svg>
+                                            {{ t("users.role") }}
+                                        </span>
                                     </th>
-                                        <th class="theme-table-header-cell">
+                                    <!-- Status -->
+                                    <th class="theme-table-header-cell">
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                                <path v-for="(d, i) in icons.check" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                            </svg>
                                             {{ t("users.status") }}
-                                        </th>
+                                        </span>
+                                    </th>
                                     <th
                                         v-if="showActions"
                                         class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center"
@@ -212,10 +254,11 @@ const confirmDelete = () => {
                                             activeUser?.id === user.id,
                                     }"
                                 >
+                                    <!-- User: Avatar + Name + Email -->
                                     <td class="theme-table-cell">
                                         <div class="flex items-center gap-3">
                                             <div
-                                                class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-slate-600 dark:bg-slate-700"
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-2 ring-white shadow-sm dark:bg-slate-700 dark:ring-slate-800"
                                             >
                                                 <img
                                                     v-if="showUserImage(user)"
@@ -227,59 +270,67 @@ const confirmDelete = () => {
                                                     @error="markImageBroken(user.id)"
                                                 />
                                                 <svg
-                                                    v-if="!showUserImage(user)"
-                                                    class="h-5 w-5 text-slate-400"
-                                                    fill="currentColor"
-                                                    viewBox="0 0 20 20"
+                                                    v-else
+                                                    class="h-6 w-6 text-slate-400"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    stroke-width="1.5"
                                                 >
-                                                    <path
-                                                        fill-rule="evenodd"
-                                                        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                                        clip-rule="evenodd"
-                                                    />
+                                                    <path v-for="(d, i) in icons.user" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
                                                 </svg>
                                             </div>
-                                            <div class="min-w-0">
-                                                <div
-                                                    class="theme-heading truncate text-sm font-bold tracking-tight"
-                                                >
+                                            <div class="min-w-0 max-w-[280px]">
+                                                <div class="theme-heading truncate text-sm font-bold tracking-tight">
                                                     {{ user.display_name || user.name }}
                                                 </div>
                                                 <div
-                                                    class="theme-text-muted truncate text-xs font-medium"
+                                                    v-if="user.email"
+                                                    class="theme-text-muted flex items-center gap-1 text-xs font-medium"
+                                                    :title="user.email"
                                                 >
-                                                    {{ user.email }}
+                                                    <svg class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                        <path v-for="(d, i) in icons.mail" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                                    </svg>
+                                                    <span class="truncate">{{ user.email }}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
+
+                                    <!-- Role -->
                                     <td class="theme-table-cell">
-                                        <div class="flex items-center gap-2">
-                                            <span class="theme-user-role">{{
-                                                user.role?.name
-                                            }}</span>
-                                          
-                                        </div>
+                                        <span
+                                            v-if="user.role?.name"
+                                            class="theme-user-role inline-flex items-center gap-1.5"
+                                        >
+                                            <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                                <path v-for="(d, i) in icons.shield" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
+                                            </svg>
+                                            {{ user.role.name }}
+                                        </span>
+                                        <span v-else class="theme-text-muted text-xs">—</span>
                                     </td>
+
+                                    <!-- Status -->
                                     <td class="theme-table-cell">
-                                        <div class="flex items-center gap-2">
+                                        <span
+                                            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                            :class="
+                                                isInactive(user)
+                                                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                            "
+                                        >
                                             <span
-                                                class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                                                :class="
-                                                    user.status_checking === 'inactive'
-                                                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                                "
-                                            >
-                                                {{
-                                                    user.status_checking === 'inactive'
-                                                        ? t('users.inactive')
-                                                        : t('users.active')
-                                                }}
-                                            </span>
-                                          
-                                        </div>
+                                                class="h-1.5 w-1.5 rounded-full"
+                                                :class="isInactive(user) ? 'bg-rose-500' : 'bg-emerald-500'"
+                                            ></span>
+                                            {{ isInactive(user) ? t("users.inactive") : t("users.active") }}
+                                        </span>
                                     </td>
+
+                                    <!-- Actions -->
                                     <td
                                         v-if="showActions"
                                         class="theme-table-cell theme-table-sticky-actions-cell text-center"
@@ -289,27 +340,13 @@ const confirmDelete = () => {
                                                 v-if="canEdit"
                                                 type="button"
                                                 class="theme-table-action-btn theme-table-action-edit"
-                                                :class="{
-                                                    'is-active':
-                                                        activeUser?.id ===
-                                                        user.id,
-                                                }"
+                                                :class="{ 'is-active': activeUser?.id === user.id }"
                                                 :title="t('users.edit')"
                                                 :aria-label="t('users.edit')"
                                                 @click="startEdit(user)"
                                             >
-                                                <svg
-                                                    class="h-3.5 w-3.5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    stroke-width="2"
-                                                >
-                                                    <path
-                                                        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    />
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
                                                 </svg>
                                             </button>
                                             <button
@@ -320,28 +357,16 @@ const confirmDelete = () => {
                                                 :aria-label="t('users.delete')"
                                                 @click="openDeleteModal(user)"
                                             >
-                                                <svg
-                                                    class="h-3.5 w-3.5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    stroke-width="2"
-                                                >
-                                                    <path
-                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    />
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
                                             </button>
                                         </div>
                                     </td>
                                 </tr>
+
                                 <tr v-if="users.data.length === 0">
-                                    <td
-                                        :colspan="showActions ? 4 : 3"
-                                        class="theme-table-empty"
-                                    >
+                                    <td :colspan="showActions ? 4 : 3" class="theme-table-empty">
                                         {{ t("users.empty") }}
                                     </td>
                                 </tr>

@@ -197,7 +197,7 @@ const confirmDelete = () => {
                 <table class="theme-table">
                     <thead>
                         <tr class="theme-table-header">
-                            <th class="theme-table-header-cell">{{ t("faqs.info") }}</th>
+                            <th class="theme-table-header-cell">{{ t("faqs.question_label") }}</th>
                             <th class="theme-table-header-cell">{{ t("faqs.answer") }}</th>
                             <th class="theme-table-header-cell">{{ t("faqs.status") }}</th>
                             <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">
@@ -207,27 +207,52 @@ const confirmDelete = () => {
                     </thead>
                     <tbody class="theme-table-divide">
                         <tr v-for="item in faqs.data" :key="item.id" class="theme-table-row group">
-                            <!-- Question with underline -->
+                            <!-- Question -->
                             <td class="theme-table-cell">
-                                <div class="flex min-w-0 max-w-xs flex-col gap-0.5">
-                                    <div
-                                        class="theme-heading line-clamp-1 break-words cursor-pointer text-sm font-bold leading-relaxed underline decoration-blue-500 decoration-1 underline-offset-2 hover:text-indigo-600 dark:hover:text-blue-300"
-                                        @click="openViewModal(item)"
+                                <button
+                                    type="button"
+                                    class="group/q flex w-full max-w-md items-start gap-3 text-left"
+                                    :title="item.question"
+                                    @click="openViewModal(item)"
+                                >
+                                    <!-- Q badge -->
+                                    <span
+                                        class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800"
                                     >
-                                        {{ item.question }}
-                                    </div>
-                                </div>
+                                        Q
+                                    </span>
+
+                                    <span class="min-w-0 flex-1">
+                                        <span
+                                            class="theme-heading line-clamp-2 break-words text-sm font-semibold leading-snug transition group-hover/q:text-indigo-600 dark:group-hover/q:text-blue-300"
+                                        >
+                                            {{ item.question }}
+                                        </span>
+                                        <span
+                                            class="mt-0.5 block text-[11px] text-slate-400 opacity-0 transition group-hover/q:opacity-100"
+                                        >
+                                            {{ t("faqs.view") }}
+                                        </span>
+                                    </span>
+                                </button>
                             </td>
 
                             <!-- Answer (first 60 characters + ...) -->
                             <td class="theme-table-cell">
-                                <span
-                                    v-if="plainText(item.answer)"
-                                    class="block max-w-xs whitespace-normal break-words text-xs text-slate-700 dark:text-slate-200"
-                                    :title="plainText(item.answer)"
-                                >
-                                    {{ excerpt(item.answer, 60) }}
-                                </span>
+                                <div v-if="plainText(item.answer)" class="flex max-w-sm items-start gap-3">
+                                    <!-- A badge -->
+                                    <span
+                                        class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800"
+                                    >
+                                        A
+                                    </span>
+                                    <span
+                                        class="block whitespace-normal break-words text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                                        :title="plainText(item.answer)"
+                                    >
+                                        {{ excerpt(item.answer, 60) }}
+                                    </span>
+                                </div>
                                 <span v-else class="theme-text-muted text-xs">—</span>
                             </td>
 

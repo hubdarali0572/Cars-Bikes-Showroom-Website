@@ -41,7 +41,7 @@ class Gallery extends Model implements HasMedia
     // ---------- Media ----------
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('file')->singleFile()->useDisk('public');
+        $this->addMediaCollection('file')->useDisk('public');
         $this->addMediaCollection('thumbnail')->singleFile()->useDisk('public');
     }
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
 
 const props = defineProps({
@@ -11,9 +11,11 @@ const emit = defineEmits(["close", "edit"]);
 const { t } = useI18n();
 
 const handleKeydown = (event) => {
-    if (event.key === "Escape" && props.show) {
-        emit("close");
-    }
+    if (!props.show) return;
+
+    if (event.key === "Escape") emit("close");
+    else if (event.key === "ArrowRight") nextFile();
+    else if (event.key === "ArrowLeft") prevFile();
 };
 
 watch(
@@ -51,6 +53,43 @@ const embedUrl = computed(() =>
     props.item?.youtube_id
         ? `https://www.youtube.com/embed/${props.item.youtube_id}`
         : null,
+);
+
+const mediaFiles = computed(() => {
+    if (props.item?.files?.length) return props.item.files;
+    if (props.item?.file) {
+        return [{
+            id: props.item.file,
+            url: props.item.file,
+            type: props.item.type,
+            file_name: props.item.title,
+        }];
+    }
+
+    return [];
+});
+
+// ── Carousel ──
+const activeIndex = ref(0);
+
+const currentFile = computed(() => mediaFiles.value[activeIndex.value] ?? null);
+
+const nextFile = () => {
+    const total = mediaFiles.value.length;
+    if (total > 1) activeIndex.value = (activeIndex.value + 1) % total;
+};
+
+const prevFile = () => {
+    const total = mediaFiles.value.length;
+    if (total > 1) activeIndex.value = (activeIndex.value - 1 + total) % total;
+};
+
+// modal dobara khule ya doosra item aaye to pehli file se shuru ho
+watch(
+    () => [props.show, props.item?.id],
+    () => {
+        activeIndex.value = 0;
+    },
 );
 </script>
 
@@ -98,6 +137,115 @@ const embedUrl = computed(() =>
 
                         <!-- Body -->
                         <div class="max-h-[calc(90vh-7rem)] space-y-3 overflow-y-auto p-4">
+                            <!-- Media -->
+                            <div class="space-y-3">
+                                <div v-if="currentFile" class="space-y-2">
+                                    <!-- Main viewer -->
+                                    <div
+                                        class="group relative flex h-[300px] items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 sm:h-[400px] dark:border-slate-700 dark:bg-slate-900"
+                                    >
+                                        <video
+                                            v-if="currentFile.type === 'video'"
+                                            :key="currentFile.url"
+                                            :src="currentFile.url"
+                                            :poster="item.thumbnail || undefined"
+                                            class="h-full w-full bg-black object-contain"
+                                            controls
+                                            preload="metadata"
+                                        ></video>
+                                        <img
+                                            v-else
+                                            :key="currentFile.url"
+                                            :src="currentFile.url"
+                                            :alt="currentFile.file_name || currentFile.name || item.title"
+                                            class="h-full w-full object-contain"
+                                        />
+
+                                        <!-- Prev -->
+                                        <button
+                                            v-if="mediaFiles.length > 1"
+                                            type="button"
+                                            class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:scale-105 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                                            aria-label="Previous"
+                                            @click="prevFile"
+                                        >
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                                            </svg>
+                                        </button>
+
+                                        <!-- Next -->
+                                        <button
+                                            v-if="mediaFiles.length > 1"
+                                            type="button"
+                                            class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:scale-105 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                                            aria-label="Next"
+                                            @click="nextFile"
+                                        >
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </button>
+
+                                        <!-- Counter -->
+                                        <span
+                                            v-if="mediaFiles.length > 1"
+                                            class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                                        >
+                                            {{ activeIndex + 1 }} / {{ mediaFiles.length }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Thumbnails -->
+                                    <div v-if="mediaFiles.length > 1" class="flex gap-2 overflow-x-auto pb-1">
+                                        <button
+                                            v-for="(file, index) in mediaFiles"
+                                            :key="file.id ?? file.url"
+                                            type="button"
+                                            class="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border-2 bg-slate-100 transition focus:outline-none dark:bg-slate-900"
+                                            :class="
+                                                index === activeIndex
+                                                    ? 'border-sky-500 shadow'
+                                                    : 'border-transparent opacity-70 hover:opacity-100'
+                                            "
+                                            :aria-label="`${index + 1} / ${mediaFiles.length}`"
+                                            @click="activeIndex = index"
+                                        >
+                                            <video
+                                                v-if="file.type === 'video'"
+                                                :src="file.url"
+                                                class="h-full w-full object-cover"
+                                                muted
+                                                preload="metadata"
+                                            ></video>
+                                            <img v-else :src="file.url" alt="" class="h-full w-full object-cover" />
+                                            <span
+                                                v-if="file.type === 'video'"
+                                                class="absolute bottom-0.5 left-0.5 rounded-[3px] bg-black/70 px-1 text-[9px] font-semibold text-white"
+                                            >
+                                                {{ t("galleries.type_video") }}
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div v-if="embedUrl" class="aspect-video w-full overflow-hidden rounded-[3px]">
+                                    <iframe
+                                        :src="embedUrl"
+                                        class="h-full w-full"
+                                        title="YouTube video"
+                                        allow="accelerometer; encrypted-media; picture-in-picture"
+                                        allowfullscreen
+                                        loading="lazy"
+                                    ></iframe>
+                                </div>
+
+                                <div v-if="!mediaFiles.length && !embedUrl" class="py-10 text-center text-xs italic text-slate-400">
+                                    {{ t("galleries.no_preview") }}
+                                </div>
+                            </div>
+
+                            <!-- Title + badges -->
                             <div class="min-w-0">
                                 <h4 class="theme-heading break-words text-base font-bold leading-snug tracking-tight [overflow-wrap:anywhere]">
                                     {{ item.title || "—" }}
@@ -115,38 +263,6 @@ const embedUrl = computed(() =>
                                     >
                                         {{ item.album }}
                                     </span>
-                                </div>
-                            </div>
-
-                            <!-- Media -->
-                            <div class="overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
-                                <video
-                                    v-if="item.type === 'video' && item.file"
-                                    :key="item.file"
-                                    :src="item.file"
-                                    :poster="item.thumbnail || undefined"
-                                    class="max-h-[50vh] w-full bg-black"
-                                    controls
-                                    preload="metadata"
-                                ></video>
-                                <div v-else-if="embedUrl" class="aspect-video w-full">
-                                    <iframe
-                                        :src="embedUrl"
-                                        class="h-full w-full"
-                                        title="YouTube video"
-                                        allow="accelerometer; encrypted-media; picture-in-picture"
-                                        allowfullscreen
-                                        loading="lazy"
-                                    ></iframe>
-                                </div>
-                                <img
-                                    v-else-if="item.file"
-                                    :src="item.file"
-                                    :alt="item.title"
-                                    class="mx-auto max-h-[50vh] w-auto object-contain"
-                                />
-                                <div v-else class="py-10 text-center text-xs italic text-slate-400">
-                                    {{ t("galleries.no_preview") }}
                                 </div>
                             </div>
 
