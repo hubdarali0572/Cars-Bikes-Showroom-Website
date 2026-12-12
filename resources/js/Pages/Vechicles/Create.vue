@@ -11,6 +11,14 @@ defineProps({
         type: Array,
         default: () => [],
     },
+    brands: {
+        type: Array,
+        default: () => [],
+    },
+    models: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const { t } = useI18n();
@@ -51,7 +59,7 @@ const { t } = useI18n();
         <FlashMessage />
 
         <div class="w-full">
-            <VehicleForm :categories="categories" />
+            <VehicleForm :categories="categories" :brands="brands" :models="models" />
         </div>
     </AuthenticatedLayout>
 </template>

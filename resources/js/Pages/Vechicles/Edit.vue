@@ -16,6 +16,14 @@ defineProps({
         type: Array,
         default: () => [],
     },
+    brands: {
+        type: Array,
+        default: () => [],
+    },
+    models: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const { t } = useI18n();
@@ -59,6 +67,8 @@ const { t } = useI18n();
             <VehicleForm
                 :vehicle="vehicle"
                 :categories="categories"
+                :brands="brands"
+                :models="models"
             />
         </div>
     </AuthenticatedLayout>

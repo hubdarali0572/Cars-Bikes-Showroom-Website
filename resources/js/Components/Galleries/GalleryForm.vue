@@ -254,6 +254,7 @@ const submit = () => {
                     </div>
 
                     <input
+                        id="gallery-form-files"
                         ref="fileInput"
                         type="file"
                         class="hidden"
@@ -264,18 +265,22 @@ const submit = () => {
 
                     <!-- Drop zone -->
                     <div
-                        class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[3px] border border-dashed px-3 py-5 text-center transition-colors"
+                        role="button"
+                        tabindex="0"
+                        class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[3px] border border-dashed px-3 py-5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                         :class="
                             isDragging
                                 ? 'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/30'
                                 : 'border-slate-300 bg-white hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600'
                         "
                         @click="fileInput?.click()"
+                        @keydown.enter.prevent="fileInput?.click()"
+                        @keydown.space.prevent="fileInput?.click()"
                         @dragover.prevent="isDragging = true"
                         @dragleave.prevent="isDragging = false"
                         @drop.prevent="onDrop"
                     >
-                        <svg class="h-6 w-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                        <svg class="h-6 w-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
                         </svg>
                         <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -386,7 +391,7 @@ const submit = () => {
                                     <button
                                         type="button"
                                         class="shrink-0 rounded p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                                        :aria-label="`${t('galleries.remove')} ${item.file.name}`"
+                                        :aria-label="t('galleries.remove_file', { name: item.file.name })"
                                         @click="removeSelected(index)"
                                     >
                                         <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -407,6 +412,7 @@ const submit = () => {
                         class="theme-form-label"
                     />
                     <input
+                        id="gallery-form-thumbnail"
                         ref="thumbInput"
                         type="file"
                         class="hidden"

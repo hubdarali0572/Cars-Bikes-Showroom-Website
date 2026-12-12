@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
@@ -29,6 +30,7 @@ class VehicleModel extends Model implements HasMedia
         'brand_id',
         'category_id',
         'name',
+        'slug',
         'description',
         'image',
         'status_checking',
@@ -41,6 +43,12 @@ class VehicleModel extends Model implements HasMedia
         static::creating(function ($model) {
             if (auth()->check() && empty($model->user_id)) {
                 $model->user_id = auth()->id();
+            }
+        });
+
+        static::saving(function ($model) {
+            if (empty($model->slug) && ! empty($model->name)) {
+                $model->slug = Str::slug($model->name) ?: 'vehicle-model';
             }
         });
     }

@@ -11,6 +11,7 @@ use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -33,7 +34,7 @@ class VehicleController extends Controller implements HasMiddleware
         $this->authorize(Permissions::VIEW_VEHICLE);
 
         $vehicles = OwnerScope::apply(Vehicle::query())
-            ->with(['category', 'brand', 'model'])
+            ->with(['category', 'brand', 'model', 'media'])
             ->when($request->filled('title'), fn($q) => $q->where('title', 'like', "%{$request->title}%"))
             ->when($request->filled('category_id'), fn($q) => $q->where('category_id', $request->category_id))
             ->when($request->filled('brand_id'), fn($q) => $q->where('brand_id', $request->brand_id))
@@ -81,16 +82,21 @@ class VehicleController extends Controller implements HasMiddleware
         $vehicle->fill($this->payload($request, $data));
         $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $request->title);
         $vehicle->published_at = $request->filled('published_at') ? $request->published_at : now();
-
-        if ($request->hasFile('image')) {
-            $vehicle->image = $request->file('image')->store('vehicles/images', 'public');
-        }
+        $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
 
         if ($request->hasFile('inspection_pdf')) {
             $vehicle->inspection_pdf = $request->file('inspection_pdf')->store('vehicles/inspections', 'public');
         }
 
         $vehicle->save();
+
+        if ($request->hasFile('image')) {
+            $media = $vehicle->addMediaFromRequest('image')->toMediaCollection('images');
+            $vehicle->image = $media->getUrl();
+            $vehicle->saveQuietly();
+        }
+
+        $this->syncGalleryMedia($vehicle, $request);
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle created successfully.');
     }
@@ -106,7 +112,7 @@ class VehicleController extends Controller implements HasMiddleware
     {
         $this->authorize(Permissions::EDIT_VEHICLE);
 
-        $vehicle = OwnerScope::apply(Vehicle::query())->with(['category', 'brand', 'model'])->findOrFail($id);
+        $vehicle = OwnerScope::apply(Vehicle::query())->with(['category', 'brand', 'model', 'media'])->findOrFail($id);
 
         return Inertia::render('Vechicles/Edit', [
             'vehicle' => $this->formatVehicle($vehicle),
@@ -127,11 +133,17 @@ class VehicleController extends Controller implements HasMiddleware
         $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $request->title, $vehicle->id);
         $vehicle->published_at = $request->filled('published_at') ? $request->published_at : $vehicle->published_at;
 
+        if ($request->has('status_checking')) {
+            $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
+        }
+
         if ($request->hasFile('image')) {
             $this->deleteFile($vehicle->getRawOriginal('image'));
-            $vehicle->image = $request->file('image')->store('vehicles/images', 'public');
+            $media = $vehicle->addMediaFromRequest('image')->toMediaCollection('images');
+            $vehicle->image = $media->getUrl();
         } elseif ($request->boolean('remove_image')) {
             $this->deleteFile($vehicle->getRawOriginal('image'));
+            $vehicle->clearMediaCollection('images');
             $vehicle->image = null;
         }
 
@@ -144,6 +156,8 @@ class VehicleController extends Controller implements HasMiddleware
         }
 
         $vehicle->save();
+
+        $this->syncGalleryMedia($vehicle, $request);
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle updated successfully.');
     }
@@ -165,7 +179,7 @@ class VehicleController extends Controller implements HasMiddleware
     private function formLookups(?Vehicle $vehicle = null): array
     {
         return [
-            'categories' => Category::select('id', 'name')
+            'categories' => Category::select('id', 'name', 'slug', 'type')
                 ->where(function ($q) use ($vehicle) {
                     $q->where('status_checking', 'active');
                     if ($vehicle?->category_id) {
@@ -182,22 +196,24 @@ class VehicleController extends Controller implements HasMiddleware
 
     private function rules(?Vehicle $vehicle = null): array
     {
-        $maxYear = (int) date('Y') + 1;
-
-        return [
+        $rules = [
             'category_id' => ['required', Rule::exists('categories', 'id')],
             'brand_id'    => ['required', Rule::exists('brands', 'id')],
             'model_id'    => ['required', Rule::exists('vehicle_models', 'id')->where('brand_id', request('brand_id'))],
 
             'title'             => 'required|string|max:255',
             'slug'              => 'nullable|string|max:255',
-            'year'              => "required|integer|min:1950|max:{$maxYear}",
+            'manufacture_date'  => 'required|date',
             'condition'         => 'required|in:new,used',
             'price'             => 'required|numeric|min:0|max:9999999999.99',
+            'purchase_price'    => 'nullable|numeric|min:0|max:9999999999.99',
             'price_note'        => 'nullable|string|max:255',
             'city'              => 'nullable|string|max:255',
             'color'             => 'nullable|string|max:255',
             'registration_city' => 'nullable|string|max:255',
+            'registration_number' => 'nullable|string|max:255',
+            'engine_number'     => 'nullable|string|max:255',
+            'chassis_number'    => 'nullable|string|max:255',
 
             'engine_cc'  => 'nullable|integer|min:0|max:100000',
             'mileage_km' => 'nullable|integer|min:0|max:4294967295',
@@ -218,6 +234,9 @@ class VehicleController extends Controller implements HasMiddleware
             'features'    => 'nullable|array',
             'features.*'  => 'nullable|string|max:255',
 
+            'document_status' => 'nullable|in:available,pending,not_available',
+            'status_checking' => 'nullable|in:active,inactive',
+
             'status'                => 'required|in:available,booked,sold',
             'is_featured'           => 'nullable|boolean',
             'is_verified'           => 'nullable|boolean',
@@ -230,10 +249,44 @@ class VehicleController extends Controller implements HasMiddleware
 
             'video_url'    => 'nullable|url|max:255',
             'image'        => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,avif|max:5120',
+            'images'       => 'nullable|array|max:10',
+            'images.*'     => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,avif|max:5120',
             'remove_image' => 'nullable|boolean',
+            'remove_images' => 'nullable|boolean',
 
             'published_at' => 'nullable|date',
         ];
+
+        // Only validate the specification fields that match the chosen category.
+        if ($this->isBikeCategory()) {
+            unset($rules['transmission'], $rules['body_type'], $rules['doors'], $rules['seating_capacity']);
+        } else {
+            unset($rules['bike_type'], $rules['start_type'], $rules['average_kmpl']);
+        }
+
+        return $rules;
+    }
+
+    /**
+     * A category is treated as a bike category when its name, slug or type
+     * mentions bikes/motorcycles. Everything else falls back to car fields,
+     * preserving the previous default behaviour.
+     */
+    private function isBikeCategory(): bool
+    {
+        $category = Category::find(request('category_id'));
+
+        if (! $category) {
+            return false;
+        }
+
+        $haystack = implode(' ', array_filter([
+            (string) $category->getRawOriginal('name'),
+            (string) $category->slug,
+            (string) $category->type,
+        ]));
+
+        return (bool) preg_match('/bike|motor|scooter|cycle|two.?wheel/i', $haystack);
     }
 
     /**
@@ -244,13 +297,21 @@ class VehicleController extends Controller implements HasMiddleware
     {
         $payload = collect($data)->only([
             'category_id', 'brand_id', 'model_id',
-            'title', 'year', 'condition', 'price', 'price_note',
+            'title', 'manufacture_date', 'condition', 'price', 'purchase_price', 'price_note',
             'city', 'color', 'registration_city',
+            'registration_number', 'engine_number', 'chassis_number',
             'engine_cc', 'mileage_km', 'owners', 'assembly',
             'transmission', 'fuel', 'body_type', 'doors', 'seating_capacity',
             'bike_type', 'start_type', 'average_kmpl',
             'description', 'status', 'inspection_summary', 'video_url',
         ])->all();
+
+        // Keep the legacy integer year column in sync with the full date.
+        $payload['year'] = Carbon::parse($data['manufacture_date'])->year;
+
+        $payload['document_status'] = $request->filled('document_status')
+            ? $request->input('document_status')
+            : 'available';
 
         $payload['features'] = $this->cleanStrings($request->input('features'));
 
@@ -284,6 +345,36 @@ class VehicleController extends Controller implements HasMiddleware
         if ($path && ! Str::startsWith($path, ['http://', 'https://', '/'])) {
             Storage::disk('public')->delete($path);
         }
+    }
+
+    private function syncGalleryMedia(Vehicle $vehicle, Request $request): void
+    {
+        $changed = false;
+
+        if ($request->boolean('remove_images')) {
+            $vehicle->clearMediaCollection('gallery');
+            $changed = true;
+        }
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $file) {
+                $vehicle->addMedia($file)->toMediaCollection('gallery');
+            }
+            $changed = true;
+        }
+
+        if ($changed) {
+            $vehicle->images = $this->galleryUrls($vehicle);
+            $vehicle->saveQuietly();
+        }
+    }
+
+    private function galleryUrls(Vehicle $vehicle): array
+    {
+        return $vehicle->getMedia('gallery')
+            ->map(fn ($media) => route('media.show', ['media' => $media->id]))
+            ->values()
+            ->all();
     }
 
     private function normalizeJsonInputs(Request $request): void
@@ -331,12 +422,18 @@ class VehicleController extends Controller implements HasMiddleware
             'title'             => $item->title,
             'slug'              => $item->slug,
             'year'              => $item->year,
+            'manufacture_date'  => $item->manufacture_date?->format('Y-m-d')
+                ?? ($item->year ? sprintf('%04d-01-01', $item->year) : null),
             'condition'         => $item->condition,
             'price'             => $item->price,
+            'purchase_price'    => $item->purchase_price,
             'price_note'        => $item->price_note,
             'city'              => $item->city,
             'color'             => $item->color,
             'registration_city' => $item->registration_city,
+            'registration_number' => $item->registration_number,
+            'engine_number'     => $item->engine_number,
+            'chassis_number'    => $item->chassis_number,
 
             'engine_cc'  => $item->engine_cc,
             'mileage_km' => $item->mileage_km,
@@ -355,8 +452,10 @@ class VehicleController extends Controller implements HasMiddleware
 
             'description' => $item->description,
             'features'    => $item->features ?? [],
+            'document_status' => $item->document_status ?? 'available',
 
             'status'                => $item->status ?? 'available',
+            'status_checking'       => $item->status_checking ?? 'active',
             'is_featured'           => (bool) $item->is_featured,
             'is_verified'           => (bool) $item->is_verified,
             'is_hot_deal'           => (bool) $item->is_hot_deal,
@@ -368,6 +467,8 @@ class VehicleController extends Controller implements HasMiddleware
             'video_url'           => $item->video_url,
             'image'               => $item->image,
             'image_url'           => $item->image_url,
+            'images'              => $item->images ?? [],
+            'gallery'             => $this->galleryUrls($item),
 
             'view_count'   => $item->view_count,
             'published_at' => $item->published_at?->format('Y-m-d\TH:i') ?? '',

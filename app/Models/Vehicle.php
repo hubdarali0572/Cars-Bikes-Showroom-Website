@@ -8,18 +8,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class Vehicle extends Model
+class Vehicle extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, InteractsWithMedia, SoftDeletes;
 
     protected $guarded = [];
 
     protected $casts = [
         'year'                  => 'integer',
+        'manufacture_date'      => 'date',
         'price'                 => 'decimal:2',
         'average_kmpl'          => 'decimal:2',
         'features'              => 'array',
+        'images'                => 'array',
         'is_featured'           => 'boolean',
         'is_verified'           => 'boolean',
         'is_hot_deal'           => 'boolean',
@@ -84,6 +89,28 @@ class Vehicle extends Model
         return $this->belongsTo(VehicleModel::class, 'model_id');
     }
 
+    // ---------- Media ----------
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('images')
+            ->singleFile()
+            ->useDisk('public');
+
+        $this->addMediaCollection('gallery')
+            ->useDisk('public');
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('optimized')
+            ->width(400)
+            ->height(400)
+            ->sharpen(5)
+            ->performOnCollections('images')
+            ->nonQueued()
+            ->keepOriginalImageFormat();
+    }
+
     // ---------- Accessors ----------
     protected static function fileUrl(?string $path): ?string
     {
@@ -100,7 +127,19 @@ class Vehicle extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        return static::fileUrl($this->attributes['image'] ?? null);
+        $media = $this->getFirstMedia('images');
+
+        if (! $media) {
+            return static::fileUrl($this->attributes['image'] ?? null);
+        }
+
+        $conversion = $media->hasGeneratedConversion('optimized')
+            && is_file($media->getPath('optimized'));
+
+        return route('media.show', array_filter([
+            'media' => $media->id,
+            'conversion' => $conversion ? 'optimized' : null,
+        ]));
     }
 
     public function getInspectionPdfUrlAttribute(): ?string

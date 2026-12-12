@@ -150,12 +150,11 @@ const confirmDelete = () => {
     }
 };
 </script>
-
 <template>
     <AuthenticatedLayout>
-        <Head title="Vehicles" />
+        <Head :title="t('vehicles.page_title')" />
 
-        <PageHeader title="Vehicles" subtitle="Manage cars and bikes listed for sale" />
+        <PageHeader :title="t('vehicles.page_title')" :subtitle="t('vehicles.page_subtitle')" />
 
         <FlashMessage />
 
@@ -172,7 +171,7 @@ const confirmDelete = () => {
                         <input
                             v-model="filterForm.title"
                             type="text"
-                            placeholder="Search by title..."
+                            :placeholder="t('vehicles.search_placeholder')"
                             class="theme-form-input !h-8 w-full pl-8 pr-7 text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                             @input="applyFilters(false)"
                             @keydown.enter.prevent="applyFilters(true)"
@@ -193,11 +192,11 @@ const confirmDelete = () => {
                     <div class="w-full sm:w-40 shrink-0">
                         <select
                             v-model="filterForm.category_id"
-                            aria-label="Category"
+                            :aria-label="t('vehicles.category')"
                             class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
                             @change="applyFilters(true)"
                         >
-                            <option value="">Category ({{ t("common.all") }})</option>
+                            <option value="">{{ t("vehicles.category") }} ({{ t("common.all") }})</option>
                             <option v-for="cat in categories" :key="cat.id" :value="cat.id">
                                 {{ plainText(cat.name) }}
                             </option>
@@ -207,11 +206,11 @@ const confirmDelete = () => {
                     <div class="w-full sm:w-40 shrink-0">
                         <select
                             v-model="filterForm.brand_id"
-                            aria-label="Brand"
+                            :aria-label="t('vehicles.brand')"
                             class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
                             @change="applyFilters(true)"
                         >
-                            <option value="">Brand ({{ t("common.all") }})</option>
+                            <option value="">{{ t("vehicles.brand") }} ({{ t("common.all") }})</option>
                             <option v-for="brand in brands" :key="brand.id" :value="brand.id">
                                 {{ plainText(brand.name) }}
                             </option>
@@ -221,27 +220,27 @@ const confirmDelete = () => {
                     <div class="w-full sm:w-36 shrink-0">
                         <select
                             v-model="filterForm.condition"
-                            aria-label="Condition"
+                            :aria-label="t('vehicles.condition')"
                             class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
                             @change="applyFilters(true)"
                         >
-                            <option value="">Condition ({{ t("common.all") }})</option>
-                            <option value="new">New</option>
-                            <option value="used">Used</option>
+                            <option value="">{{ t("vehicles.condition") }} ({{ t("common.all") }})</option>
+                            <option value="new">{{ t("vehicles.condition_new") }}</option>
+                            <option value="used">{{ t("vehicles.condition_used") }}</option>
                         </select>
                     </div>
 
                     <div class="w-full sm:w-36 shrink-0">
                         <select
                             v-model="filterForm.status"
-                            aria-label="Status"
+                            :aria-label="t('vehicles.status')"
                             class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
                             @change="applyFilters(true)"
                         >
-                            <option value="">Status ({{ t("common.all") }})</option>
-                            <option value="available">Available</option>
-                            <option value="booked">Booked</option>
-                            <option value="sold">Sold</option>
+                            <option value="">{{ t("vehicles.status") }} ({{ t("common.all") }})</option>
+                            <option value="available">{{ t("vehicles.status_available") }}</option>
+                            <option value="booked">{{ t("vehicles.status_booked") }}</option>
+                            <option value="sold">{{ t("vehicles.status_sold") }}</option>
                         </select>
                     </div>
 
@@ -265,7 +264,7 @@ const confirmDelete = () => {
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                         </svg>
-                        Add vehicle
+                        {{ t("vehicles.add_vehicle") }}
                     </Link>
                 </div>
             </div>
@@ -274,14 +273,14 @@ const confirmDelete = () => {
                 <table class="theme-table">
                     <thead>
                         <tr class="theme-table-header">
-                            <th class="theme-table-header-cell">Vehicle</th>
-                            <th class="theme-table-header-cell">Category</th>
-                            <th class="theme-table-header-cell">Price</th>
-                            <th class="theme-table-header-cell">Condition</th>
-                            <th class="theme-table-header-cell">Status</th>
-                            <th class="theme-table-header-cell">Badges</th>
-                            <th class="theme-table-header-cell">Views</th>
-                            <th class="theme-table-header-cell">Published at</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.vehicle") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.category") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.col_price") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.condition") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.status") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.badges") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.views") }}</th>
+                            <th class="theme-table-header-cell">{{ t("vehicles.published_at") }}</th>
                             <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">
                                 {{ t("common.actions") }}
                             </th>
@@ -339,8 +338,8 @@ const confirmDelete = () => {
 
                             <!-- Condition -->
                             <td class="theme-table-cell">
-                                <span class="text-xs font-semibold capitalize text-slate-700 dark:text-slate-200">
-                                    {{ item.condition }}
+                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                    {{ item.condition ? t(`vehicles.condition_${item.condition}`) : "" }}
                                 </span>
                             </td>
 
@@ -389,8 +388,8 @@ const confirmDelete = () => {
                                     <button
                                         type="button"
                                         class="theme-table-action-btn hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/40"
-                                        title="View"
-                                        aria-label="View"
+                                        :title="t('vehicles.view')"
+                                        :aria-label="t('vehicles.view')"
                                         @click="openViewModal(item)"
                                     >
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -403,8 +402,8 @@ const confirmDelete = () => {
                                         v-if="canEdit"
                                         :href="route('vehicles.edit', item.id)"
                                         class="theme-table-action-btn theme-table-action-edit"
-                                        title="Edit"
-                                        aria-label="Edit"
+                                        :title="t('vehicles.edit')"
+                                        :aria-label="t('vehicles.edit')"
                                     >
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                             <path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" stroke-linecap="round" stroke-linejoin="round" />
@@ -415,8 +414,8 @@ const confirmDelete = () => {
                                         v-if="canDelete"
                                         type="button"
                                         class="theme-table-action-btn theme-table-action-delete"
-                                        title="Delete"
-                                        aria-label="Delete"
+                                        :title="t('vehicles.delete')"
+                                        :aria-label="t('vehicles.delete')"
                                         @click="openDeleteModal(item)"
                                     >
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -429,14 +428,14 @@ const confirmDelete = () => {
 
                         <tr v-if="vehicles.data.length === 0">
                             <td colspan="9" class="theme-table-cell py-12 text-center text-slate-400">
-                                No vehicles found. Add your first vehicle to get started.
+                                {{ t("vehicles.empty") }}
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <PaginationFooter :paginator="vehicles" noun="vehicles" />
+            <PaginationFooter :paginator="vehicles" :noun="t('vehicles.noun')" />
         </div>
 
         <VehicleViewModal
@@ -448,10 +447,10 @@ const confirmDelete = () => {
 
         <ConfirmModal
             :show="isDeleteModalOpen"
-            title="Delete vehicle"
-            message="This vehicle will be removed from your listings. Continue?"
-            confirm-text="Delete"
-            cancel-text="Keep it"
+            :title="t('vehicles.delete_title')"
+            :message="t('vehicles.delete_message')"
+            :confirm-text="t('vehicles.delete_confirm')"
+            :cancel-text="t('vehicles.delete_cancel')"
             @confirm="confirmDelete"
             @close="closeDeleteModal"
         />

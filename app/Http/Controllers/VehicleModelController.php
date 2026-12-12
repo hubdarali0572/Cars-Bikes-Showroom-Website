@@ -10,6 +10,7 @@ use App\Support\OwnerScope;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class VehicleModelController extends Controller implements HasMiddleware
@@ -49,6 +50,16 @@ class VehicleModelController extends Controller implements HasMiddleware
         $model->brand_id = $request->brand_id;
         $model->category_id = $request->category_id;
         $model->name = $request->name;
+
+        $slugBase = ($request->filled('slug') ? Str::slug($request->slug) : Str::slug($request->name)) ?: 'vehicle-model';
+        $slug = $slugBase;
+        $counter = 1;
+        while (VehicleModel::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = "{$slugBase}-{$counter}";
+            $counter++;
+        }
+        $model->slug = $slug;
+
         $model->description = $request->filled('description') ? $request->description : null;
 
         if ($request->has('status_checking')) {
@@ -98,6 +109,18 @@ class VehicleModelController extends Controller implements HasMiddleware
         $model->brand_id = $request->brand_id;
         $model->category_id = $request->category_id;
         $model->name = $request->name;
+
+        if ($request->filled('slug')) {
+            $slugBase = Str::slug($request->slug) ?: 'vehicle-model';
+            $slug = $slugBase;
+            $counter = 1;
+            while (VehicleModel::withTrashed()->where('slug', $slug)->where('id', '!=', $model->id)->exists()) {
+                $slug = "{$slugBase}-{$counter}";
+                $counter++;
+            }
+            $model->slug = $slug;
+        }
+
         $model->description = $request->filled('description') ? $request->description : null;
 
         if ($request->has('status_checking')) {
@@ -133,6 +156,7 @@ class VehicleModelController extends Controller implements HasMiddleware
             'brand_id' => 'required|integer|exists:brands,id',
             'category_id' => 'required|integer|exists:categories,id',
             'name' => 'required|string|max:255',
+            'slug' => ['nullable', 'string', 'max:255'],
             'description' => 'nullable|string|max:5000',
             'image' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,bmp,svg,ico,avif,tif,tiff',
         ];
@@ -181,6 +205,7 @@ class VehicleModelController extends Controller implements HasMiddleware
             'category_name' => $m->category?->name,
             'name' => $m->name,
             'source_name' => $m->getRawOriginal('name'),
+            'slug' => $m->slug,
             'description' => $m->description ?? '',
             'image' => $m->image_url,
             'status_checking' => $m->status_checking ?? 'active',

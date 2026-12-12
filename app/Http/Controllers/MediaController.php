@@ -11,10 +11,14 @@ class MediaController extends Controller
     {
         $allowedTypes = [
             'user',
+            'brand',
             'category',
             'service',
             'client',
             'team',
+            'vehicle_model',
+            'vehicle',
+            'gallery',
         ];
 
         abort_unless(in_array($media->model_type, $allowedTypes, true), 404);
