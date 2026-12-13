@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Client;
 use App\Models\Faq;
 use App\Models\Service;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\VehicleModel;
 use App\Support\Permissions;
 use App\Support\OwnerScope;
 use Illuminate\Http\Request;
@@ -22,11 +25,27 @@ class DashboardController extends Controller
         $canView = [
             'users' => $user->can(Permissions::VIEW_USER),
             'categories' => $user->can(Permissions::VIEW_CATEGORY),
+            'brands' => $user->can(Permissions::VIEW_BRAND),
+            'vehicle_models' => $user->can(Permissions::VIEW_VEHICLE_MODEL),
+            'vehicles' => $user->can(Permissions::VIEW_VEHICLE),
+            'vehicles_sold' => $user->can(Permissions::VIEW_VEHICLE),
+            'vehicles_available' => $user->can(Permissions::VIEW_VEHICLE),
+            'vehicles_booked' => $user->can(Permissions::VIEW_VEHICLE),
             'faqs' => $user->can(Permissions::VIEW_FAQ),
             'services' => $user->can(Permissions::VIEW_SERVICE),
+            'galleries' => $user->can(Permissions::VIEW_GALLERY),
             'clients' => $user->can(Permissions::VIEW_CLIENT),
             'teams' => $user->can(Permissions::VIEW_TEAM),
+            'roles' => $user->can(Permissions::VIEW_ROLE),
         ];
+
+        // One grouped query keeps the vehicle status counts consistent.
+        $vehicleStatusCounts = $canView['vehicles']
+            ? OwnerScope::apply(Vehicle::query())
+                ->selectRaw('status, COUNT(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+            : collect();
 
         $stats = [
             'users' => $user->isSuperAdmin() && $canView['users']
@@ -35,53 +54,40 @@ class DashboardController extends Controller
                         ->count()
                     : null,
             'categories' => $canView['categories'] ? OwnerScope::apply(Category::query())->count() : null,
-          'services' => $canView['services'] ? OwnerScope::apply(Service::query())->count() : null,
-           'clients' => $canView['clients'] ? OwnerScope::apply(Client::query())->count() : null,
+            'brands' => $canView['brands'] ? OwnerScope::apply(Brand::query())->count() : null,
+            'vehicle_models' => $canView['vehicle_models'] ? OwnerScope::apply(VehicleModel::query())->count() : null,
+            'vehicles' => $canView['vehicles'] ? OwnerScope::apply(Vehicle::query())->count() : null,
+            'vehicles_sold' => $canView['vehicles_sold'] ? (int) ($vehicleStatusCounts['sold'] ?? 0) : null,
+            'vehicles_available' => $canView['vehicles_available'] ? (int) ($vehicleStatusCounts['available'] ?? 0) : null,
+            'vehicles_booked' => $canView['vehicles_booked'] ? (int) ($vehicleStatusCounts['booked'] ?? 0) : null,
+            'services' => $canView['services'] ? OwnerScope::apply(Service::query())->count() : null,
+            'clients' => $canView['clients'] ? OwnerScope::apply(Client::query())->count() : null,
             'teams' => $canView['teams'] ? OwnerScope::apply(Team::query())->count() : null,
         ];
 
         $recent = [
-            'faqs' => $canView['faqs']
-                ? OwnerScope::apply(Faq::query())->latest()->limit(2)
-                    ->get(['id', 'question', 'status', 'published_at', 'created_at'])
-                    ->map(fn (Faq $faq) => [
-                        'title' => $faq->question,
-                        'status' => $faq->status,
-                        'published_at' => $faq->published_at?->format('Y-m-d H:i:s'),
-                        'created_at' => $faq->created_at?->format('Y-m-d H:i:s'),
-                    ])
-                : [],
-            'services' => $canView['services']
-                ? OwnerScope::apply(Service::query())->with('category:id,name')->latest()->limit(2)
-                    ->get(['id', 'category_id', 'title', 'short_description', 'status', 'published_at', 'created_at'])
-                    ->map(fn (Service $service) => [
-                        'title' => $service->title,
-                        'category' => $service->category?->name,
-                        'short_description' => $service->short_description,
-                        'status' => $service->status,
-                        'published_at' => $service->published_at?->format('Y-m-d H:i:s'),
-                        'created_at' => $service->created_at?->format('Y-m-d H:i:s'),
-                    ])
-                : [],
-            'clients' => $canView['clients']
-                ? OwnerScope::apply(Client::query())->latest()->limit(2)
-                    ->get(['id', 'name', 'industry', 'person_role', 'status', 'published_at', 'created_at'])
-                    ->map(fn (Client $client) => [
-                        'name' => $client->name,
-                        'industry' => $client->industry,
-                        'person_role' => $client->person_role,
-                        'status' => $client->status,
-                        'published_at' => $client->published_at?->format('Y-m-d H:i:s'),
-                        'created_at' => $client->created_at?->format('Y-m-d H:i:s'),
+            'vehicles' => $canView['vehicles']
+                ? OwnerScope::apply(Vehicle::query())->latest()->limit(11)
+                    ->get(['id', 'title', 'status', 'published_at', 'created_at'])
+                    ->map(fn (Vehicle $vehicle) => [
+                        'title' => $vehicle->title,
+                        'status' => $vehicle->status,
+                        'published_at' => $vehicle->published_at?->format('Y-m-d H:i:s'),
+                        'created_at' => $vehicle->created_at?->format('Y-m-d H:i:s'),
                     ])
                 : [],
         ];
 
         $quickActions = [
             'users' => $user->can(Permissions::CREATE_USER),
+            'roles' => $user->can(Permissions::CREATE_ROLE),
             'categories' => $user->can(Permissions::CREATE_CATEGORY),
+            'brands' => $user->can(Permissions::CREATE_BRAND),
+            'vehicle_models' => $user->can(Permissions::CREATE_VEHICLE_MODEL),
+            'vehicles' => $user->can(Permissions::CREATE_VEHICLE),
             'faqs' => $user->can(Permissions::CREATE_FAQ),
             'services' => $user->can(Permissions::CREATE_SERVICE),
+            'galleries' => $user->can(Permissions::CREATE_GALLERY),
             'clients' => $user->can(Permissions::CREATE_CLIENT),
             'teams' => $user->can(Permissions::CREATE_TEAM),
         ];

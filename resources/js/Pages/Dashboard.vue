@@ -22,8 +22,12 @@ const pick = (...values) => values.find((value) => !!plainText(value)) ?? null;
 const statCards = computed(() => [
     { key: "users", title: t("dashboard.total_users"), icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-3a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11 10v-2a4 4 0 0 0-3-3.87" },
     { key: "categories", title: t("dashboard.total_categories"), icon: "M3 7h18M3 12h18M3 17h18" },
-    { key: "blogs", title: t("dashboard.total_blogs"), icon: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Zm0 0V21" },
-    { key: "services", title: t("dashboard.total_services"), icon: "M12 3v18m9-9H3m15.36-6.36L5.64 18.36m12.72 0L5.64 5.64" },
+    { key: "brands", title: t("dashboard.total_brands"), icon: "M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a1.5 1.5 0 0 0 2.122 0l5.657-5.657a1.5 1.5 0 0 0 0-2.122l-9.581-9.581A2.25 2.25 0 0 0 9.568 3ZM6.75 7.5h.008v.008H6.75V7.5Z" },
+    { key: "vehicle_models", title: t("dashboard.total_vehicle_models"), icon: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" },
+    { key: "vehicles", title: t("dashboard.total_vehicles"), icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" },
+    { key: "vehicles_sold", title: t("dashboard.total_vehicles_sold"), icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
+    { key: "vehicles_available", title: t("dashboard.total_vehicles_available"), icon: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" },
+    { key: "vehicles_booked", title: t("dashboard.total_vehicles_booked"), icon: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
     { key: "clients", title: t("dashboard.total_clients"), icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm-12 10a8 8 0 0 1 16 0M3 4h4m-2-2v4" },
     { key: "teams", title: t("dashboard.total_team_members"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0m-1-12a3 3 0 0 0 0-6m3 18a6 6 0 0 0-3-5.2" },
 ].filter((stat) =>
@@ -53,6 +57,27 @@ const activitySections = computed(() => [
         icon: "M8.25 6.75h7.5m-7.5 3h7.5m-7.5 3h4.5M6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75Z",
         available: props.canView.faqs,
         route: "faqs.index",
+    },
+    {
+        key: "brands",
+        label: t("nav.brands"),
+        detail: (item) =>
+            item.status_checking === "inactive" ? t("brands.inactive") : t("brands.active"),
+        icon: "M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a1.5 1.5 0 0 0 2.122 0l5.657-5.657a1.5 1.5 0 0 0 0-2.122l-9.581-9.581A2.25 2.25 0 0 0 9.568 3ZM6.75 7.5h.008v.008H6.75V7.5Z",
+        available: props.canView.brands,
+        route: "brands.index",
+    },
+    {
+        key: "vehicles",
+        label: t("nav.vehicles"),
+        detail: (item) => {
+            const key = `vehicles.status_${item.status}`;
+            const label = t(key);
+            return label === key ? statusLabel(item.status) : label;
+        },
+        icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12",
+        available: props.canView.vehicles,
+        route: "vehicles.index",
     },
     {
         key: "services",
@@ -104,9 +129,14 @@ const recentActivity = computed(() =>
 const quickActionItems = computed(() => {
     const modules = [
         ["users", t("dashboard.add_user"), t("nav.users"), "users.create", "users.index"],
+        ["roles", t("dashboard.add_role"), t("nav.roles"), "roles.create", "roles.index"],
         ["categories", t("dashboard.add_category"), t("nav.categories"), "categories.create", "categories.index"],
+        ["brands", t("dashboard.add_brand"), t("nav.brands"), "brands.create", "brands.index"],
+        ["vehicle_models", t("dashboard.add_vehicle_model"), t("nav.vehicle_models"), "vehicle_models.create", "vehicle_models.index"],
+        ["vehicles", t("dashboard.add_vehicle"), t("nav.vehicles"), "vehicles.create", "vehicles.index"],
         ["blogs", t("dashboard.add_blog"), t("nav.contents"), "contents.create", "contents.index"],
         ["services", t("dashboard.add_service"), t("nav.services"), "services.create", "services.index"],
+        ["galleries", t("dashboard.add_gallery"), t("nav.galleries"), "galleries.create", "galleries.index"],
         ["clients", t("dashboard.add_client"), t("nav.clients"), "clients.create", "clients.index"],
         ["teams", t("dashboard.add_team_member"), t("nav.team"), "teams.create", "teams.index"],
         ["faqs", t("dashboard.add_faq"), t("nav.faqs"), "faqs.create", "faqs.index"],
@@ -149,7 +179,6 @@ const formatDate = (value) => {
             <!-- ROW 1: compact stat cards -->
             <section
                 class="dashboard-stats"
-                :style="{ '--dashboard-stat-columns': statCards.length }"
                 :aria-label="t('dashboard.statistics')"
             >
                 <article v-for="stat in statCards" :key="stat.key" class="dashboard-card stat-card">
@@ -170,7 +199,6 @@ const formatDate = (value) => {
                 <article class="dashboard-card panel-card">
                     <header class="panel-head">
                         <h3>{{ t("dashboard.quick_actions") }}</h3>
-                        <p>{{ t("dashboard.quick_actions_hint") }}</p>
                     </header>
 
                     <ul v-if="quickActionItems.length" class="row-list">
@@ -196,7 +224,6 @@ const formatDate = (value) => {
                 <article class="dashboard-card panel-card">
                     <header class="panel-head">
                         <h3>{{ t("dashboard.recent_activity") }}</h3>
-                        <p>{{ t("dashboard.recent_activity_hint") }}</p>
                     </header>
 
                     <ul v-if="recentActivity.length" class="row-list">
@@ -292,7 +319,7 @@ const formatDate = (value) => {
 /* ---------- ROW 1: small stat cards ---------- */
 .dashboard-stats {
     display: grid;
-    grid-template-columns: repeat(var(--dashboard-stat-columns, 8), minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.3rem;
 }
 
@@ -355,7 +382,7 @@ const formatDate = (value) => {
 }
 
 :global(.dark) .stat-value {
-    color: #7dd3fc;
+    color: #ffffff;
 }
 
 .stat-label {
@@ -681,23 +708,19 @@ a.list-row:hover .row-badge {
     outline-offset: -2px;
 }
 /* ---------- Responsive ---------- */
-@media (max-width: 1399.98px) {
-    .dashboard-stats {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 991.98px) {
     .dashboard-bottom-grid {
         grid-template-columns: 1fr;
     }
 }
 
-@media (max-width: 575.98px) {
+@media (max-width: 767.98px) {
     .dashboard-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
 
+@media (max-width: 575.98px) {
     .panel-head p {
         display: none;
     }
