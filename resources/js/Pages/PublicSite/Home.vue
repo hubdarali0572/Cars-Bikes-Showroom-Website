@@ -1,863 +1,1740 @@
 <script setup>
-import { Head, Link, usePage } from "@inertiajs/vue3";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { Head } from "@inertiajs/vue3";
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
-import PublicIcon from "@/Components/PublicSite/PublicIcon.vue";
-import { useI18n } from "@/composables/useI18n";
 
-const { t } = useI18n();
+/* =========================== HELPERS =========================== */
+const u = (id) =>
+    `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=80`;
 
-const cms = computed(() => {
-    const value = usePage().props.institution;
-    return value && typeof value === "object" && !Array.isArray(value)
-        ? value
-        : {};
-});
-const type = computed(() => {
-    const value = String(cms.value.type || "university").toLowerCase();
-    return ["school", "college", "university"].includes(value)
-        ? value
-        : "university";
-});
-const typeLabel = computed(() => t(`site.home.type_${type.value}`));
-
-const images = {
-    hero: "/images/hero-home.avif",
-    classroom:
-        "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80",
-    library:
-        "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
-    computer:
-        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
-    science:
-        "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1200&q=80",
-    sports: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80",
-    auditorium:
-        "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?auto=format&fit=crop&w=1200&q=80",
-    students: "/images/campus-life.jpg",
-    cafeteria:
-        "https://images.unsplash.com/photo-1567521464027-f127ff144326?auto=format&fit=crop&w=1200&q=80",
-    medical:
-        "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
-    hostel:
-        "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=80",
-    leader: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80",
-};
-
-const statisticsByType = {
-    school: [
-        { value: 1800, suffix: "+", label: t("site.home.stat_students") },
-        { value: 120, suffix: "+", label: t("site.home.stat_faculty") },
-        { value: 12, suffix: "+", label: t("site.home.stat_programs") },
-    ],
-    college: [
-        { value: 3200, suffix: "+", label: t("site.home.stat_students") },
-        { value: 160, suffix: "+", label: t("site.home.stat_faculty") },
-        { value: 18, suffix: "+", label: t("site.home.stat_programs") },
-    ],
-    university: [
-        { value: 5000, suffix: "+", label: t("site.home.stat_students") },
-        { value: 250, suffix: "+", label: t("site.home.stat_faculty") },
-        { value: 30, suffix: "+", label: t("site.home.stat_programs") },
-        { value: 10000, suffix: "+", label: t("site.home.stat_alumni") },
-    ],
-};
-
-const programCatalog = {
-    school: [
-        {
-            id: "early-years",
-            name: t("site.home.program_early_years_name"),
-            level: t("site.home.level_foundation"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_early_years_desc"),
-        },
-        {
-            id: "primary",
-            name: t("site.home.program_primary_name"),
-            level: t("site.home.level_primary"),
-            duration: t("site.home.duration_5_years"),
-            description: t("site.home.program_primary_desc"),
-        },
-        {
-            id: "middle",
-            name: t("site.home.program_middle_name"),
-            level: t("site.home.level_middle"),
-            duration: t("site.home.duration_3_years"),
-            description: t("site.home.program_middle_desc"),
-        },
-        {
-            id: "secondary",
-            name: t("site.home.program_secondary_name"),
-            level: t("site.home.level_secondary"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_secondary_desc"),
-        },
-        {
-            id: "olevel",
-            name: t("site.home.program_olevel_name"),
-            level: t("site.home.level_olevel"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_olevel_desc"),
-        },
-        {
-            id: "alevel",
-            name: t("site.home.program_alevel_name"),
-            level: t("site.home.level_alevel"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_alevel_desc"),
-        },
-    ],
-    college: [
-        {
-            id: "pre-medical",
-            name: t("site.home.program_premedical_name"),
-            level: t("site.home.level_intermediate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_premedical_desc"),
-        },
-        {
-            id: "pre-engineering",
-            name: t("site.home.program_preengineering_name"),
-            level: t("site.home.level_intermediate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_preengineering_desc"),
-        },
-        {
-            id: "ics",
-            name: t("site.home.program_ics_name"),
-            level: t("site.home.level_intermediate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_ics_desc"),
-        },
-        {
-            id: "icom",
-            name: t("site.home.program_icom_name"),
-            level: t("site.home.level_intermediate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_icom_desc"),
-        },
-        {
-            id: "adp-cs",
-            name: t("site.home.program_adpcs_name"),
-            level: t("site.home.level_associate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_adpcs_desc"),
-        },
-        {
-            id: "adp-ba",
-            name: t("site.home.program_adpba_name"),
-            level: t("site.home.level_associate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_adpba_desc"),
-        },
-    ],
-    university: [
-        {
-            id: "bscs",
-            name: t("site.home.program_bscs_name"),
-            level: t("site.home.level_undergraduate"),
-            duration: t("site.home.duration_4_years"),
-            description: t("site.home.program_bscs_desc"),
-        },
-        {
-            id: "bsse",
-            name: t("site.home.program_bsse_name"),
-            level: t("site.home.level_undergraduate"),
-            duration: t("site.home.duration_4_years"),
-            description: t("site.home.program_bsse_desc"),
-        },
-        {
-            id: "bsit",
-            name: t("site.home.program_bsit_name"),
-            level: t("site.home.level_undergraduate"),
-            duration: t("site.home.duration_4_years"),
-            description: t("site.home.program_bsit_desc"),
-        },
-        {
-            id: "bba",
-            name: t("site.home.program_bba_name"),
-            level: t("site.home.level_undergraduate"),
-            duration: t("site.home.duration_4_years"),
-            description: t("site.home.program_bba_desc"),
-        },
-        {
-            id: "bsmath",
-            name: t("site.home.program_bsmath_name"),
-            level: t("site.home.level_undergraduate"),
-            duration: t("site.home.duration_4_years"),
-            description: t("site.home.program_bsmath_desc"),
-        },
-        {
-            id: "mba",
-            name: t("site.home.program_mba_name"),
-            level: t("site.home.level_graduate"),
-            duration: t("site.home.duration_2_years"),
-            description: t("site.home.program_mba_desc"),
-        },
-    ],
-};
-
-const leadersByType = {
-    school: {
-        name: "Dr. Ahmed Khan",
-        designation: t("site.home.designation_principal"),
-        photo: images.leader,
-    },
-    college: {
-        name: "Dr. Ahmed Khan",
-        designation: t("site.home.designation_principal"),
-        photo: images.leader,
-    },
-    university: {
-        name: "Dr. Ahmed Khan",
-        designation: t("site.home.designation_vice_chancellor"),
-        photo: images.leader,
+const vReveal = {
+    mounted(el, binding) {
+        el.classList.add("reveal");
+        if (binding.value) el.style.transitionDelay = `${binding.value}ms`;
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    el.classList.add("is-visible");
+                    io.disconnect();
+                }
+            },
+            { threshold: 0.15 },
+        );
+        io.observe(el);
     },
 };
 
-const programs = computed(() => {
-    const items =
-        cms.value.programs ||
-        programCatalog[type.value] ||
-        programCatalog.university;
-    return items.slice(0, type.value === "university" ? 8 : 6);
-});
-const statistics = computed(
-    () => statisticsByType[type.value] || statisticsByType.university,
-);
-const leader = computed(
-    () => leadersByType[type.value] || leadersByType.university,
-);
+/* ============================ ICONS ============================ */
+const icons = {
+    bag: "M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z",
+    dollar: "M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+    swap: "M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99",
+    cash: "M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z",
+    search: "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
+    shield: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
+    doc: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z",
+    truck: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12",
+    sparkles:
+        "M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z",
+    arrow: "M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3",
+    phone: "M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z",
+    mail: "M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75",
+    pin: "M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z",
+    plus: "M12 4.5v15m7.5-7.5h-15",
+    close: "M6 18 18 6M6 6l12 12",
+    chevron: "m19.5 8.25-7.5 7.5-7.5-7.5",
+    clock: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+};
 
-const whyItems = [
+/* ============================ HERO ============================= */
+const taglines = [
+    "Driven by Trust, Powered by Quality",
+    "Your Trusted Automotive Destination",
+    "Discover Quality. Experience Excellence.",
+    "Where Quality Meets the Open Road",
+    "Premium Cars & Bikes, Trusted Deals",
+    "Find Your Ride. Drive with Confidence.",
+];
+const tagIndex = ref(0);
+
+const rotating = [
+    "Dream Cars",
+    "Luxury Bikes",
+    "Premium SUVs",
+    "Best Deals",
+    "Perfect Rides",
+    "Smart Choices",
+    "Quality Vehicles",
+    "Amazing Offers",
+    "Trusted Deals",
+    "Next Journey",
+];
+const rotIndex = ref(0);
+
+const heroStats = [
+    { value: 1200, suffix: "+", label: "Vehicles sold" },
+    { value: 850, suffix: "+", label: "Happy clients" },
+    { value: 15, suffix: "+", label: "Years of trust" },
+];
+const counters = reactive(heroStats.map(() => 0));
+
+const heroVideos = [
+    "/images/cars.mp4",
+    "/images/bikes.mp4",
+    "/images/car1.mp4",
+];
+const videoIndex = ref(0);
+const videoEls = [];
+const setVideo = (el, i) => (videoEls[i] = el);
+
+const nextVideo = () => {
+    const previous = videoIndex.value;
+    videoIndex.value = (previous + 1) % heroVideos.length;
+
+    const current = videoEls[videoIndex.value];
+    current.muted = true;
+    current.currentTime = 0;
+    current.play().catch(() => {});
+
+    setTimeout(() => {
+        if (videoIndex.value !== previous) videoEls[previous]?.pause();
+    }, 1000);
+};
+
+/* ========================== SERVICES =========================== */
+const services = [
     {
-        icon: "cap",
-        title: t("site.home.why_qualified_title"),
-        body: t("site.home.why_qualified_body"),
+        icon: "bag",
+        title: "Buy a vehicle",
+        text: "Browse inspected cars and bikes with clear pricing and honest histories.",
     },
     {
-        icon: "building",
-        title: t("site.home.why_modern_title"),
-        body: t("site.home.why_modern_body"),
+        icon: "dollar",
+        title: "Sell your vehicle",
+        text: "Get a fair market offer fast and a smooth handover with no hidden fees.",
     },
     {
-        icon: "flask",
-        title: t("site.home.why_labs_title"),
-        body: t("site.home.why_labs_body"),
+        icon: "swap",
+        title: "Trade-in",
+        text: "Swap your current ride for an upgrade and we handle the valuation.",
     },
     {
-        icon: "monitor",
-        title: t("site.home.why_digital_title"),
-        body: t("site.home.why_digital_body"),
+        icon: "cash",
+        title: "Financing",
+        text: "Flexible payment plans that fit your budget, with quick approvals.",
     },
     {
-        icon: "trophy",
-        title: t("site.home.why_development_title"),
-        body: t("site.home.why_development_body"),
+        icon: "search",
+        title: "Inspection",
+        text: "Every vehicle passes a multi-point check before it reaches our floor.",
     },
     {
-        icon: "briefcase",
-        title: t("site.home.why_career_title"),
-        body: t("site.home.why_career_body"),
+        icon: "shield",
+        title: "Warranty cover",
+        text: "Drive with confidence under our extended warranty options.",
+    },
+    {
+        icon: "doc",
+        title: "Paperwork",
+        text: "Transfer, registration and title work done for you, start to finish.",
+    },
+    {
+        icon: "truck",
+        title: "Delivery",
+        text: "Your vehicle brought to your door, safely and on schedule.",
+    },
+    {
+        icon: "sparkles",
+        title: "Detailing",
+        text: "Showroom-grade cleaning and polish before every handover.",
     },
 ];
 
-const news = [
-    {
-        title: t("site.home.news_sports_title"),
-        date: t("site.home.news_sports_date"),
-        category: t("site.home.news_sports_category"),
-        icon: "trophy",
-        image: images.sports,
-        excerpt: t("site.home.news_sports_excerpt"),
-    },
-    {
-        title: t("site.home.news_science_title"),
-        date: t("site.home.news_science_date"),
-        category: t("site.home.news_science_category"),
-        icon: "flask",
-        image: images.science,
-        excerpt: t("site.home.news_science_excerpt"),
-    },
-    {
-        title: t("site.home.news_session_title"),
-        date: t("site.home.news_session_date"),
-        category: t("site.home.news_session_category"),
-        icon: "clipboard",
-        image: images.students,
-        excerpt: t("site.home.news_session_excerpt"),
-    },
+// Same order as services
+const serviceImages = [
+    "photo-1503376780353-7e6692767b70",
+    "photo-1494976388531-d1058494cdd8",
+    "photo-1618843479313-40f8afb4b4d8",
+    "photo-1583121274602-3e2820c69888",
+    "photo-1552519507-da3b142c6e3d",
+    "photo-1568772585407-9361f9bf3a87",
+    "photo-1449426468159-d96dbf08f19f",
+    "photo-1558981806-ec527fa84c39",
+    "photo-1503376780353-7e6692767b70",
 ];
 
-const events = [
-    {
-        date: t("site.home.event_orientation_date"),
-        day: "05",
-        month: t("site.home.month_sep"),
-        title: t("site.home.event_orientation_title"),
-        place: t("site.home.event_orientation_place"),
-        icon: "users",
-    },
-    {
-        date: t("site.home.event_sports_date"),
-        day: "15",
-        month: t("site.home.month_sep"),
-        title: t("site.home.event_sports_title"),
-        place: t("site.home.facility_sports_complex_name"),
-        icon: "trophy",
-    },
-    {
-        date: t("site.home.event_ptm_date"),
-        day: "20",
-        month: t("site.home.month_sep"),
-        title: t("site.home.event_ptm_title"),
-        place: t("site.home.event_ptm_place"),
-        icon: "users",
-    },
-];
+/* ========================== VEHICLES =========================== */
+const filters = ["All", "Cars", "Bikes"];
+const activeFilter = ref("All");
+const perCategory = 6;
 
-const facilities = [
-    {
-        name: t("site.home.facility_classrooms_name"),
-        image: images.classroom,
-        icon: "monitor",
-        note: t("site.home.facility_classrooms_note"),
-    },
-    {
-        name: t("site.home.facility_library_name"),
-        image: images.library,
-        icon: "book",
-        note: t("site.home.facility_library_note"),
-    },
-    {
-        name: t("site.home.facility_computer_labs_name"),
-        image: images.computer,
-        icon: "monitor",
-        note: t("site.home.facility_computer_labs_note"),
-    },
-    {
-        name: t("site.home.facility_science_labs_name"),
-        image: images.science,
-        icon: "flask",
-        note: t("site.home.facility_science_labs_note"),
-    },
-    {
-        name: t("site.home.facility_sports_complex_name"),
-        image: images.sports,
-        icon: "trophy",
-        note: t("site.home.facility_sports_complex_note"),
-    },
-    {
-        name: t("site.home.facility_auditorium_name"),
-        image: images.auditorium,
-        icon: "users",
-        note: t("site.home.facility_auditorium_note"),
-    },
-    {
-        name: t("site.home.facility_cafeteria_name"),
-        image: images.cafeteria,
-        icon: "cafe",
-        note: t("site.home.facility_cafeteria_note"),
-    },
-    {
-        name: t("site.home.facility_medical_name"),
-        image: images.medical,
-        icon: "plus",
-        note: t("site.home.facility_medical_note"),
-    },
-    {
-        name: t("site.home.facility_hostel_name"),
-        image: images.hostel,
-        icon: "building",
-        note: t("site.home.facility_hostel_note"),
-    },
-];
-
-const stats = ref([]);
-let observer;
-
-watch(
-    statistics,
-    (items) => {
-        stats.value = items.map((item) => ({ ...item, display: 0 }));
-    },
-    { immediate: true },
+// Sample data: category, brand, model, price, city, color, status, documents, year, image
+const vehicles = [
+    [
+        "Cars",
+        "Toyota",
+        "Corolla",
+        4850000,
+        "Lahore",
+        "White",
+        "Available",
+        "Available",
+        2022,
+        "photo-1503376780353-7e6692767b70",
+    ],
+    [
+        "Cars",
+        "Honda",
+        "Civic",
+        "Negotiable",
+        "Islamabad",
+        "Black",
+        "Booked",
+        "Pending",
+        2021,
+        "photo-1618843479313-40f8afb4b4d8",
+    ],
+    [
+        "Cars",
+        "Suzuki",
+        "Alto",
+        2750000,
+        "Lahore",
+        "Silver",
+        "Available",
+        "Available",
+        2023,
+        "photo-1494976388531-d1058494cdd8",
+    ],
+    [
+        "Cars",
+        "Toyota",
+        "Yaris",
+        4200000,
+        "Karachi",
+        "Grey",
+        "Available",
+        "Available",
+        2022,
+        "photo-1583121274602-3e2820c69888",
+    ],
+    [
+        "Cars",
+        "Honda",
+        "City",
+        4350000,
+        "Faisalabad",
+        "White",
+        "Sold",
+        "Available",
+        2021,
+        "photo-1552519507-da3b142c6e3d",
+    ],
+    [
+        "Cars",
+        "Kia",
+        "Sportage",
+        7900000,
+        "Lahore",
+        "Blue",
+        "Available",
+        "Pending",
+        2023,
+        "photo-1503376780353-7e6692767b70",
+    ],
+    [
+        "Bikes",
+        "Yamaha",
+        "YBR 125",
+        385000,
+        "Lahore",
+        "Red",
+        "Sold",
+        "Available",
+        2023,
+        "photo-1558981806-ec527fa84c39",
+    ],
+    [
+        "Bikes",
+        "Honda",
+        "CD 70",
+        145000,
+        "Multan",
+        "Red",
+        "Available",
+        "Available",
+        2024,
+        "photo-1449426468159-d96dbf08f19f",
+    ],
+    [
+        "Bikes",
+        "Honda",
+        "CG 125",
+        225000,
+        "Lahore",
+        "Black",
+        "Available",
+        "Available",
+        2023,
+        "photo-1568772585407-9361f9bf3a87",
+    ],
+    [
+        "Bikes",
+        "Suzuki",
+        "GS 150",
+        310000,
+        "Karachi",
+        "Black",
+        "Booked",
+        "Pending",
+        2022,
+        "photo-1558981806-ec527fa84c39",
+    ],
+    [
+        "Bikes",
+        "Yamaha",
+        "YB 125Z",
+        320000,
+        "Islamabad",
+        "Blue",
+        "Available",
+        "Available",
+        2023,
+        "photo-1449426468159-d96dbf08f19f",
+    ],
+    [
+        "Bikes",
+        "United",
+        "US 100",
+        110000,
+        "Faisalabad",
+        "Red",
+        "Available",
+        "Available",
+        2022,
+        "photo-1568772585407-9361f9bf3a87",
+    ],
+].map(
+    (
+        [
+            category,
+            brand,
+            model,
+            sale_price,
+            city,
+            color,
+            status,
+            documents,
+            year,
+            image,
+        ],
+        i,
+    ) => ({
+        id: i + 1,
+        category,
+        brand,
+        model,
+        sale_price,
+        city,
+        color,
+        status,
+        documents,
+        year,
+        condition: "Used",
+        report: null,
+        images: [u(image)],
+    }),
 );
 
-const formatNumber = (value) => value.toLocaleString("en-PK");
+const filteredVehicles = computed(() => {
+    const pick = (type) =>
+        vehicles.filter((v) => v.category === type).slice(0, perCategory);
+    return activeFilter.value === "All"
+        ? [...pick("Cars"), ...pick("Bikes")]
+        : pick(activeFilter.value);
+});
+
+const statusStyles = {
+    available: "bg-emerald-600",
+    booked: "bg-amber-500",
+    sold: "bg-red-600",
+};
+
+const price = (p) =>
+    Number(p)
+        ? `PKR ${Number(p).toLocaleString("en-PK")}`
+        : p || "Ask for price";
+
+const vehicleSpecs = (v) => [
+    { label: "Year", value: v.year },
+    { label: "Condition", value: v.condition },
+    { label: "Colour", value: v.color },
+    { label: "Registration city", value: v.city },
+];
+
+/* =========================== CLIENTS =========================== */
+
+const props = defineProps({
+    clients: { type: Array, default: () => [] },
+});
+
+// SAMPLE data: remove before going live
+const sampleClients = [
+    {
+        id: 1,
+        showroom_name: "Lone Star Motors",
+        person_name: "Michael Reeves",
+        person_role: "Bought a Mustang GT",
+        rating: 5,
+        logo: null,
+        review: "Clear pricing, no pressure and the car was exactly as described. Paperwork was done the same day.",
+    },
+    {
+        id: 2,
+        showroom_name: "Dallas Auto Group",
+        person_name: "Sana Malik",
+        person_role: "Sold a Mercedes C-Class",
+        rating: 5,
+        logo: null,
+        review: "I got a fair offer within an hour and the payment landed the next morning. Very professional team.",
+    },
+    {
+        id: 3,
+        showroom_name: "Texan Rides",
+        person_name: "Daniel Ortiz",
+        person_role: "Bought a Ducati Monster",
+        rating: 5,
+        logo: null,
+        review: "They helped me finance the bike and even delivered it to my door. Easiest purchase I have made.",
+    },
+];
+
+const clientList = computed(() =>
+    props.clients.length ? props.clients : sampleClients,
+);
+
+const logoUrl = (c) => {
+    const path = c.logo_url || c.logo;
+    if (!path) return null;
+    return /^(https?:|\/)/.test(path) ? path : `/storage/${path}`;
+};
+
+const plainText = (html) =>
+    new DOMParser()
+        .parseFromString(html || "", "text/html")
+        .body.textContent.trim();
+
+/* =========================== GALLERY =========================== */
+const gallery = [
+    ["photo-1583121274602-3e2820c69888", "Sports line-up", "Cars"],
+    ["photo-1558981806-ec527fa84c39", "Superbikes", "Bikes"],
+    ["photo-1503376780353-7e6692767b70", "Showroom floor", "Showroom"],
+    ["photo-1618843479313-40f8afb4b4d8", "Luxury sedans", "Cars"],
+    ["photo-1449426468159-d96dbf08f19f", "Cruisers", "Bikes"],
+    ["photo-1552519507-da3b142c6e3d", "Delivery day", "Showroom"],
+    ["photo-1494976388531-d1058494cdd8", "Muscle cars", "Cars"],
+    ["photo-1568772585407-9361f9bf3a87", "Street bikes", "Bikes"],
+].map(([id, label, category]) => ({ src: u(id), label, category }));
+
+const galleryFilters = ["All", "Cars", "Bikes", "Showroom"];
+const galleryFilter = ref("All");
+const filteredGallery = computed(() =>
+    galleryFilter.value === "All"
+        ? gallery
+        : gallery.filter((g) => g.category === galleryFilter.value),
+);
+const lightbox = ref(null);
+
+/* ============================= FAQ ============================= */
+const faqs = [
+    {
+        q: "Are all vehicles inspected before sale?",
+        a: "Yes. Every car and bike goes through a multi-point mechanical and safety inspection, and we share the report with you.",
+    },
+    {
+        q: "Can I trade in my current vehicle?",
+        a: "Absolutely. Bring it in or send us photos, and we will value it and apply the amount to your next purchase.",
+    },
+    {
+        q: "Do you offer financing?",
+        a: "We work with several lenders to offer flexible plans. Approvals are usually quick, and you can pay a down payment that suits you.",
+    },
+    {
+        q: "How long does the paperwork take?",
+        a: "Most transfers and registrations are completed the same day. We handle the forms so you do not have to.",
+    },
+    {
+        q: "Can you deliver the vehicle to me?",
+        a: "Yes. We deliver across Dallas and nearby areas, and can arrange transport further away on request.",
+    },
+    {
+        q: "Is there a warranty?",
+        a: "Select vehicles include a warranty, and extended coverage is available on all others. Ask our team for the details.",
+    },
+];
+const openFaq = ref(0);
+
+/* =========================== CONTACT =========================== */
+const form = reactive({ name: "", email: "", phone: "", message: "" });
+const sent = ref(false);
+const submitForm = () => {
+    // TODO: connect to your backend, e.g. router.post(route('contact.store'), form)
+    sent.value = true;
+    setTimeout(() => (sent.value = false), 4000);
+    Object.assign(form, { name: "", email: "", phone: "", message: "" });
+};
+const contactInfo = [
+    {
+        icon: "pin",
+        label: "Visit us",
+        value: "123 Business Avenue, Suite 100, Dallas, TX, USA",
+    },
+    {
+        icon: "clock",
+        label: "Opening hours",
+        value: "Mon to Sat, 9:00 AM to 7:00 PM",
+    },
+];
+
+/* ====================== TIMERS / LIFECYCLE ===================== */
+let timers = [];
 
 onMounted(() => {
-    const el = document.getElementById("ps-stats");
-    if (!el) {
-        return;
-    }
+    timers = [
+        setInterval(
+            () => (tagIndex.value = (tagIndex.value + 1) % taglines.length),
+            3500,
+        ),
+        setInterval(
+            () => (rotIndex.value = (rotIndex.value + 1) % rotating.length),
+            2400,
+        ),
+        setInterval(nextVideo, 30000),
+    ];
 
-    observer = new IntersectionObserver(
-        (entries) => {
-            if (!entries[0]?.isIntersecting) {
-                return;
-            }
-            stats.value.forEach((stat, index) => {
-                const start = performance.now();
-                const tick = (now) => {
-                    const progress = Math.min((now - start) / 900, 1);
-                    stats.value[index].display = Math.round(
-                        stat.value * progress,
-                    );
-                    if (progress < 1) {
-                        requestAnimationFrame(tick);
-                    }
-                };
-                requestAnimationFrame(tick);
-            });
-            observer.disconnect();
-        },
-        { threshold: 0.35 },
-    );
-
-    observer.observe(el);
+    const start = performance.now();
+    const tick = (now) => {
+        const p = Math.min((now - start) / 1600, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        heroStats.forEach(
+            (s, i) => (counters[i] = Math.round(s.value * eased)),
+        );
+        if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
 });
 
-onUnmounted(() => observer?.disconnect());
+onUnmounted(() => timers.forEach(clearInterval));
 </script>
 
 <template>
     <PublicSiteLayout>
-        <Head :title="t('site.home.page_title')">
-            <meta
-                head-key="description"
-                name="description"
-                :content="t('site.home.meta_description')"
-            />
-            <link
-                head-key="canonical"
-                rel="canonical"
-                :href="route('publicSite.home')"
-            />
-        </Head>
+        <Head
+            title="Royal Sparks | Your Destination for Quality Cars & Bikes"
+        />
 
-        <section class="ps-hero">
-            <picture>
-                <source srcset="/images/hero-home.avif" type="image/avif" />
-                <img
-                    class="ps-hero-media"
-                    src="/images/hero-home.avif"
-                    :alt="t('site.home.hero_image_alt')"
-                    width="740"
-                    height="419"
-                    fetchpriority="high"
-                    decoding="async"
-                    style="object-position: center 42%"
-                />
-            </picture>
-            <div class="ps-hero-overlay" />
-            <div class="ps-container">
-                <div class="ps-hero-content" data-aos="fade-up">
-                    <p class="ps-kicker">
-                        {{ t("site.home.hero_kicker") }}
-                    </p>
-                    <h1 class="ps-h1">{{ t("site.home.hero_title") }}</h1>
-                    <p class="ps-lead">
-                        {{ t("site.home.hero_lead") }}
-                    </p>
-                    <div class="ps-hero-facts">
-                        <span class="ps-hero-fact">
-                            <PublicIcon name="calendar" />
-                            {{ t("site.home.hero_fact_established") }}
-                        </span>
-                        <span class="ps-hero-fact">
-                            <PublicIcon name="pin" />
-                            Lahore, Pakistan
-                        </span>
-                        <span class="ps-hero-fact">
-                            <PublicIcon name="book" />
-                            {{ t("site.home.hero_fact_programmes") }}
-                        </span>
-                        <span class="ps-hero-fact">
-                            <PublicIcon name="clipboard" />
-                            {{ t("site.home.hero_fact_admissions") }}
-                        </span>
-                    </div>
-                    <div class="ps-actions ps-hero-actions">
-                        <Link
-                            :href="route('publicSite.admissions')"
-                            class="ps-btn ps-btn-primary"
-                        >
-                            {{ t("site.home.hero_apply") }}
-                        </Link>
-                        <Link
-                            :href="route('publicSite.academics')"
-                            class="ps-btn ps-btn-outline"
-                        >
-                            {{ t("site.home.hero_explore") }}
-                        </Link>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="ps-section ps-section-muted py-20">
-            <div class="ps-container grid lg:grid-cols-12 gap-12 items-center">
-                <!-- Left Content Side -->
-                <div class="lg:col-span-6" data-aos="fade-right">
-                    <!-- Professional Kicker with letter spacing -->
-                    <span
-                        class="text-primary font-bold uppercase tracking-widest text-sm mb-4 block"
-                    >
-                        {{ t("site.home.about_kicker") }}
-                    </span>
-
-                    <!-- Heading with a subtle accent line -->
-                    <h2
-                        class="text-4xl lg:text-5xl font-extrabold text-slate-900 leading-tight mb-6 relative"
-                    >
-                        {{ t("site.home.about_title") }}
-                        <span
-                            class="block h-1.5 w-20 bg-primary mt-4 rounded-full"
-                        ></span>
-                    </h2>
-
-                    <!-- Description with better line height and color contrast -->
-                    <p
-                        class="text-lg text-slate-600 leading-relaxed mb-8 max-w-lg"
-                    >
-                        {{ t("site.home.about_body") }}
-                    </p>
-
-                    <div class="ps-actions">
-                        <Link
-                            :href="route('publicSite.about')"
-                            class="ps-btn ps-btn-primary shadow-lg hover:shadow-xl transition-all px-8 py-3 rounded-md"
-                        >
-                            {{ t("site.home.about_cta") }}
-                        </Link>
-                    </div>
-                </div>
-
-                <!-- Right Stats Side -->
+        <div class="bg-white text-slate-900">
+            <!-- ============================== HERO ============================== -->
+            <!-- 70px = navbar height. Change it if your navbar is taller or shorter. -->
+            <section
+                class="relative flex h-[calc(100svh-70px)] items-center overflow-hidden bg-[#02101c] text-white mt-[-10px]"
+            >
+                <video
+                    v-for="(src, i) in heroVideos"
+                    :key="src"
+                    :ref="(el) => setVideo(el, i)"
+                    :src="src"
+                    :autoplay="i === 0"
+                    muted
+                    loop
+                    playsinline
+                    preload="auto"
+                    aria-hidden="true"
+                    :poster="
+                        i === 0
+                            ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=70'
+                            : undefined
+                    "
+                    class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-1000"
+                    :class="videoIndex === i ? 'opacity-100' : 'opacity-0'"
+                ></video>
                 <div
-                    id="ps-stats"
-                    class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-6"
-                    data-aos="fade-left"
+                    class="absolute inset-0 bg-gradient-to-r from-[#02101c]/85 via-[#02101c]/55 to-[#02101c]/15"
+                ></div>
+                <div
+                    class="relative mx-auto w-full max-w-7xl px-5 py-4 sm:px-6 lg:px-8"
                 >
-                    <article
-                        v-for="stat in stats"
-                        :key="stat.label"
-                        class="bg-white p-8 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300"
+                    <p
+                        class="hero-in inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs backdrop-blur sm:text-sm [@media(max-height:620px)]:hidden"
+                        style="animation-delay: 0.1s"
                     >
-                        <p class="text-3xl font-bold text-primary mb-2">
-                            {{ formatNumber(stat.display) }}{{ stat.suffix }}
-                        </p>
-                        <p
-                            class="text-slate-500 font-medium uppercase tracking-wide text-xs"
-                        >
-                            {{ stat.label }}
-                        </p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section class="ps-section ps-programs">
-            <div class="ps-container">
-                <div class="ps-programs-head" data-aos="fade-up">
-                    <p class="ps-programs-kicker">
-                        {{ t("site.home.programs_kicker") }}
-                    </p>
-                    <h2 class="ps-programs-title">
-                        {{ t("site.home.programs_title") }}
-                    </h2>
-                    <span class="ps-programs-rule" aria-hidden="true" />
-                    <p class="ps-programs-lead">
-                        {{
-                            t("site.home.programs_lead", {
-                                type: typeLabel.toLowerCase(),
-                            })
-                        }}
-                    </p>
-                </div>
-                <div class="ps-programs-grid">
-                    <Link
-                        v-for="(program, index) in programs"
-                        :key="program.id"
-                        :href="`${route('publicSite.academics')}?program=${program.id}`"
-                        class="ps-program-card"
-                        data-aos="fade-up"
-                        :data-aos-delay="(index % 3) * 90"
-                    >
-                        <span class="ps-program-card-accent" aria-hidden="true" />
-                        <div class="ps-program-card-top">
-                            <span class="ps-program-icon">
-                                <PublicIcon name="book" />
-                            </span>
-                            <span class="ps-program-level">{{ program.level }}</span>
-                        </div>
-                        <h3 class="ps-program-name">{{ program.name }}</h3>
-                        <p class="ps-program-copy">{{ program.description }}</p>
-                        <div class="ps-program-card-foot">
-                            <span class="ps-program-duration">
-                                <PublicIcon name="calendar" />
-                                {{ program.duration }}
-                            </span>
-                            <span class="ps-program-cta">
-                                {{ t("site.home.program_cta") }}
-                                <PublicIcon name="arrow" />
-                            </span>
-                        </div>
-                    </Link>
-                </div>
-            </div>
-        </section>
-
-        <section class="ps-section ps-section-muted ps-why">
-            <div class="ps-container">
-                <div class="ps-why-head" data-aos="fade-up">
-                    <p class="ps-why-kicker">
-                        {{ t("site.home.why_kicker") }}
-                    </p>
-                    <h2 class="ps-why-title">{{ t("site.home.why_title") }}</h2>
-                    <span class="ps-why-rule" aria-hidden="true" />
-                    <p class="ps-why-lead">
-                        {{ t("site.home.why_lead") }}
-                    </p>
-                </div>
-                <div class="ps-why-grid">
-                    <article
-                        v-for="(item, index) in whyItems"
-                        :key="item.title"
-                        class="ps-why-card"
-                        data-aos="fade-up"
-                        :data-aos-delay="(index % 3) * 90"
-                    >
-                        <div class="ps-why-card-top">
-                            <span class="ps-why-icon" aria-hidden="true">
-                                <PublicIcon :name="item.icon" />
-                            </span>
-                            <span class="ps-why-index">
-                                {{ String(index + 1).padStart(2, "0") }}
-                            </span>
-                        </div>
-                        <h3 class="ps-why-name">{{ item.title }}</h3>
-                        <p class="ps-why-copy">{{ item.body }}</p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section class="ps-section ps-leader">
-            <div class="ps-container">
-                <div class="ps-leader-head" data-aos="fade-up">
-                    <p class="ps-leader-kicker">
-                        {{ t("site.home.leader_kicker") }}
-                    </p>
-                    <h2 class="ps-leader-title">
-                        {{
-                            t("site.home.leader_title", {
-                                designation: leader.designation,
-                            })
-                        }}
-                    </h2>
-                    <span class="ps-leader-rule" aria-hidden="true" />
-                    <p class="ps-leader-lead">
-                        {{
-                            t("site.home.leader_lead", {
-                                name: leader.name,
-                            })
-                        }}
-                    </p>
-                </div>
-
-                <article class="ps-leader-card" data-aos="fade-up">
-                    <div class="ps-leader-media">
-                        <img
-                            :src="leader.photo"
-                            :alt="leader.name"
-                            width="800"
-                            height="1200"
-                            loading="lazy"
-                            decoding="async"
-                        />
-                        <span class="ps-leader-media-badge">
-                            <PublicIcon name="cap" />
-                            {{ leader.designation }}
+                        <span class="relative flex h-2 w-2 shrink-0">
+                            <span
+                                class="absolute inset-0 animate-ping rounded-full bg-[#2aa0f0] motion-reduce:animate-none"
+                            ></span>
+                            <span
+                                class="relative h-2 w-2 rounded-full bg-[#2aa0f0]"
+                            ></span>
                         </span>
-                    </div>
-                    <div class="ps-leader-body">
-                        <span class="ps-leader-quote-icon" aria-hidden="true">
-                            <PublicIcon name="quote" />
-                        </span>
-                        <blockquote class="ps-leader-quote">
-                            {{ t("site.home.leader_quote") }}
-                        </blockquote>
-                        <div class="ps-leader-person">
-                            <span class="ps-leader-person-icon" aria-hidden="true">
-                                <PublicIcon name="user" />
-                            </span>
-                            <div>
-                                <p class="ps-leader-name">{{ leader.name }}</p>
-                                <p class="ps-leader-role">{{ leader.designation }}</p>
-                            </div>
-                        </div>
-                        <Link
-                            :href="`${route('publicSite.about')}#leadership`"
-                            class="ps-btn ps-btn-primary"
-                        >
-                            {{ t("site.home.leader_cta") }}
-                            <PublicIcon name="arrow" />
-                        </Link>
-                    </div>
-                </article>
-            </div>
-        </section>
 
-        <section class="ps-section ps-section-muted ps-updates">
-            <div class="ps-container">
-                <div class="ps-updates-head" data-aos="fade-up">
-                    <p class="ps-updates-kicker">
-                        {{ t("site.home.updates_kicker") }}
+                        <span class="grid">
+                            <!-- Hidden copies keep the badge width fixed -->
+                            <span
+                                v-for="t in taglines"
+                                :key="t"
+                                class="invisible [grid-area:1/1]"
+                                aria-hidden="true"
+                                >{{ t }}</span
+                            >
+
+                            <Transition
+                                mode="out-in"
+                                enter-active-class="transition duration-700 ease-out motion-reduce:transition-none"
+                                enter-from-class="translate-y-1 opacity-0"
+                                leave-active-class="transition duration-500 ease-in motion-reduce:transition-none"
+                                leave-to-class="-translate-y-1 opacity-0"
+                            >
+                                <span :key="tagIndex" class="[grid-area:1/1]">{{
+                                    taglines[tagIndex]
+                                }}</span>
+                            </Transition>
+                        </span>
                     </p>
-                    <h2 class="ps-updates-title">
-                        {{ t("site.home.updates_title") }}
-                    </h2>
-                    <span class="ps-updates-rule" aria-hidden="true" />
-                    <p class="ps-updates-lead">
-                        {{ t("site.home.updates_lead") }}
-                    </p>
-                </div>
-                <div class="ps-updates-grid">
-                    <div class="ps-updates-col">
-                        <h3 class="ps-updates-col-title">
-                            <PublicIcon name="bell" />
-                            {{ t("site.home.latest_news") }}
-                        </h3>
-                        <div class="ps-updates-list">
-                        <Link
-                            v-for="(item, index) in news"
-                            :key="item.title"
-                            :href="route('publicSite.news')"
-                            class="ps-news-card"
-                            data-aos="fade-up"
-                            :data-aos-delay="index * 80"
+
+                    <h1
+                        class="hero-in mt-[2vh] max-w-3xl text-[length:clamp(2rem,min(8vw,8vh),4.5rem)] font-extrabold leading-[1.08] tracking-tight"
+                        style="animation-delay: 0.2s"
+                    >
+                        <span class="block">Find Your Perfect</span>
+
+                        <span
+                            class="block h-[1.2em] overflow-hidden text-[#5cb8f5]"
                         >
-                            <span class="ps-news-thumb">
-                                <img
-                                    :src="item.image"
-                                    :alt="item.title"
-                                    width="1200"
-                                    height="800"
-                                    loading="lazy"
-                                    decoding="async"
-                                />
-                            </span>
-                            <span class="ps-news-body">
-                                <span class="ps-news-meta">
-                                    <span class="ps-news-cat">
-                                        <PublicIcon :name="item.icon" />
-                                        {{ item.category }}
-                                    </span>
-                                    <span class="ps-news-date">
-                                        <PublicIcon name="calendar" />
-                                        {{ item.date }}
-                                    </span>
+                            <Transition name="word" mode="out-in">
+                                <span :key="rotIndex" class="block">
+                                    {{ rotating[rotIndex] }}
                                 </span>
-                                <span class="ps-news-name">{{ item.title }}</span>
-                                <span class="ps-news-copy">{{ item.excerpt }}</span>
-                            </span>
-                        </Link>
-                        </div>
-                    </div>
-                    <div class="ps-updates-col">
-                        <h3 class="ps-updates-col-title">
-                            <PublicIcon name="calendar" />
-                            {{ t("site.home.upcoming_events") }}
-                        </h3>
-                        <div class="ps-updates-list">
-                        <article
-                            v-for="(event, index) in events"
-                            :key="event.title"
-                            class="ps-event-card"
-                            data-aos="fade-up"
-                            :data-aos-delay="index * 80"
-                        >
-                            <div class="ps-event-date" aria-hidden="true">
-                                <span class="ps-event-day">{{ event.day }}</span>
-                                <span class="ps-event-month">{{ event.month }}</span>
-                            </div>
-                            <div class="ps-event-body">
-                                <h3 class="ps-event-name">{{ event.title }}</h3>
-                                <p class="ps-event-meta">
-                                    <span>
-                                        <PublicIcon name="calendar" />
-                                        {{ event.date }}
-                                    </span>
-                                    <span>
-                                        <PublicIcon name="pin" />
-                                        {{ event.place }}
-                                    </span>
-                                </p>
-                            </div>
-                            <span class="ps-event-icon" aria-hidden="true">
-                                <PublicIcon :name="event.icon" />
-                            </span>
-                        </article>
-                        </div>
-                    </div>
-                </div>
-                <div class="ps-updates-cta">
-                    <Link
-                        :href="route('publicSite.news')"
-                        class="ps-btn ps-btn-primary"
-                    >
-                        {{ t("site.home.updates_cta") }}
-                        <PublicIcon name="arrow" />
-                    </Link>
-                </div>
-            </div>
-        </section>
+                            </Transition>
+                        </span>
 
-        <section class="ps-section ps-facilities">
-            <div class="ps-container">
-                <div class="ps-facilities-head" data-aos="fade-up">
-                    <p class="ps-facilities-kicker">
-                        {{ t("site.home.facilities_kicker") }}
-                    </p>
-                    <h2 class="ps-facilities-title">
-                        {{ t("site.home.facilities_title") }}
-                    </h2>
-                    <span class="ps-facilities-rule" aria-hidden="true" />
-                    <p class="ps-facilities-lead">
-                        {{ t("site.home.facilities_lead") }}
-                    </p>
-                </div>
-                <div class="ps-facilities-grid">
-                    <Link
-                        v-for="(item, index) in facilities"
-                        :key="item.name"
-                        :href="route('publicSite.campus')"
-                        class="ps-facility-card"
-                        data-aos="fade-up"
-                        :data-aos-delay="(index % 3) * 90"
+                        <span class="block">Drive with Confidence.</span>
+                    </h1>
+
+                    <p
+                        class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-lg sm:leading-8"
+                        style="animation-delay: 0.3s"
                     >
-                        <img
-                            :src="item.image"
-                            :alt="item.name"
-                            width="1200"
-                            height="800"
-                            loading="lazy"
-                            decoding="async"
-                        />
-                        <span class="ps-facility-shade" aria-hidden="true" />
-                        <span class="ps-facility-icon">
-                            <PublicIcon :name="item.icon" />
-                        </span>
-                        <span class="ps-facility-copy">
-                            <span class="ps-facility-name">{{ item.name }}</span>
-                            <span class="ps-facility-note">{{ item.note }}</span>
-                        </span>
-                    </Link>
+                        Discover quality vehicles at exceptional value. Find the
+                        perfect match for your needs with trusted deals,
+                        transparent pricing, and a buying experience designed
+                        around you.
+                        <br class="hidden sm:block" />
+                        Ready for your next ride? Let
+                        <strong class="text-[#5cb8f5]">Royal Sparks</strong>
+                        help you make the right move!
+                    </p>
+
+                    <!-- <div class="hero-in mt-[3vh] flex flex-wrap gap-3 sm:gap-4" style="animation-delay: 0.4s">
+                        <a href="#vehicles" class="group/btn relative inline-flex rounded-full transition duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                            <span class="absolute -inset-1 rounded-full bg-[#2aa0f0] opacity-0 blur-lg transition duration-500 group-hover/btn:animate-pulse group-hover/btn:opacity-80 motion-reduce:animate-none"></span>
+                            <span class="relative flex items-center gap-3 overflow-hidden rounded-full bg-[#0870bd] py-2 pl-6 pr-2 text-sm font-semibold sm:text-base">
+                                <span class="absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/30 transition-all duration-700 group-hover/btn:left-[130%]"></span>
+                                Browse vehicles
+                                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0870bd] transition duration-300 group-hover/btn:-rotate-45">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" :d="icons.arrow" /></svg>
+                                </span>
+                            </span>
+                        </a>
+
+                        <a href="#contact" class="group/sell relative inline-flex items-center overflow-hidden rounded-full border border-white/40 bg-white/5 px-6 py-3 text-sm font-semibold backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-white hover:shadow-[0_12px_35px_-8px_rgba(255,255,255,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-base">
+                            <span class="absolute inset-0 translate-y-full bg-white transition duration-300 group-hover/sell:translate-y-0"></span>
+                            <span class="relative transition duration-300 group-hover/sell:text-[#02101c]">Sell your vehicle</span>
+                        </a>
+                    </div> -->
+
+                   <dl
+    class="hero-in mt-[4vh] grid max-w-2xl grid-cols-3 gap-2 sm:gap-4"
+    style="animation-delay: 0.55s"
+>
+    <div
+        v-for="(st, i) in heroStats"
+        :key="st.label"
+        class="group relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-md border border-white/15 bg-gradient-to-br from-white/15 to-white/5 px-2 py-3 text-center shadow-xl backdrop-blur-md transition duration-300 hover:-translate-y-2 hover:border-[#5cb8f5] hover:shadow-[0_18px_40px_-12px_rgba(42,160,240,0.7)] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-full sm:p-4 sm:text-left"
+    >
+        <span
+            class="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-[#5cb8f5] transition duration-500 group-hover:scale-x-100"
+        ></span>
+
+        <span
+            class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0a7fd4]/30 text-[#8fd0fa] transition duration-300 group-hover:rotate-6 group-hover:bg-[#0870bd] group-hover:text-white sm:flex"
+        >
+            <svg
+                class="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    :d="icons[['truck', 'sparkles', 'shield'][i]]"
+                />
+            </svg>
+        </span>
+
+        <div class="flex min-w-0 flex-col-reverse">
+            <dt class="text-[10px] leading-4 text-white/70 sm:text-xs">
+                {{ st.label }}
+            </dt>
+            <dd class="text-lg font-bold tabular-nums sm:text-2xl">
+                {{ counters[i].toLocaleString("en-US") }}{{ st.suffix }}
+            </dd>
+        </div>
+    </div>
+</dl>
                 </div>
-            </div>
-        </section>
+            </section>
+
+            <!-- ============================ SERVICES ============================ -->
+            <section
+                id="services"
+                class="scroll-mt-24 bg-slate-50 py-5 sm:py-20"
+            >
+                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                    <div v-reveal class="mx-auto max-w-2xl text-center">
+                        <h2
+                            class="text-balance text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                        >
+                            Your Next Ride,
+                            <span class="text-[#0870bd]">Made Simple</span>
+                        </h2>
+                        <span
+                            class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
+                        ></span>
+                        <p
+                            class="mt-4 text-base leading-7 text-slate-600 sm:text-lg"
+                        >
+                            Buy, sell or upgrade with confidence. From
+                            inspection and financing to paperwork and delivery,
+                            we handle the hard part so you can enjoy the drive.
+                        </p>
+                    </div>
+
+                    <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div
+                            v-for="(s, i) in services"
+                            :key="s.title"
+                            v-reveal="(i % 3) * 120"
+                        >
+                            <article
+                                class="group relative flex h-full flex-col overflow-hidden rounded-md bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] ring-1 ring-slate-200 transition duration-500 hover:-translate-y-2 hover:shadow-[0_28px_50px_-20px_rgba(8,112,189,0.6)] hover:ring-[#0870bd]"
+                            >
+                                <div class="relative h-44">
+                                    <div
+                                        class="h-full overflow-hidden bg-[#02101c]"
+                                    >
+                                        <img
+                                            :src="u(serviceImages[i])"
+                                            :alt="s.title"
+                                            loading="lazy"
+                                            class="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                                        />
+                                    </div>
+                                    <div
+                                        class="absolute inset-0 bg-gradient-to-t from-[#02101c]/70 to-transparent"
+                                    ></div>
+                                    <div
+                                        class="absolute -bottom-6 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#0870bd] text-white shadow-lg ring-4 ring-white transition duration-500 group-hover:rotate-[360deg] group-hover:bg-[#02101c]"
+                                    >
+                                        <svg
+                                            class="h-6 w-6"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.7"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                :d="icons[s.icon]"
+                                            />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-1 flex-col p-5 pt-6">
+                                    <h3
+                                        class="pr-16 text-lg font-bold text-[#02101c]"
+                                    >
+                                        {{ s.title }}
+                                    </h3>
+                                    <p
+                                        class="mt-2 flex-1 text-sm leading-6 text-slate-600"
+                                    >
+                                        {{ s.text }}
+                                    </p>
+                                    <a
+                                        href="#contact"
+                                        class="mt-4 inline-flex items-center gap-2 self-start text-sm font-semibold text-[#0870bd] after:absolute after:inset-0 focus-visible:underline"
+                                    >
+                                        Ask about this
+                                        <svg
+                                            class="h-4 w-4 transition duration-300 group-hover:translate-x-2"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                :d="icons.arrow"
+                                            />
+                                        </svg>
+                                    </a>
+                                </div>
+
+                                <span
+                                    class="h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] to-[#0870bd] transition duration-500 group-hover:scale-x-100"
+                                ></span>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================ VEHICLES ============================ -->
+            <section id="vehicles" class="scroll-mt-24 bg-white py-5 sm:py-20">
+                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                    <div
+                        class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end"
+                    >
+                        <div v-reveal class="max-w-xl">
+                            <h2
+                                class="text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                            >
+                                Featured
+                                <span class="text-[#0870bd]">Vehicles</span>
+                            </h2>
+                            <span
+                                class="mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
+                            ></span>
+                            <p
+                                class="mt-4 text-base leading-7 text-slate-600 sm:text-lg"
+                            >
+                                Hand-picked, inspected and ready to drive away
+                                today.
+                            </p>
+                        </div>
+
+                        <div class="flex gap-1 rounded-full bg-slate-100 p-1.5">
+                            <button
+                                v-for="f in filters"
+                                :key="f"
+                                type="button"
+                                :aria-pressed="activeFilter === f"
+                                class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
+                                :class="
+                                    activeFilter === f
+                                        ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
+                                        : 'text-slate-600 hover:bg-white hover:text-[#0870bd]'
+                                "
+                                @click="activeFilter = f"
+                            >
+                                {{ f }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <TransitionGroup
+                        name="card"
+                        tag="div"
+                        class="relative mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                    >
+                        <article
+                            v-for="v in filteredVehicles"
+                            :key="v.id"
+                            class="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
+                        >
+                            <div
+                                class="relative h-52 overflow-hidden bg-[#02101c]"
+                            >
+                                <img
+                                    :src="v.images[0]"
+                                    :alt="`${v.brand} ${v.model}`"
+                                    loading="lazy"
+                                    class="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                                    :class="
+                                        v.status === 'Sold' ? 'grayscale' : ''
+                                    "
+                                />
+                                <span
+                                    class="absolute left-3 top-3 rounded px-3 py-1 text-xs font-bold text-white shadow"
+                                    :class="
+                                        statusStyles[v.status.toLowerCase()]
+                                    "
+                                    >{{ v.status }}</span
+                                >
+                                <span
+                                    class="absolute right-3 top-3 rounded bg-white/95 px-3 py-1 text-xs font-semibold text-[#02101c] shadow"
+                                    >{{ v.category }}</span
+                                >
+                            </div>
+
+                            <div class="flex flex-1 flex-col p-4">
+                                <h3
+                                    class="truncate text-lg font-bold text-[#02101c]"
+                                >
+                                    {{ v.brand }} {{ v.model }}
+                                </h3>
+                                <p
+                                    class="mt-1 text-2xl font-extrabold text-[#0870bd]"
+                                >
+                                    {{ price(v.sale_price) }}
+                                </p>
+
+                                <dl
+                                    class="mt-4 divide-y divide-slate-100 border-y border-slate-100 text-sm"
+                                >
+                                    <div
+                                        v-for="spec in vehicleSpecs(v)"
+                                        :key="spec.label"
+                                        class="flex justify-between gap-3 py-2"
+                                    >
+                                        <dt class="text-slate-500">
+                                            {{ spec.label }}
+                                        </dt>
+                                        <dd
+                                            class="truncate font-semibold text-[#02101c]"
+                                        >
+                                            {{ spec.value || "-" }}
+                                        </dd>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between gap-3 py-2"
+                                    >
+                                        <dt class="text-slate-500">
+                                            Document status
+                                        </dt>
+                                        <dd
+                                            class="rounded px-2.5 py-0.5 text-xs font-semibold"
+                                            :class="
+                                                v.documents === 'Available'
+                                                    ? 'bg-emerald-50 text-emerald-700'
+                                                    : 'bg-amber-50 text-amber-700'
+                                            "
+                                        >
+                                            {{ v.documents }}
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                <a
+                                    v-if="v.report"
+                                    :href="v.report"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="mt-3 text-sm font-semibold text-[#0870bd] hover:underline"
+                                    >View inspection report (PDF)</a
+                                >
+
+                                <div
+                                    class="mt-auto grid grid-cols-2 gap-3 pt-4"
+                                >
+                                    <span
+                                        v-if="v.status === 'Sold'"
+                                        class="rounded bg-slate-100 py-2.5 text-center text-sm font-semibold text-slate-400"
+                                        >Sold out</span
+                                    >
+                                    <a
+                                        v-else
+                                        href="#contact"
+                                        class="rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-center text-sm font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40"
+                                    >
+                                        <span class="!text-white"
+                                            >Inquire now</span
+                                        >
+                                    </a>
+                                    <a
+                                        href="#"
+                                        class="rounded border border-slate-300 py-2.5 text-center text-sm font-semibold text-[#02101c] transition hover:border-[#0870bd] hover:bg-sky-50 hover:text-[#0870bd]"
+                                        >View details</a
+                                    >
+                                </div>
+                            </div>
+                        </article>
+                    </TransitionGroup>
+
+                    <div v-reveal class="mt-12 text-center">
+                        <a
+                            href="#"
+                            class="group inline-flex items-center gap-2 rounded-full bg-[#02101c] px-8 py-3.5 font-semibold transition duration-300 hover:-translate-y-1 hover:bg-[#0870bd] hover:shadow-xl"
+                        >
+                            <span class="!text-white">View all vehicles</span>
+                            <svg
+                                class="h-5 w-5 !text-white transition group-hover:translate-x-1"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    :d="icons.arrow"
+                                />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================= CLIENTS ============================= -->
+            <section
+                id="clients"
+                class="relative isolate scroll-mt-24 overflow-hidden bg-[linear-gradient(135deg,#000000_0%,#02101c_35%,#06355a_75%,#0a6cb5_100%)] py-5 sm:py-20"
+            >
+                <!-- Light effects -->
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 -z-10"
+                >
+                    <div
+                        class="absolute -left-32 top-0 h-[32rem] w-[32rem] animate-pulse rounded-full bg-[radial-gradient(closest-side,rgba(10,127,212,0.45),transparent)] [animation-duration:7s] motion-reduce:animate-none"
+                    ></div>
+                    <div
+                        class="absolute -right-32 bottom-0 h-[32rem] w-[32rem] animate-pulse rounded-full bg-[radial-gradient(closest-side,rgba(56,189,248,0.40),transparent)] [animation-delay:-3s] [animation-duration:7s] motion-reduce:animate-none"
+                    ></div>
+                    <div
+                        class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
+                    ></div>
+                </div>
+
+                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                    <div v-reveal class="mx-auto max-w-3xl text-center">
+                        <h2
+                            class="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl"
+                        >
+                            Great deals end with happy drivers
+                        </h2>
+                        <span
+                            aria-hidden="true"
+                            class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#0a7fd4] to-sky-300"
+                        ></span>
+                        <p
+                            class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-200"
+                        >
+                            From first cars to full fleets, Texans trust us for
+                            clear pricing, quick offers and paperwork that
+                            doesn't drag on.
+                        </p>
+                    </div>
+
+                    <div
+                        class="mt-14 grid items-stretch gap-8 md:grid-cols-2 lg:grid-cols-3"
+                    >
+                        <div
+                            v-for="(c, i) in clientList"
+                            :key="c.id"
+                            v-reveal="(i % 3) * 100"
+                        >
+                            <article
+                                class="group flex h-full flex-col overflow-hidden rounded-md bg-white shadow-lg shadow-black/40 ring-1 ring-white/10 transition duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-sky-400/30 hover:ring-sky-400/70 motion-reduce:transform-none motion-reduce:transition-none"
+                            >
+                                <!-- Top image -->
+                                <header
+                                    class="relative h-56 shrink-0 overflow-hidden bg-gradient-to-br from-[#0a7fd4] to-[#02101c]"
+                                >
+                                    <img
+                                        v-if="logoUrl(c)"
+                                        :src="logoUrl(c)"
+                                        :alt="c.showroom_name"
+                                        loading="lazy"
+                                        class="h-full w-full object-cover transition duration-700 group-hover:scale-110 motion-reduce:transform-none"
+                                    />
+                                    <span
+                                        v-else
+                                        aria-hidden="true"
+                                        class="flex h-full items-center justify-center pb-8 text-8xl font-black text-white/25 transition duration-500 group-hover:scale-110"
+                                    >
+                                        {{ c.showroom_name?.charAt(0) }}
+                                    </span>
+
+                                    <div
+                                        aria-hidden="true"
+                                        class="absolute inset-0 bg-gradient-to-t from-[#02101c]/90 via-[#02101c]/20 to-transparent"
+                                    ></div>
+
+                                    <h3
+                                        class="absolute inset-x-0 bottom-0 truncate px-7 pb-5 text-2xl font-bold text-white"
+                                    >
+                                        {{ c.showroom_name }}
+                                    </h3>
+                                </header>
+
+                                <!-- Review -->
+                                <div class="flex-1 px-7 pt-6">
+                                    <div
+                                        v-if="c.rating"
+                                        aria-hidden="true"
+                                        class="flex gap-1 text-lg"
+                                    >
+                                        <span
+                                            v-for="n in 5"
+                                            :key="n"
+                                            :class="
+                                                n <= c.rating
+                                                    ? 'text-amber-400'
+                                                    : 'text-slate-200'
+                                            "
+                                            >★</span
+                                        >
+                                    </div>
+                                    <blockquote
+                                        class="mt-3 leading-7 text-slate-600"
+                                    >
+                                        “{{ plainText(c.review) }}”
+                                    </blockquote>
+                                </div>
+
+                                <!-- Person -->
+                                <footer
+                                    v-if="c.person_name"
+                                    class="mx-7 mt-6 flex items-center gap-3 border-t border-slate-100 py-5"
+                                >
+                                    <span
+                                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0a7fd4] to-[#054a7a] font-bold text-white ring-4 ring-sky-50"
+                                    >
+                                        {{ c.person_name.charAt(0) }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p
+                                            class="truncate font-bold text-slate-950"
+                                        >
+                                            {{ c.person_name }}
+                                        </p>
+                                        <p
+                                            class="truncate text-sm font-medium text-[#0870bd]"
+                                        >
+                                            {{ c.person_role }}
+                                        </p>
+                                    </div>
+                                </footer>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================= GALLERY ============================= -->
+            <section
+                id="gallery"
+                class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50 to-white py-5 sm:py-20"
+            >
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -right-40 -top-40 -z-10 h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(closest-side,rgba(10,127,212,0.18),transparent)]"
+                ></div>
+
+                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                    <div
+                        v-reveal
+                        class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+                    >
+                        <div>
+                            <h2
+                                class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
+                            >
+                                Fresh from our showroom floor
+                            </h2>
+                            <span
+                                aria-hidden="true"
+                                class="mt-4 block h-1 w-20 rounded-full bg-gradient-to-r from-[#0a7fd4] to-sky-300"
+                            ></span>
+                            <p class="mt-4 text-lg text-slate-600">
+                                Take a look inside our showroom and our latest
+                                handovers.
+                            </p>
+                        </div>
+                    </div>
+                    <TransitionGroup
+                        name="card"
+                        tag="div"
+                        class="relative mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5"
+                    >
+                        <button
+                            v-for="g in filteredGallery"
+                            :key="g.src"
+                            type="button"
+                            :aria-label="g.label"
+                            class="group relative block aspect-[3/2] w-full overflow-hidden rounded-md bg-slate-200 shadow-md shadow-slate-300/50 transition duration-500 hover:shadow-2xl hover:shadow-[#0a7fd4]/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#0870bd]"
+                            @click="lightbox = g"
+                        >
+                            <img
+                                :src="g.src"
+                                :alt="g.label"
+                                loading="lazy"
+                                class="absolute inset-0 block h-full w-full object-cover object-center transition duration-700 group-hover:scale-105 motion-reduce:transform-none"
+                            />
+
+                            <span
+                                class="absolute inset-0 bg-[#054a7a]/0 transition group-hover:bg-[#054a7a]/25"
+                            ></span>
+                        </button>
+                    </TransitionGroup>
+                </div>
+
+                <!-- Lightbox -->
+                <Transition name="fade">
+                    <div
+                        v-if="lightbox"
+                        class="fixed inset-0 z-[100] flex items-center justify-center bg-[#02101c]/95 p-4 backdrop-blur sm:p-8"
+                        role="dialog"
+                        aria-modal="true"
+                        :aria-label="lightbox.label"
+                        @click.self="lightbox = null"
+                    >
+                        <button
+                            type="button"
+                            class="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-950 transition hover:bg-sky-100"
+                            aria-label="Close"
+                            @click="lightbox = null"
+                        >
+                            <svg
+                                class="h-6 w-6"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    :d="icons.close"
+                                />
+                            </svg>
+                        </button>
+
+                        <!-- Previous -->
+                        <button
+                            type="button"
+                            aria-label="Previous image"
+                            class="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
+                            @click="
+                                lightbox =
+                                    filteredGallery[
+                                        (filteredGallery.indexOf(lightbox) -
+                                            1 +
+                                            filteredGallery.length) %
+                                            filteredGallery.length
+                                    ]
+                            "
+                        >
+                            ‹
+                        </button>
+
+                        <!-- Next -->
+                        <button
+                            type="button"
+                            aria-label="Next image"
+                            class="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
+                            @click="
+                                lightbox =
+                                    filteredGallery[
+                                        (filteredGallery.indexOf(lightbox) +
+                                            1) %
+                                            filteredGallery.length
+                                    ]
+                            "
+                        >
+                            ›
+                        </button>
+
+                        <figure
+                            class="max-w-5xl overflow-hidden rounded-3xl bg-black text-white shadow-2xl shadow-[#0a7fd4]/20"
+                        >
+                            <img
+                                :src="lightbox.src.replace('w=900', 'w=1600')"
+                                :alt="lightbox.label"
+                                class="max-h-[75vh] w-full object-contain"
+                            />
+                            <figcaption
+                                class="flex items-center justify-between gap-4 px-6 py-4"
+                            >
+                                <span class="font-semibold">{{
+                                    lightbox.label
+                                }}</span>
+                                <span class="text-sm text-white/60"
+                                    >{{
+                                        filteredGallery.indexOf(lightbox) + 1
+                                    }}
+                                    / {{ filteredGallery.length }}</span
+                                >
+                            </figcaption>
+                        </figure>
+                    </div>
+                </Transition>
+            </section>
+
+            <!-- ======================== SECTION 1: FAQ ======================== -->
+            <section
+                id="faq"
+                class="relative scroll-mt-24 overflow-hidden bg-white py-10 sm:py-16 lg:py-20"
+            >
+                <!-- background glow -->
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -left-40 top-0 h-[28rem] w-[28rem] rounded-full bg-[#0a7fd4]/10 blur-3xl"
+                ></div>
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -right-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
+                ></div>
+
+                <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
+                    <!-- Title + description -->
+                    <div v-reveal class="mx-auto max-w-2xl text-center">
+                        <h2
+                            class="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
+                        >
+                            Frequently Asked Questions
+                        </h2>
+
+                        <p
+                            class="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-slate-600"
+                        >
+                            Everything you need to know about buying, selling,
+                            and choosing your next vehicle with confidence at
+                            <strong class="font-bold text-[#0870bd]"
+                                >Royal Sparks</strong
+                            >.
+                        </p>
+                    </div>
+
+                    <!-- Accordion -->
+                    <div v-reveal class="mx-auto mt-10 max-w-3xl lg:mt-14">
+                        <div
+                            class="divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl shadow-slate-900/5"
+                        >
+                            <div
+                                v-for="(f, i) in faqs"
+                                :key="f.q"
+                                class="relative transition-colors duration-300"
+                                :class="
+                                    openFaq === i
+                                        ? 'bg-sky-50/60'
+                                        : 'hover:bg-slate-50'
+                                "
+                            >
+                                <!-- accent bar -->
+                                <span
+                                    aria-hidden="true"
+                                    class="absolute left-0 top-0 w-1 rounded-r-full bg-[#0870bd] transition-all duration-500 ease-out motion-reduce:transition-none"
+                                    :class="
+                                        openFaq === i
+                                            ? 'h-full opacity-100'
+                                            : 'h-0 opacity-0'
+                                    "
+                                ></span>
+
+                                <h3>
+                                    <button
+                                        type="button"
+                                        :id="`faq-btn-${i}`"
+                                        :aria-controls="`faq-panel-${i}`"
+                                        :aria-expanded="openFaq === i"
+                                        class="group flex w-full items-center justify-between gap-4 px-5 py-5 text-left font-semibold text-slate-950 outline-none transition focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#0a7fd4]/30 sm:px-6"
+                                        @click="
+                                            openFaq = openFaq === i ? null : i
+                                        "
+                                    >
+                                        <span
+                                            class="transition-colors duration-300"
+                                            :class="
+                                                openFaq === i
+                                                    ? 'text-[#0870bd]'
+                                                    : 'group-hover:text-[#0870bd]'
+                                            "
+                                            >{{ f.q }}</span
+                                        >
+
+                                        <!-- plus turns into minus -->
+                                        <span
+                                            class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 motion-reduce:transition-none"
+                                            :class="
+                                                openFaq === i
+                                                    ? 'rotate-180 bg-[#0870bd] text-white shadow-lg shadow-[#0a7fd4]/30'
+                                                    : 'bg-sky-50 text-[#0870bd] group-hover:bg-[#0870bd] group-hover:text-white'
+                                            "
+                                        >
+                                            <span
+                                                class="absolute h-0.5 w-3.5 rounded-full bg-current"
+                                            ></span>
+                                            <span
+                                                class="absolute h-3.5 w-0.5 rounded-full bg-current transition-transform duration-300 motion-reduce:transition-none"
+                                                :class="
+                                                    openFaq === i
+                                                        ? 'scale-y-0'
+                                                        : 'scale-y-100'
+                                                "
+                                            ></span>
+                                        </span>
+                                    </button>
+                                </h3>
+
+                                <!-- smooth height animation -->
+                                <div
+                                    :id="`faq-panel-${i}`"
+                                    role="region"
+                                    :aria-labelledby="`faq-btn-${i}`"
+                                    :inert="openFaq !== i"
+                                    class="grid transition-[grid-template-rows,opacity] duration-500 ease-out motion-reduce:transition-none"
+                                    :class="
+                                        openFaq === i
+                                            ? 'grid-rows-[1fr] opacity-100'
+                                            : 'grid-rows-[0fr] opacity-0'
+                                    "
+                                >
+                                    <div class="overflow-hidden">
+                                        <p
+                                            class="px-5 pb-6 pr-16 leading-7 text-slate-600 sm:px-6 sm:pr-20"
+                                        >
+                                            {{ f.a }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================== SECTION 2: CONTACT US ======================== -->
+            <section
+                id="contact"
+                class="relative scroll-mt-24 overflow-hidden bg-slate-50 py-5 sm:py-10 lg:py-6"
+            >
+                <!-- background glow -->
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -right-40 top-0 h-[28rem] w-[28rem] rounded-full bg-[#0a7fd4]/10 blur-3xl"
+                ></div>
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute -left-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
+                ></div>
+
+                <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
+                    <!-- Title + description -->
+                   <div v-reveal class="mx-auto max-w-2xl text-center">
+                    <h2 class="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+                        Let's find your next vehicle
+                    </h2>
+                    <p class="mx-auto mt-4 max-w-xl text-pretty text-lg text-slate-600">
+                        Visit our Dallas showroom, call our team, or send a message.
+                        We reply within one business day.
+                    </p>
+                </div>
+                    <!-- CHANGED: items-start -> items-stretch so both columns share the same height -->
+                    <div
+                        class="mt-10 grid items-stretch gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-12"
+                    >
+                        <!-- ============ LEFT: CONTACT DETAILS + MAP ============ -->
+                        <!-- CHANGED: flex column so the map can fill the remaining height -->
+                        <div v-reveal class="flex h-full flex-col">
+                            <h3 class="text-xl font-bold text-slate-950">
+                                Connect with Royal Sparks
+                            </h3>
+                            <p class="mt-1.5 text-sm leading-6 text-slate-600">
+                                Visit our showroom, speak with our team, or
+                                reach out online. We're always happy to help you
+                                find the right vehicle.
+                            </p>
+
+                            <ul
+                                class="mt-2 divide-y divide-slate-200 border-y border-slate-200"
+                            >
+                                <li
+                                    v-for="(c, i) in contactInfo"
+                                    :key="c.label"
+                                    v-reveal
+                                    :style="{ transitionDelay: `${i * 90}ms` }"
+                                >
+                                    <component
+                                        :is="c.href ? 'a' : 'div'"
+                                        :href="c.href || undefined"
+                                        :target="
+                                            c.href && c.href.startsWith('http')
+                                                ? '_blank'
+                                                : undefined
+                                        "
+                                        :rel="
+                                            c.href && c.href.startsWith('http')
+                                                ? 'noopener'
+                                                : undefined
+                                        "
+                                        class="group relative flex items-center gap-4 py-2 outline-none transition-all duration-300 focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/30 motion-reduce:transition-none"
+                                        :class="c.href ? 'hover:pl-2' : ''"
+                                    >
+                                        <span
+                                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[#0870bd] transition duration-300 motion-reduce:transition-none"
+                                            :class="
+                                                c.href
+                                                    ? 'group-hover:scale-110 group-hover:bg-[#0870bd] group-hover:text-white group-hover:shadow-lg group-hover:shadow-[#0a7fd4]/30'
+                                                    : ''
+                                            "
+                                        >
+                                            <svg
+                                                class="h-5 w-5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.6"
+                                                viewBox="0 0 24 24"
+                                                aria-hidden="true"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    :d="icons[c.icon]"
+                                                />
+                                            </svg>
+                                        </span>
+
+                                        <span
+                                            class="min-w-0 flex-1 sm:grid sm:grid-cols-[8rem_1fr] sm:items-center sm:gap-4"
+                                        >
+                                            <span
+                                                class="block text-sm text-slate-500"
+                                                >{{ c.label }}</span
+                                            >
+                                            <span
+                                                class="mt-0.5 block break-words font-semibold leading-6 text-slate-950 transition-colors duration-300 sm:mt-0"
+                                                :class="
+                                                    c.href
+                                                        ? 'group-hover:text-[#0870bd]'
+                                                        : ''
+                                                "
+                                                >{{ c.value }}</span
+                                            >
+                                        </span>
+
+                                        <svg
+                                            v-if="c.href"
+                                            class="h-4 w-4 shrink-0 -translate-x-2 text-[#0870bd] opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25"
+                                            />
+                                        </svg>
+
+                                        <span
+                                            v-if="c.href"
+                                            aria-hidden="true"
+                                            class="absolute -bottom-px left-0 h-px w-full origin-left scale-x-0 bg-[#0870bd] transition-transform duration-500 ease-out group-hover:scale-x-100 motion-reduce:transition-none"
+                                        ></span>
+                                    </component>
+                                </li>
+                            </ul>
+
+                            <!-- NEW: MAP below opening hours, stretches to match the form card height -->
+                            <div
+                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
+                            >
+                                <iframe
+                                    title="Royal Sparks location map"
+                                    class="absolute inset-0 h-full w-full"
+                                    src="https://www.google.com/maps?q=123+Business+Avenue,+Dallas,+TX,+USA&output=embed"
+                                    style="border: 0"
+                                    loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    allowfullscreen
+                                ></iframe>
+                            </div>
+                        </div>
+
+                        <!-- ============ RIGHT: FORM ============ -->
+                        <!-- CHANGED: removed lg:sticky lg:top-28 -->
+                        <div
+                            v-reveal
+                            class="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
+                        >
+                            <!-- moving gradient bar -->
+                            <div
+                                aria-hidden="true"
+                                class="bar-flow h-1.5 bg-[linear-gradient(90deg,#0870bd,#5cb8f5,#0870bd)] bg-[length:200%_100%]"
+                            ></div>
+
+                            <div class="p-6 sm:p-8">
+                                <div
+                                    class="flex flex-wrap items-start justify-between gap-3"
+                                >
+                                    <div>
+                                        <h3
+                                            class="text-2xl font-bold text-slate-950"
+                                        >
+                                            Get in Touch with Our Team
+                                        </h3>
+                                        <p
+                                            class="mt-1.5 text-sm leading-6 text-slate-600"
+                                        >
+                                            Ready to find your next vehicle or
+                                            have a question? Send us a message
+                                            and let our team assist you every
+                                            step of the way.
+                                        </p>
+                                    </div>
+                                    <span
+                                        class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700"
+                                    >
+                                        <span class="relative flex h-2 w-2">
+                                            <span
+                                                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden"
+                                            ></span>
+                                            <span
+                                                class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"
+                                            ></span>
+                                        </span>
+                                        Replies within 1 business day
+                                    </span>
+                                </div>
+
+                                <form
+                                    class="mt-7 grid gap-4 sm:grid-cols-2"
+                                    @submit.prevent="submitForm"
+                                >
+                                    <div class="relative">
+                                        <input
+                                            id="cf-name"
+                                            v-model="form.name"
+                                            required
+                                            type="text"
+                                            placeholder=" "
+                                            autocomplete="name"
+                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                        />
+                                        <label
+                                            for="cf-name"
+                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            >Full name</label
+                                        >
+                                    </div>
+
+                                    <div class="relative">
+                                        <input
+                                            id="cf-phone"
+                                            v-model="form.phone"
+                                            type="tel"
+                                            placeholder=" "
+                                            autocomplete="tel"
+                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                        />
+                                        <label
+                                            for="cf-phone"
+                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            >Phone</label
+                                        >
+                                    </div>
+
+                                    <div class="relative sm:col-span-2">
+                                        <input
+                                            id="cf-email"
+                                            v-model="form.email"
+                                            required
+                                            type="email"
+                                            placeholder=" "
+                                            autocomplete="email"
+                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                        />
+                                        <label
+                                            for="cf-email"
+                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            >Email address</label
+                                        >
+                                    </div>
+
+                                    <div class="relative sm:col-span-2">
+                                        <textarea
+                                            id="cf-message"
+                                            v-model="form.message"
+                                            required
+                                            rows="3"
+                                            placeholder=" "
+                                            class="peer w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-7 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                        ></textarea>
+                                        <label
+                                            for="cf-message"
+                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            >Which vehicle are you interested
+                                            in, or what would you like to
+                                            sell?</label
+                                        >
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        class="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#0870bd] py-4 font-semibold text-white outline-none transition duration-300 hover:-translate-y-0.5 hover:bg-[#065f9f] hover:shadow-lg hover:shadow-[#0a7fd4]/30 focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/40 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:col-span-2"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            class="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[300%] motion-reduce:hidden"
+                                        ></span>
+                                        <span class="relative"
+                                            >Send message</span
+                                        >
+                                        <svg
+                                            class="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M6 12 3.269 3.126A59.768 59.768 0 0 1 21.485 12 59.77 59.77 0 0 1 3.27 20.876L5.999 12Zm0 0h7.5"
+                                            />
+                                        </svg>
+                                    </button>
+
+                                    <Transition name="pop">
+                                        <p
+                                            v-if="sent"
+                                            role="status"
+                                            class="flex items-center justify-center gap-2 rounded-xl bg-sky-50 py-3 text-center text-sm font-medium text-[#0870bd] sm:col-span-2"
+                                        >
+                                            <svg
+                                                class="h-5 w-5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                viewBox="0 0 24 24"
+                                                aria-hidden="true"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    d="m4.5 12.75 6 6 9-13.5"
+                                                />
+                                            </svg>
+                                            Message sent. We will contact you
+                                            shortly.
+                                        </p>
+                                    </Transition>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
     </PublicSiteLayout>
 </template>
