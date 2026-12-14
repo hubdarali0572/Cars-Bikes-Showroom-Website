@@ -704,8 +704,8 @@ return [
     // Service management translations for the admin panel
     'services' => [
         'title' => 'Service Management',
-        'subtitle' => 'Manage your services, process steps, features and SEO details.',
-        'list_title' => 'Service List',
+        'subtitle' => 'Manage your services, process steps, features and details.',
+        'list_title' => 'Service Name',
         'info' => 'Service Info',
         'category' => 'Category Name',
         'subcategory' => 'Subcategory',
@@ -728,7 +728,7 @@ return [
         'delete_cancel' => 'No, Keep Service',
         'create_title' => 'New Service',
         'edit_title' => 'Edit Service',
-        'form_subtitle' => 'Fill in service details, process steps, features, images and SEO fields.',
+        'form_subtitle' => 'Fill in service details, process steps, features, images and details.',
         'title_label' => 'Service Name',
         'slug' => 'Slug',
         'process_steps' => 'Process Steps',
@@ -737,8 +737,8 @@ return [
         'thumbnail' => 'Thumbnail',
         'features' => 'Features',
         'gallery' => 'Gallery',
-        'meta_title' => 'Meta Name',
-        'meta_description' => 'Meta Description',
+        'meta_title' => 'Name',
+        'meta_description' => 'Description',
         'select_category' => 'Select a category Name',
         'select_subcategory' => 'Select a subcategory',
         'all_subcategories' => 'No Subcategory (Direct to Category)',
@@ -768,8 +768,8 @@ return [
         'update_button' => 'Update Service',
         'placeholder_title' => 'Enter service Name',
         'placeholder_slug' => 'enter-service-slug',
-        'placeholder_meta_title' => 'Enter SEO meta Name...',
-        'placeholder_meta_description' => 'Enter SEO meta description...',
+        'placeholder_meta_title' => 'Enter Name...',
+        'placeholder_meta_description' => 'Enter description...',
         'created_at' => 'Created At',
         'updated_at' => 'Updated At',
     ],
@@ -902,7 +902,7 @@ return [
     'faqs' => [
         // Page / list
         'title' => 'FAQ Management',
-        'subtitle' => 'Manage your frequently asked questions, SEO details and publication status.',
+        'subtitle' => 'Manage your frequently asked questions, details and publication status.',
         'list_title' => 'FAQ List',
         'info' => 'Question Info',
         'slug' => 'Slug',
@@ -927,7 +927,7 @@ return [
         'delete_cancel' => 'No, Keep FAQ',
         'create_title' => 'New FAQ',
         'edit_title' => 'Edit FAQ',
-        'form_subtitle' => 'Fill in the question, answer, SEO details and publication settings.',
+        'form_subtitle' => 'Fill in the question, answer, details and publication settings.',
         'create_button' => 'Create FAQ',
         'update_button' => 'Update FAQ',
 
@@ -940,8 +940,8 @@ return [
         // Placeholders
         'placeholder_question' => 'e.g. How do I reset my password?',
         'placeholder_answer' => 'Write a clear and helpful answer...',
-        'placeholder_meta_title' => 'Write the SEO title for this FAQ...',
-        'placeholder_meta_description' => 'Write a short SEO description for this FAQ...',
+        'placeholder_meta_title' => 'Write the title for this FAQ...',
+        'placeholder_meta_description' => 'Write a short description for this FAQ...',
 
         // Dates
         'created_at' => 'Created At',
@@ -1126,6 +1126,9 @@ return [
         'vehicle_created' => 'Vehicle created successfully',
         'vehicle_updated' => 'Vehicle updated successfully',
         'vehicle_deleted' => 'Vehicle deleted successfully',
+        'service_created' => 'Service created successfully',
+        'service_updated' => 'Service updated successfully',
+        'service_deleted' => 'Service deleted successfully',
         'vehicle_model_created' => 'Vehicle model created successfully',
         'vehicle_model_updated' => 'Vehicle model updated successfully',
         'vehicle_model_deleted' => 'Vehicle model deleted successfully',

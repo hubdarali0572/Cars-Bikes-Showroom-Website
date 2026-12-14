@@ -652,47 +652,58 @@ onUnmounted(() => timers.forEach(clearInterval));
                         </a>
                     </div> -->
 
-                   <dl
-    class="hero-in mt-[4vh] grid max-w-2xl grid-cols-3 gap-2 sm:gap-4"
-    style="animation-delay: 0.55s"
->
-    <div
-        v-for="(st, i) in heroStats"
-        :key="st.label"
-        class="group relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-md border border-white/15 bg-gradient-to-br from-white/15 to-white/5 px-2 py-3 text-center shadow-xl backdrop-blur-md transition duration-300 hover:-translate-y-2 hover:border-[#5cb8f5] hover:shadow-[0_18px_40px_-12px_rgba(42,160,240,0.7)] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-full sm:p-4 sm:text-left"
-    >
-        <span
-            class="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-[#5cb8f5] transition duration-500 group-hover:scale-x-100"
-        ></span>
+                    <dl
+                        class="hero-in mt-[4vh] grid max-w-2xl grid-cols-3 gap-2 sm:gap-4"
+                        style="animation-delay: 0.55s"
+                    >
+                        <div
+                            v-for="(st, i) in heroStats"
+                            :key="st.label"
+                            class="group relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-md border border-white/15 bg-gradient-to-br from-white/15 to-white/5 px-2 py-3 text-center shadow-xl backdrop-blur-md transition duration-300 hover:-translate-y-2 hover:border-[#5cb8f5] hover:shadow-[0_18px_40px_-12px_rgba(42,160,240,0.7)] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-full sm:p-4 sm:text-left"
+                        >
+                            <span
+                                class="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-[#5cb8f5] transition duration-500 group-hover:scale-x-100"
+                            ></span>
 
-        <span
-            class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0a7fd4]/30 text-[#8fd0fa] transition duration-300 group-hover:rotate-6 group-hover:bg-[#0870bd] group-hover:text-white sm:flex"
-        >
-            <svg
-                class="h-6 w-6"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    :d="icons[['truck', 'sparkles', 'shield'][i]]"
-                />
-            </svg>
-        </span>
+                            <span
+                                class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0a7fd4]/30 text-[#8fd0fa] transition duration-300 group-hover:rotate-6 group-hover:bg-[#0870bd] group-hover:text-white sm:flex"
+                            >
+                                <svg
+                                    class="h-6 w-6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        :d="
+                                            icons[
+                                                ['truck', 'sparkles', 'shield'][
+                                                    i
+                                                ]
+                                            ]
+                                        "
+                                    />
+                                </svg>
+                            </span>
 
-        <div class="flex min-w-0 flex-col-reverse">
-            <dt class="text-[10px] leading-4 text-white/70 sm:text-xs">
-                {{ st.label }}
-            </dt>
-            <dd class="text-lg font-bold tabular-nums sm:text-2xl">
-                {{ counters[i].toLocaleString("en-US") }}{{ st.suffix }}
-            </dd>
-        </div>
-    </div>
-</dl>
+                            <div class="flex min-w-0 flex-col-reverse">
+                                <dt
+                                    class="text-[10px] leading-4 text-white/70 sm:text-xs"
+                                >
+                                    {{ st.label }}
+                                </dt>
+                                <dd
+                                    class="text-lg font-bold tabular-nums sm:text-2xl"
+                                >
+                                    {{ counters[i].toLocaleString("en-US")
+                                    }}{{ st.suffix }}
+                                </dd>
+                            </div>
+                        </div>
+                    </dl>
                 </div>
             </section>
 
@@ -730,20 +741,25 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <article
                                 class="group relative flex h-full flex-col overflow-hidden rounded-md bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] ring-1 ring-slate-200 transition duration-500 hover:-translate-y-2 hover:shadow-[0_28px_50px_-20px_rgba(8,112,189,0.6)] hover:ring-[#0870bd]"
                             >
-                                <div class="relative h-44">
+                                <!-- Image: fixed height hata kar aspect ratio -->
+                                <div class="relative">
                                     <div
-                                        class="h-full overflow-hidden bg-[#02101c]"
+                                        class="aspect-[3/2] w-full overflow-hidden bg-[#02101c]"
                                     >
                                         <img
                                             :src="u(serviceImages[i])"
                                             :alt="s.title"
                                             loading="lazy"
-                                            class="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                                            class="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
                                         />
                                     </div>
+
+                                    <!-- halka gradient (pehle 70% tha, ab image clear dikhegi) -->
                                     <div
-                                        class="absolute inset-0 bg-gradient-to-t from-[#02101c]/70 to-transparent"
+                                        class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#02101c]/25 to-transparent"
                                     ></div>
+
+                                    <!-- Icon -->
                                     <div
                                         class="absolute -bottom-6 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#0870bd] text-white shadow-lg ring-4 ring-white transition duration-500 group-hover:rotate-[360deg] group-hover:bg-[#02101c]"
                                     >
@@ -763,7 +779,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     </div>
                                 </div>
 
-                                <div class="flex flex-1 flex-col p-5 pt-6">
+                                <!-- Content -->
+                                <div class="flex flex-1 flex-col p-5 pt-8">
                                     <h3
                                         class="pr-16 text-lg font-bold text-[#02101c]"
                                     >
@@ -1427,15 +1444,19 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                 <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
                     <!-- Title + description -->
-                   <div v-reveal class="mx-auto max-w-2xl text-center">
-                    <h2 class="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
-                        Let's find your next vehicle
-                    </h2>
-                    <p class="mx-auto mt-4 max-w-xl text-pretty text-lg text-slate-600">
-                        Visit our Dallas showroom, call our team, or send a message.
-                        We reply within one business day.
-                    </p>
-                </div>
+                    <div v-reveal class="mx-auto max-w-2xl text-center">
+                        <h2
+                            class="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
+                        >
+                            Let's find your next vehicle
+                        </h2>
+                        <p
+                            class="mx-auto mt-4 max-w-xl text-pretty text-lg text-slate-600"
+                        >
+                            Visit our Dallas showroom, call our team, or send a
+                            message. We reply within one business day.
+                        </p>
+                    </div>
                     <!-- CHANGED: items-start -> items-stretch so both columns share the same height -->
                     <div
                         class="mt-10 grid items-stretch gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-12"

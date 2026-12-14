@@ -58,12 +58,6 @@ const statusClass = computed(() => {
     return "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300";
 });
 
-const steps = computed(() =>
-    Array.isArray(props.service?.process_steps)
-        ? props.service.process_steps
-        : [],
-);
-
 // gallery item can be {path, alt} or a plain string
 const galleryItems = computed(() =>
     (Array.isArray(props.service?.gallery) ? props.service.gallery : []).map(
@@ -75,6 +69,20 @@ const galleryItems = computed(() =>
 );
 
 const hasMetaTitle = computed(() => !!plainText(props.service?.meta_title));
+
+// Icon can be an image path / URL / data URI
+const hasIconImage = computed(
+    () =>
+        typeof props.service?.icon === "string" &&
+        /^(https?:\/\/|\/|data:)/.test(props.service.icon),
+);
+
+// Icon image first, otherwise the first gallery image
+const mainImage = computed(() =>
+    hasIconImage.value
+        ? props.service.icon
+        : (galleryItems.value[0]?.path ?? null),
+);
 </script>
 
 <template>
@@ -100,7 +108,7 @@ const hasMetaTitle = computed(() => !!plainText(props.service?.meta_title));
                 >
                     <div
                         v-if="show && service"
-                        class="theme-modal-panel !w-[calc(100vw-2rem)] lg:!w-[calc(100vw-10rem)] !max-w-[70rem] max-h-[90vh] flex flex-col"
+                        class="theme-modal-panel !w-[calc(100vw-2rem)] !max-w-[60rem] max-h-[90vh] flex flex-col"
                         role="dialog"
                         aria-modal="true"
                     >
@@ -123,14 +131,31 @@ const hasMetaTitle = computed(() => !!plainText(props.service?.meta_title));
 
                         <!-- Body -->
                         <div class="space-y-3 overflow-y-auto p-4 max-h-[calc(90vh-7rem)]">
-                            <!-- Title + badges -->
-                            <div class="min-w-0">
+                            <!-- 1. Image: top center -->
+                            <div class="flex justify-center">
+                                <div
+                                    class="flex h-48 w-full max-w-md items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800"
+                                >
+                                    <img
+                                        v-if="mainImage"
+                                        :src="mainImage"
+                                        :alt="plainText(service.title)"
+                                        class="h-full w-full object-contain p-2"
+                                    />
+                                    <span v-else class="text-xs italic">
+                                        {{ t("services.no_gallery") }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- 2. Title + status + category: centered -->
+                            <div class="min-w-0 text-center">
                                 <h4
-                                    class="theme-heading text-base font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
+                                    class="theme-heading text-lg font-bold leading-snug tracking-tight break-words [overflow-wrap:anywhere]"
                                 >
                                     {{ plainText(service.title) }}
                                 </h4>
-                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                <div class="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
                                     <span
                                         class="inline-flex items-center rounded-[3px] px-2 py-0.5 text-[11px] font-semibold"
                                         :class="statusClass"
@@ -146,113 +171,7 @@ const hasMetaTitle = computed(() => !!plainText(props.service?.meta_title));
                                 </div>
                             </div>
 
-                            <!-- Details grid -->
-                            <dl
-                                class="grid grid-cols-12 gap-px overflow-hidden rounded-[3px] border border-slate-200 bg-slate-200 text-xs dark:border-slate-700 dark:bg-slate-700"
-                            >
-                                <!-- Slug: 6 Columns -->
-                                <div class="col-span-6 bg-white px-3 py-2 dark:bg-slate-900">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.slug") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 truncate font-mono font-semibold" :title="service.slug">
-                                        {{ service.slug || "—" }}
-                                    </dd>
-                                </div>
-
-                                <!-- Process Steps: 3 Columns -->
-                                <div class="col-span-3 bg-white px-3 py-2 dark:bg-slate-900">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.process_steps") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
-                                        {{ steps.length }}
-                                    </dd>
-                                </div>
-
-                                <!-- Gallery: 3 Columns -->
-                                <div class="col-span-3 bg-white px-3 py-2 dark:bg-slate-900">
-                                    <dt class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.gallery") }}
-                                    </dt>
-                                    <dd class="theme-heading mt-0.5 font-mono font-semibold">
-                                        {{ galleryItems.length }}
-                                    </dd>
-                                </div>
-                            </dl>
-
-                            <!-- Process Steps -->
-                            <section class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.process_steps") }}
-                                    </span>
-                                    <span class="theme-text-muted font-mono text-[10px] font-semibold">
-                                        {{ steps.length }}
-                                    </span>
-                                </header>
-                                <div class="p-2.5">
-                                    <ol v-if="steps.length" class="grid gap-2 sm:grid-cols-2">
-                                        <li
-                                            v-for="(step, index) in steps"
-                                            :key="index"
-                                            class="flex items-start gap-2.5 rounded-[3px] border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-900/60"
-                                        >
-                                            <span
-                                                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
-                                            >
-                                                {{ index + 1 }}
-                                            </span>
-                                            <div class="min-w-0">
-                                                <p class="theme-heading text-sm font-semibold leading-tight break-words [overflow-wrap:anywhere]">
-                                                    {{ step.title }}
-                                                </p>
-                                                <p class="whitespace-pre-line break-words text-xs text-slate-600 dark:text-slate-300 [overflow-wrap:anywhere]">
-                                                    {{ plainText(step.text) }}
-                                                </p>
-                                            </div>
-                                        </li>
-                                    </ol>
-                                    <span v-else class="text-xs italic text-slate-400">
-                                        {{ t("services.no_steps") }}
-                                    </span>
-                                </div>
-                            </section>
-
-                            <!-- Gallery -->
-                            <section class="rounded-[3px] border border-slate-200 dark:border-slate-700">
-                                <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <span class="theme-text-muted text-[10px] font-semibold uppercase tracking-wider">
-                                        {{ t("services.gallery") }}
-                                    </span>
-                                    <span class="theme-text-muted font-mono text-[10px] font-semibold">
-                                        {{ galleryItems.length }}
-                                    </span>
-                                </header>
-                                <div class="p-2.5">
-                                    <div
-                                        v-if="galleryItems.length"
-                                        class="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6"
-                                    >
-                                        <div
-                                            v-for="(item, index) in galleryItems"
-                                            :key="`${item.path}-${index}`"
-                                            class="aspect-square overflow-hidden rounded-[3px] border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900"
-                                        >
-                                            <img
-                                                :src="item.path"
-                                                :alt="item.alt || plainText(service.title)"
-                                                class="h-full w-full object-cover"
-                                            />
-                                        </div>
-                                    </div>
-                                    <span v-else class="text-xs italic text-slate-400">
-                                        {{ t("services.no_gallery") }}
-                                    </span>
-                                </div>
-                            </section>
-
-                            <!-- SEO -->
+                            <!-- 3. SEO -->
                             <section
                                 v-if="hasMetaTitle"
                                 class="rounded-[3px] border border-slate-200 dark:border-slate-700"

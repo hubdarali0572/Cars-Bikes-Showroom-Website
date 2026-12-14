@@ -101,6 +101,10 @@ const deleteTarget = ref(null);
 const isViewModalOpen = ref(false);
 const viewTarget = ref(null);
 
+// Icon can be an image path / URL / data URI
+const hasIconImage = (icon) =>
+    typeof icon === "string" && /^(https?:\/\/|\/|data:)/.test(icon);
+
 const statusLabel = (status) => {
     if (status === "published") return t("services.status_published");
     if (status === "scheduled") return t("contents.status_scheduled");
@@ -215,21 +219,6 @@ const confirmDelete = () => {
                         </select>
                     </div>
 
-                    <!-- Filter by Status -->
-                    <div class="w-full sm:w-44 shrink-0">
-                        <select
-                            v-model="filterForm.status"
-                            :aria-label="t('services.status')"
-                            class="theme-form-input !h-8 w-full text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7"
-                            @change="applyFilters(true)"
-                        >
-                            <option value="">{{ t("services.status") }} ({{ t("common.all") }})</option>
-                            <option value="published">{{ t("services.status_published") }}</option>
-                            <option value="draft">{{ t("services.status_draft") }}</option>
-                            <option value="scheduled">{{ t("contents.status_scheduled") }}</option>
-                        </select>
-                    </div>
-
                     <!-- Reset Button -->
                     <button
                         v-if="hasActiveFilters"
@@ -267,16 +256,7 @@ const confirmDelete = () => {
                                 {{ t("services.category") }}
                             </th>
                             <th class="theme-table-header-cell">
-                                {{ t("services.process_steps") }}
-                            </th>
-                            <th class="theme-table-header-cell">
                                 {{ t("services.gallery") }}
-                            </th>
-                            <th class="theme-table-header-cell">
-                                {{ t("services.status") }}
-                            </th>
-                            <th class="theme-table-header-cell">
-                                {{ t("services.published_at") }}
                             </th>
                             <th
                                 v-if="showActions"
@@ -292,13 +272,44 @@ const confirmDelete = () => {
                             :key="item.id"
                             class="theme-table-row group"
                         >
-                            <!-- Title -->
+                            <!-- Icon + Title + Description -->
                             <td class="theme-table-cell">
-                                <div
-                                    class="theme-heading index-record-title line-clamp-2 break-words cursor-pointer text-sm font-bold leading-snug tracking-tight hover:underline"
-                                    @click="openViewModal(item)"
-                                >
-                                    {{ plainText(item.title) }}
+                                <div class="flex items-start gap-3">
+                                    <!-- Icon -->
+                                    <div
+                                        class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800"
+                                    >
+                                        <img
+                                            v-if="hasIconImage(item.icon)"
+                                            :src="item.icon"
+                                            :alt="plainText(item.title)"
+                                            class="h-full w-full object-contain p-1.5"
+                                        />
+                                        <svg
+                                            v-else
+                                            class="h-5 w-5"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                            stroke-width="1.8"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085"
+                                            />
+                                        </svg>
+                                    </div>
+
+                                    <!-- Title + Description -->
+                                    <div class="min-w-0">
+                                        <div
+                                            class="theme-heading index-record-title line-clamp-2 break-words cursor-pointer text-sm font-bold leading-snug tracking-tight hover:underline"
+                                            @click="openViewModal(item)"
+                                        >
+                                            {{ plainText(item.title) }}
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
 
@@ -312,40 +323,12 @@ const confirmDelete = () => {
                                 </span>
                             </td>
 
-                            <!-- Process step count -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="inline-flex min-w-8 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
-                                >
-                                    {{ item.process_steps?.length ?? 0 }}
-                                </span>
-                            </td>
-
                             <!-- Gallery image count -->
                             <td class="theme-table-cell">
                                 <span
                                     class="inline-flex min-w-8 items-center justify-center rounded-lg border border-sky-100 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/50 dark:text-sky-300"
                                 >
                                     {{ item.gallery?.length ?? 0 }}
-                                </span>
-                            </td>
-
-                            <!-- Publish Status -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
-                                    :class="statusClass(item.status)"
-                                >
-                                    {{ statusLabel(item.status) }}
-                                </span>
-                            </td>
-
-                            <!-- Published At -->
-                            <td class="theme-table-cell">
-                                <span
-                                    class="text-xs font-semibold font-mono text-slate-700 dark:text-slate-200"
-                                >
-                                    {{ formatPublishedAt(item.published_at) }}
                                 </span>
                             </td>
 
@@ -435,7 +418,7 @@ const confirmDelete = () => {
 
                         <tr v-if="services.data.length === 0">
                             <td
-                                colspan="7"
+                                colspan="4"
                                 class="theme-table-cell py-12 text-center text-slate-400"
                             >
                                 {{ t("services.empty") }}
