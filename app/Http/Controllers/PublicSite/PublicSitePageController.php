@@ -58,7 +58,7 @@ class PublicSitePageController extends Controller
                     'id' => $s->id,
                     'category_id' => $s->category_id,
                     'title' => $s->title,
-                    'description' => $s->short_description ?: Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $s->description))), 140),
+                    'meta_title' => $s->meta_title ?: Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $s->meta_title))), 140),
                     'image' => $this->publicFileUrl($image),
                     'gallery' => $galleryUrls,
                     'icon' => $s->icon,
@@ -107,61 +107,60 @@ class PublicSitePageController extends Controller
                 'category_id' => $m->category_id,
                 'image' => $this->publicFileUrl($m->image_url),
             ])->values();
+ $vehicles = Vehicle::query()
+        ->with(['category:id,name,slug,type', 'brand:id,name,slug', 'model:id,name,slug', 'media'])
+        ->where(function ($q) {
+            $q->where('status_checking', 'active')->orWhereNull('status_checking');
+        })
+        ->latest()
+        ->get()
+        ->map(function (Vehicle $v) {
+            $gallery = $v->getMedia('gallery')
+                ->map(fn ($m) => $this->publicFileUrl(route('media.show', ['media' => $m->id], false)))
+                ->filter()
+                ->values()
+                ->all();
 
-        $vehicles = Vehicle::query()
-            ->with(['category:id,name,slug,type', 'brand:id,name,slug', 'model:id,name,slug', 'media'])
-            ->where(function ($q) {
-                $q->where('status_checking', 'active')->orWhereNull('status_checking');
-            })
-            ->latest()
-            ->get()
-            ->map(function (Vehicle $v) {
-                $gallery = $v->getMedia('gallery')
-                    ->map(fn ($m) => $this->publicFileUrl(route('media.show', ['media' => $m->id], false)))
-                    ->filter()
-                    ->values()
-                    ->all();
+            $mainUrl = $this->publicFileUrl($v->image_url ?: $v->getRawOriginal('image'));
+            $images = array_values(array_unique(array_filter(array_merge([$mainUrl], $gallery))));
 
-                $mainUrl = $this->publicFileUrl($v->image_url ?: $v->getRawOriginal('image'));
-                $images = array_values(array_unique(array_filter(array_merge([$mainUrl], $gallery))));
+            $reportUrl = $this->publicFileUrl($v->inspection_pdf_url ?: $v->getRawOriginal('inspection_pdf'));
 
-                $reportUrl = $this->publicFileUrl($v->inspection_pdf_url ?: $v->getRawOriginal('inspection_pdf'));
+            $price = $v->price ?: $v->sale_price;
+            if (is_string($price)) {
+                $price = trim($price);
+            }
+            $purchasePrice = $v->purchase_price;
+            if (is_string($purchasePrice)) {
+                $purchasePrice = trim($purchasePrice);
+            }
 
-                $price = $v->price;
-                if (is_string($price)) {
-                    $price = trim($price);
-                }
-                $purchasePrice = $v->purchase_price;
-                if (is_string($purchasePrice)) {
-                    $purchasePrice = trim($purchasePrice);
-                }
-
-                return [
-                    'id' => $v->id,
-                    'category_id' => $v->category_id,
-                    'category' => $v->category?->name,
-                    'brand_id' => $v->brand_id,
-                    'brand' => $v->brand?->name,
-                    'model_id' => $v->model_id,
-                    'model' => $v->model?->name,
-                    'sale_price' => $price,
-                    'purchase_price' => $purchasePrice,
-                    'price_note' => $v->price_note,
-                    'city' => $v->registration_city ?: $v->city,
-                    'color' => $v->color,
-                    'status' => ucfirst((string) ($v->status ?? 'available')),
-                    'documents' => match ($v->document_status) {
-                        'available' => 'Available',
-                        'pending' => 'Pending',
-                        default => 'Not available',
-                    },
-                    'year' => $v->year,
-                    'condition' => ucfirst((string) ($v->condition ?? 'used')),
-                    'report' => $reportUrl,
-                    'images' => $images,
-                ];
-            })
-            ->values();
+            return [
+                'id' => $v->id,
+                'category_id' => $v->category_id,
+                'category' => $v->category?->name,
+                'brand_id' => $v->brand_id,
+                'brand' => $v->brand?->name,
+                'model_id' => $v->model_id,
+                'model' => $v->model?->name,
+                'sale_price' => $price,
+                'purchase_price' => $purchasePrice,
+                'price_note' => $v->price_note,
+                'city' => $v->registration_city ?: $v->city,
+                'color' => $v->color,
+                'status' => ucfirst((string) ($v->status ?? 'available')),
+                'documents' => match ($v->document_status) {
+                    'available' => 'Available',
+                    'pending' => 'Pending',
+                    default => 'Not available',
+                },
+                'year' => $v->year,
+                'condition' => ucfirst((string) ($v->condition ?? 'used')),
+                'report' => $reportUrl,
+                'images' => $images,
+            ];
+        })
+        ->values();
 
         $clients = Client::query()
             ->published()

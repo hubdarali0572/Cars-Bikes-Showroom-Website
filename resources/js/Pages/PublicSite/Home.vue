@@ -124,38 +124,147 @@ const defaultServiceImages = [
     "photo-1503376780353-7e6692767b70",
 ];
 
-const serviceIconFallbacks = ["bag", "dollar", "swap", "cash", "search", "shield", "doc", "truck", "sparkles"];
-
-const fallbackServices = [
-    { icon: "bag", title: "Buy a vehicle", description: "Browse inspected cars and bikes with clear pricing and honest histories." },
-    { icon: "dollar", title: "Sell your vehicle", description: "Get a fair market offer fast and a smooth handover with no hidden fees." },
-    { icon: "swap", title: "Trade-in", description: "Swap your current ride for an upgrade and we handle the valuation." },
-    { icon: "cash", title: "Financing", description: "Flexible payment plans that fit your budget, with quick approvals." },
-    { icon: "search", title: "Inspection", description: "Every vehicle passes a multi-point check before it reaches our floor." },
-    { icon: "shield", title: "Warranty cover", description: "Drive with confidence under our extended warranty options." },
-    { icon: "doc", title: "Paperwork", description: "Transfer, registration and title work done for you, start to finish." },
-    { icon: "truck", title: "Delivery", description: "Your vehicle brought to your door, safely and on schedule." },
-    { icon: "sparkles", title: "Detailing", description: "Showroom-grade cleaning and polish before every handover." },
+const serviceIconFallbacks = [
+    "bag",
+    "dollar",
+    "swap",
+    "cash",
+    "search",
+    "shield",
+    "doc",
+    "truck",
+    "sparkles",
 ];
 
+const fallbackServices = [
+    {
+        icon: "bag",
+        title: "Buy a vehicle",
+        description:
+            "Browse inspected cars and bikes with clear pricing and honest histories.",
+    },
+    {
+        icon: "dollar",
+        title: "Sell your vehicle",
+        description:
+            "Get a fair market offer fast and a smooth handover with no hidden fees.",
+    },
+    {
+        icon: "swap",
+        title: "Trade-in",
+        description:
+            "Swap your current ride for an upgrade and we handle the valuation.",
+    },
+    {
+        icon: "cash",
+        title: "Financing",
+        description:
+            "Flexible payment plans that fit your budget, with quick approvals.",
+    },
+    {
+        icon: "search",
+        title: "Inspection",
+        description:
+            "Every vehicle passes a multi-point check before it reaches our floor.",
+    },
+    {
+        icon: "shield",
+        title: "Warranty cover",
+        description:
+            "Drive with confidence under our extended warranty options.",
+    },
+    {
+        icon: "doc",
+        title: "Paperwork",
+        description:
+            "Transfer, registration and title work done for you, start to finish.",
+    },
+    {
+        icon: "truck",
+        title: "Delivery",
+        description:
+            "Your vehicle brought to your door, safely and on schedule.",
+    },
+    {
+        icon: "sparkles",
+        title: "Detailing",
+        description:
+            "Showroom-grade cleaning and polish before every handover.",
+    },
+];
+
+// Adds the /storage/ prefix to relative paths (same rule as before)
+const resolveImage = (img) =>
+    /^(https?:|\/|data:)/.test(img) ? img : `/storage/${img}`;
+
 const serviceImage = (s, i) => {
-    const img = s?.image || s?.thumbnail_url || s?.thumbnail || s?.banner_url || s?.banner;
-    if (img) return /^(https?:|\/|data:)/.test(img) ? img : `/storage/${img}`;
+    const img =
+        s?.image ||
+        s?.thumbnail_url ||
+        s?.thumbnail ||
+        s?.banner_url ||
+        s?.banner;
+    if (img) return resolveImage(img);
     return u(defaultServiceImages[i % defaultServiceImages.length]);
 };
 
-const serviceIcon = (s, i) => (s?.icon && icons[s.icon] ? s.icon : serviceIconFallbacks[i % serviceIconFallbacks.length]);
+const serviceIcon = (s, i) =>
+    s?.icon && icons[s.icon]
+        ? s.icon
+        : serviceIconFallbacks[i % serviceIconFallbacks.length];
+
+// Truncate to a max of 120 characters, then append "..."
+const truncate = (text, max = 120) => {
+    const t = (text || "").trim();
+    return t.length > max ? t.slice(0, max).trimEnd() + "..." : t;
+};
+
+// Main image first, then the rest of the gallery (no duplicates)
+const serviceGallery = (s, i) => {
+    const main = serviceImage(s, i);
+
+    // If your gallery field has a different name, change it here
+    const raw = s?.images || s?.gallery || s?.gallery_images || [];
+    const extra = (Array.isArray(raw) ? raw : [])
+        .map((g) =>
+            typeof g === "string" ? g : g?.url || g?.image || g?.path || g?.src,
+        )
+        .filter(Boolean)
+        .map(resolveImage);
+
+    return [main, ...extra.filter((img) => img !== main)];
+};
 
 const servicesList = computed(() => {
     const src = props.services?.length ? props.services : fallbackServices;
-    return src.map((s, i) => ({
-        key: s.id ?? i,
-        icon: serviceIcon(s, i),
-        title: s.title || s.name || "",
-        text: s.description || s.short_description || s.text || "",
-        image: serviceImage(s, i) || u(defaultServiceImages[i % defaultServiceImages.length]),
-    }));
+    return src.map((s, i) => {
+        const images = serviceGallery(s, i);
+        return {
+            key: s.id ?? i,
+            icon: serviceIcon(s, i),
+            title: s.title || s.name || "",
+            text: s.description || s.short_description || s.text || "",
+            meta_title: truncate(s.meta_title),
+            images,
+            image: images[0],
+        };
+    });
 });
+
+// Gallery state: current image index per service card, keyed by service key
+const galleryIndex = ref({});
+
+const currentImage = (s) => s.images[galleryIndex.value[s.key] || 0];
+
+const nextImage = (s) => {
+    const cur = galleryIndex.value[s.key] || 0;
+    galleryIndex.value[s.key] = (cur + 1) % s.images.length;
+};
+
+const prevImage = (s) => {
+    const cur = galleryIndex.value[s.key] || 0;
+    galleryIndex.value[s.key] = (cur - 1 + s.images.length) % s.images.length;
+};
 
 /* ========================== VEHICLES =========================== */
 const fallbackVehicleImages = [
@@ -169,7 +278,9 @@ const fallbackVehicleImages = [
 
 const normalizeVehicle = (v, i) => {
     const rawImages = Array.isArray(v.images) ? v.images.filter(Boolean) : [];
-    const images = rawImages.length ? rawImages : [u(fallbackVehicleImages[i % fallbackVehicleImages.length])];
+    const images = rawImages.length
+        ? rawImages
+        : [u(fallbackVehicleImages[i % fallbackVehicleImages.length])];
     return {
         id: v.id ?? i,
         category_id: v.category_id ?? null,
@@ -179,6 +290,8 @@ const normalizeVehicle = (v, i) => {
         model_id: v.model_id ?? null,
         model: v.model ?? "",
         sale_price: v.sale_price ?? v.price ?? null,
+        purchase_price: v.purchase_price ?? null,
+        price_note: v.price_note ?? null,
         city: v.city ?? v.registration_city ?? "",
         color: v.color ?? "",
         status: v.status ?? "Available",
@@ -190,14 +303,17 @@ const normalizeVehicle = (v, i) => {
     };
 };
 
-const vehiclesList = computed(() => (props.vehicles || []).map(normalizeVehicle));
+const vehiclesList = computed(() =>
+    (props.vehicles || []).map(normalizeVehicle),
+);
 
 const categoriesList = computed(() => {
     if (props.vehicleCategories?.length) return props.vehicleCategories;
     // fallback: derive from vehicles
     const seen = new Map();
     vehiclesList.value.forEach((v) => {
-        if (v.category_id && !seen.has(v.category_id)) seen.set(v.category_id, { id: v.category_id, name: v.category });
+        if (v.category_id && !seen.has(v.category_id))
+            seen.set(v.category_id, { id: v.category_id, name: v.category });
     });
     return Array.from(seen.values());
 });
@@ -206,13 +322,19 @@ const activeCategoryId = ref(null);
 const activeBrandId = ref(null);
 const activeModelId = ref(null);
 
-const selectedCategory = computed(() => categoriesList.value.find((c) => c.id === activeCategoryId.value) || null);
+const selectedCategory = computed(
+    () =>
+        categoriesList.value.find((c) => c.id === activeCategoryId.value) ||
+        null,
+);
 
 const brandsForCategory = computed(() => {
     if (!activeCategoryId.value) return [];
 
     const counts = new Map();
-    const brandInfo = new Map((props.vehicleBrands || []).map((b) => [b.id, b]));
+    const brandInfo = new Map(
+        (props.vehicleBrands || []).map((b) => [b.id, b]),
+    );
 
     vehiclesList.value.forEach((v) => {
         if (v.category_id !== activeCategoryId.value || !v.brand_id) return;
@@ -222,31 +344,55 @@ const brandsForCategory = computed(() => {
         }
     });
 
-    // Only show brands that have vehicles (> 0) in the selected category
     return Array.from(counts.entries())
         .filter(([, count]) => count > 0)
         .map(([id, count]) => {
             const b = brandInfo.get(id) || {};
-            return { id, name: b.name || "Brand", image: b.image || b.image_url || null, count };
+            return {
+                id,
+                name: b.name || "Brand",
+                image: b.image || b.image_url || null,
+                count,
+            };
         })
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 });
 
 const modelsForSelection = computed(() => {
     if (!activeCategoryId.value || !activeBrandId.value) return [];
-    // Show all models for the selected brand (and category when model is category-linked)
     return (props.vehicleModels || []).filter((m) => {
         if (m.brand_id !== activeBrandId.value) return false;
-        if (m.category_id && m.category_id !== activeCategoryId.value) return false;
+        if (m.category_id && m.category_id !== activeCategoryId.value)
+            return false;
         return true;
     });
 });
 
+/* ---- "All" tab: max 6 vehicles per category ---- */
+const PER_CATEGORY_LIMIT = 6;
+
 const filteredVehicles = computed(() => {
-    let list = vehiclesList.value;
-    if (activeCategoryId.value) list = list.filter((v) => v.category_id === activeCategoryId.value);
-    if (activeBrandId.value) list = list.filter((v) => v.brand_id === activeBrandId.value);
-    return list;
+    const list = vehiclesList.value;
+
+    // A selected category shows all of its vehicles (optionally by brand)
+    if (activeCategoryId.value) {
+        let out = list.filter((v) => v.category_id === activeCategoryId.value);
+        if (activeBrandId.value)
+            out = out.filter((v) => v.brand_id === activeBrandId.value);
+        return out;
+    }
+
+    // All tab: first 6 of each category, in category tab order
+    const groups = new Map();
+    categoriesList.value.forEach((c) => groups.set(c.id, []));
+    list.forEach((v) => {
+        const key = v.category_id ?? "none";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(v);
+    });
+    return Array.from(groups.values()).flatMap((g) =>
+        g.slice(0, PER_CATEGORY_LIMIT),
+    );
 });
 
 const selectCategory = (id) => {
@@ -269,7 +415,8 @@ const price = (p, note) => {
     if (p !== null && p !== undefined && p !== "") {
         const cleaned = String(p).replace(/,/g, "").trim();
         const n = Number(cleaned);
-        if (Number.isFinite(n) && n > 0) return `PKR ${n.toLocaleString("en-PK")}`;
+        if (Number.isFinite(n) && n > 0)
+            return `PKR ${n.toLocaleString("en-PK")}`;
         if (cleaned !== "" && !Number.isFinite(n)) return String(p).trim();
         if (Number.isFinite(n) && n === 0) {
             if (note && String(note).trim()) return String(note).trim();
@@ -287,6 +434,55 @@ const vehicleSpecs = (v) => [
     { label: "Registration city", value: v.city },
 ];
 
+/* ---- Title without a duplicated brand name ---- */
+const vehicleTitle = (v) => {
+    const brand = (v.brand || "").trim();
+    const model = (v.model || "").trim();
+    if (!brand) return model || "Vehicle";
+    if (!model) return brand;
+    return model.toLowerCase().includes(brand.toLowerCase())
+        ? model
+        : `${brand} ${model}`;
+};
+
+/* ---- Image slider (arrows on hover) ---- */
+const vehicleIndex = ref({});
+const vImage = (v) => v.images[vehicleIndex.value[v.id] || 0];
+const vNext = (v) => {
+    const cur = vehicleIndex.value[v.id] || 0;
+    vehicleIndex.value[v.id] = (cur + 1) % v.images.length;
+};
+const vPrev = (v) => {
+    const cur = vehicleIndex.value[v.id] || 0;
+    vehicleIndex.value[v.id] = (cur - 1 + v.images.length) % v.images.length;
+};
+
+const hasPurchasePrice = (v) =>
+    v.purchase_price && Number(String(v.purchase_price).replace(/,/g, "")) > 0;
+
+const toNum = (val) => {
+    const n = Number(
+        String(val ?? "")
+            .replace(/,/g, "")
+            .trim(),
+    );
+    return Number.isFinite(n) ? n : 0;
+};
+
+// Returns discount info only when the original price is higher than the sale price
+const discount = (v) => {
+    const sale = toNum(v.sale_price) || toNum(v.price_note);
+    const orig = toNum(v.purchase_price);
+    if (sale > 0 && orig > sale) {
+        return {
+            orig,
+            save: orig - sale,
+            percent: Math.round(((orig - sale) / orig) * 100),
+        };
+    }
+    return null;
+};
+
 /* =========================== CLIENTS =========================== */
 
 // SAMPLE data: remove before going live
@@ -297,7 +493,7 @@ const sampleClients = [
         person_name: "Michael Reeves",
         person_role: "Bought a Mustang GT",
         rating: 5,
-        logo: null,
+        logo_url: null,
         review: "Clear pricing, no pressure and the car was exactly as described. Paperwork was done the same day.",
     },
     {
@@ -306,7 +502,7 @@ const sampleClients = [
         person_name: "Sana Malik",
         person_role: "Sold a Mercedes C-Class",
         rating: 5,
-        logo: null,
+        logo_url: null,
         review: "I got a fair offer within an hour and the payment landed the next morning. Very professional team.",
     },
     {
@@ -315,17 +511,19 @@ const sampleClients = [
         person_name: "Daniel Ortiz",
         person_role: "Bought a Ducati Monster",
         rating: 5,
-        logo: null,
+        logo_url: null,
         review: "They helped me finance the bike and even delivered it to my door. Easiest purchase I have made.",
     },
 ];
 
 const clientList = computed(() => {
     const src = props.clients?.length ? props.clients : sampleClients;
-    return src.map((c) => ({
+    return src.map((c, i) => ({
         ...c,
+        id: c.id ?? i,
         showroom_name: c.showroom_name || c.name || "",
         review: c.review || c.testimonial || "",
+        rating: Number(c.rating) || 0,
     }));
 });
 
@@ -335,11 +533,27 @@ const logoUrl = (c) => {
     return /^(https?:|\/|data:)/.test(path) ? path : `/storage/${path}`;
 };
 
+// Strips HTML tags. Works on the server too (DOMParser does not exist during SSR).
 const plainText = (html) =>
-    new DOMParser()
-        .parseFromString(html || "", "text/html")
-        .body.textContent.trim();
+    String(html || "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;/g, "'")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/\s+/g, " ")
+        .trim();
 
+// Marquee list: repeat until there are at least 6 cards, then double it for a seamless loop
+const marqueeClients = computed(() => {
+    const base = clientList.value;
+    if (!base.length) return [];
+    let half = [...base];
+    while (half.length < 6) half = [...half, ...base];
+    return [...half, ...half];
+});
 /* =========================== GALLERY =========================== */
 const fallbackGallery = [
     ["photo-1583121274602-3e2820c69888", "Sports line-up", "Cars"],
@@ -354,26 +568,69 @@ const fallbackGallery = [
 
 const galleryItems = computed(() => {
     if (props.galleries?.length) {
-        return props.galleries.map((g, i) => ({
-            id: g.id ?? i,
-            src: g.src || g.file || g.preview || "",
-            label: g.label || g.title || g.caption || "Gallery image",
-            category: g.category || g.album || "Showroom",
-        })).filter((g) => g.src);
+        return props.galleries
+            .map((g, i) => ({
+                id: g.id ?? i,
+                src: g.src || g.file || g.preview || "",
+                label: g.label || g.title || g.caption || "Gallery image",
+                category: g.category || g.album || "Showroom",
+            }))
+            .filter((g) => g.src);
     }
     return fallbackGallery;
 });
 
 const galleryFilters = computed(() => {
-    const cats = Array.from(new Set(galleryItems.value.map((g) => g.category).filter(Boolean)));
+    const cats = Array.from(
+        new Set(galleryItems.value.map((g) => g.category).filter(Boolean)),
+    );
     return ["All", ...cats];
 });
+
 const galleryFilter = ref("All");
+const PER_CATEGORY = 6;
+
+// max 6 images per category
+const limitedGallery = computed(() => {
+    const groups = {};
+    galleryItems.value.forEach((g) => {
+        (groups[g.category] ||= []).push(g);
+    });
+    return Object.values(groups).flatMap((list) => list.slice(0, PER_CATEGORY));
+});
+
 const filteredGallery = computed(() =>
     galleryFilter.value === "All"
-        ? galleryItems.value
-        : galleryItems.value.filter((g) => g.category === galleryFilter.value),
+        ? limitedGallery.value
+        : galleryItems.value
+              .filter((g) => g.category === galleryFilter.value)
+              .slice(0, PER_CATEGORY),
 );
+
+// repeat items so a row is never too short
+const fillRow = (list) => {
+    if (!list.length) return [];
+    let out = [...list];
+    while (out.length < 6) out = out.concat(list);
+    return out;
+};
+
+// two rows: top moves left → right, bottom moves right → left
+const galleryRows = computed(() => {
+    const all = filteredGallery.value;
+    const top = all.filter((_, i) => i % 2 === 0);
+    const bottom = all.filter((_, i) => i % 2 === 1);
+
+    return [
+        { key: "top", dir: "right", items: fillRow(top) },
+        {
+            key: "bottom",
+            dir: "left",
+            items: fillRow(bottom.length ? bottom : [...all].reverse()),
+        },
+    ];
+});
+
 const lightbox = ref(null);
 
 /* ============================= FAQ ============================= */
@@ -627,11 +884,21 @@ onUnmounted(() => timers.forEach(clearInterval));
             >
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
                     <div v-reveal class="mx-auto max-w-2xl text-center">
+                        <span
+                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+                        >
+                            <span
+                                class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
+                            ></span>
+                            Services We Offer
+                        </span>
                         <h2
                             class="text-balance text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
                         >
-                            Your Next Ride,
-                            <span class="text-[#0870bd]">Made Simple</span>
+                            Beyond Buying & Selling
+                            <span class="text-[#0870bd]"
+                                >We Make Every Move Easier</span
+                            >
                         </h2>
                         <span
                             class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
@@ -639,116 +906,220 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <p
                             class="mt-4 text-base leading-7 text-slate-600 sm:text-lg"
                         >
-                            Buy, sell or upgrade with confidence. From
-                            inspection and financing to paperwork and delivery,
-                            we handle the hard part so you can enjoy the drive.
+                            Explore professional vehicle services designed
+                            around your needs. From inspection and verification
+                            to financing and documentation, we take care of
+                            every detail so you can enjoy a smooth, secure, and
+                            worry-free experience.
                         </p>
                     </div>
 
-    <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    <div
-        v-for="(s, i) in servicesList"
-        :key="s.key"
-        v-reveal="(i % 3) * 120"
-    >
-        <article
-            class="group relative flex h-full flex-col overflow-hidden rounded-md bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] ring-1 ring-slate-200 transition duration-500 hover:-translate-y-2 hover:shadow-[0_28px_50px_-20px_rgba(8,112,189,0.6)] hover:ring-[#0870bd]"
-        >
-            <!-- Image: sab cards mein box barabar, image poori (crop nahi) -->
-            <div class="relative aspect-[4/3] w-full shrink-0 overflow-hidden border-b border-slate-100 bg-white">
-                <img
-                    :src="s.image || u(defaultServiceImages[i % defaultServiceImages.length])"
-                    :alt="s.title"
-                    loading="lazy"
-                    class="absolute inset-0 h-full w-full object-contain object-center p-3"
-                    @error="(e) => { e.target.onerror = null; e.target.src = u(defaultServiceImages[i % defaultServiceImages.length]); }"
-                />
-            </div>
-
-            <!-- Content -->
-            <div class="flex flex-1 flex-col p-5">
-                <div class="flex items-center gap-3">
-                    <!-- Icon: ab image ke upar nahi -->
-                    <div
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0870bd] text-white shadow-lg transition duration-500 group-hover:rotate-[360deg] group-hover:bg-[#02101c]"
-                    >
-                        <svg
-                            class="h-6 w-6"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                            viewBox="0 0 24 24"
+                    <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div
+                            v-for="(s, i) in servicesList"
+                            :key="s.key"
+                            v-reveal="(i % 3) * 120"
                         >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                :d="icons[s.icon]"
-                            />
-                        </svg>
+                            <article
+                                class="group relative flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
+                            >
+                                <!-- Image slider -->
+                                <div
+                                    class="relative aspect-video w-full shrink-0 overflow-hidden border-b border-slate-100 bg-slate-50"
+                                >
+                                    <img
+                                        :src="currentImage(s)"
+                                        :alt="s.title"
+                                        loading="lazy"
+                                        class="block h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
+                                        @error="
+                                            (e) => {
+                                                e.target.onerror = null;
+                                                e.target.src = u(
+                                                    defaultServiceImages[
+                                                        i %
+                                                            defaultServiceImages.length
+                                                    ],
+                                                );
+                                            }
+                                        "
+                                    />
+
+                                    <!-- soft bottom shade -->
+                                    <div
+                                        class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent"
+                                    ></div>
+
+                                    <template v-if="s.images.length > 1">
+                                        <button
+                                            type="button"
+                                            aria-label="Previous image"
+                                            class="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
+                                            @click.prevent.stop="prevImage(s)"
+                                        >
+                                            <svg
+                                                class="h-4 w-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    d="M15 19l-7-7 7-7"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label="Next image"
+                                            class="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
+                                            @click.prevent.stop="nextImage(s)"
+                                        >
+                                            <svg
+                                                class="h-4 w-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    d="M9 5l7 7-7 7"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <span
+                                            class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white"
+                                        >
+                                            {{ (galleryIndex[s.key] || 0) + 1 }}
+                                            / {{ s.images.length }}
+                                        </span>
+                                    </template>
+                                </div>
+
+                                <!-- Content -->
+                                <div class="flex flex-1 flex-col p-5">
+                                    <div class="flex items-center gap-3">
+                                        <span
+                                            class="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#02101c] to-[#0870bd]"
+                                        ></span>
+                                        <h3
+                                            class="min-w-0 text-lg font-bold leading-snug text-[#02101c]"
+                                        >
+                                            {{ s.title }}
+                                        </h3>
+                                    </div>
+
+                                    <p
+                                        v-if="s.text"
+                                        class="mt-3 line-clamp-3 text-sm leading-6 text-slate-600"
+                                    >
+                                        {{ s.text }}
+                                    </p>
+
+                                    <!-- Meta title tag -->
+                                    <p
+                                        v-if="s.meta_title"
+                                        class="mt-3 flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-xs font-medium leading-5 text-[#02101c]"
+                                    >
+                                        <svg
+                                            class="mt-0.5 h-4 w-4 shrink-0 text-[#0870bd]"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M5 13l4 4L19 7"
+                                            />
+                                        </svg>
+                                        <span>{{ s.meta_title }}</span>
+                                    </p>
+
+                                    <!-- Button (whole card stays clickable through the overlay) -->
+                                    <a
+                                        href="#contact"
+                                        class="mt-auto flex items-center justify-center gap-2 rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-sm font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40 after:absolute after:inset-0 focus-visible:underline"
+                                        :class="{ 'mt-5': true }"
+                                    >
+                                        <span class="!text-white"
+                                            >Ask about this</span
+                                        >
+                                        <svg
+                                            class="h-4 w-4 !text-white transition duration-300 group-hover:translate-x-1.5"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                :d="icons.arrow"
+                                            />
+                                        </svg>
+                                    </a>
+                                </div>
+
+                                <span
+                                    class="h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] to-[#0870bd] transition duration-500 group-hover:scale-x-100"
+                                ></span>
+                            </article>
+                        </div>
                     </div>
-                    <h3 class="min-w-0 text-lg font-bold text-[#02101c]">
-                        {{ s.title }}
-                    </h3>
-                </div>
-
-                <p v-if="s.text" class="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
-                    {{ s.text }}
-                </p>
-                <a
-                    href="#contact"
-                    class="mt-auto inline-flex items-center gap-2 self-start pt-4 text-sm font-semibold text-[#0870bd] after:absolute after:inset-0 focus-visible:underline"
-                >
-                    Ask about this
-                    <svg
-                        class="h-4 w-4 transition duration-300 group-hover:translate-x-2"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            :d="icons.arrow"
-                        />
-                    </svg>
-                </a>
-            </div>
-
-            <span
-                class="h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] to-[#0870bd] transition duration-500 group-hover:scale-x-100"
-            ></span>
-        </article>
-    </div>
-</div>
                 </div>
             </section>
 
             <!-- ============================ VEHICLES ============================ -->
             <section id="vehicles" class="scroll-mt-24 bg-white py-5 sm:py-20">
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
-                    <div
-                        class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end"
-                    >
-                        <div v-reveal class="max-w-xl">
-                            <h2
-                                class="text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
-                            >
-                                Featured
-                                <span class="text-[#0870bd]">Vehicles</span>
-                            </h2>
+                    <div class="flex flex-col items-center text-center">
+                        <div v-reveal class="mx-auto max-w-3xl">
                             <span
-                                class="mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
-                            ></span>
-                            <p
-                                class="mt-4 text-base leading-7 text-slate-600 sm:text-lg"
+                                class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
                             >
-                                Hand-picked, inspected and ready to drive away
-                                today.
+                                <span
+                                    class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
+                                ></span>
+                                Vehicle Collection
+                            </span>
+
+                            <h2
+                                class="mt-4 text-4xl font-black tracking-tight text-[#02101c] sm:text-5xl lg:text-6xl"
+                            >
+                                Your Dream Ride Is Closer
+                                <span
+                                    class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
+                                >
+                                    Than You Think
+                                </span>
+                            </h2>
+
+                            <!-- centered underline -->
+                            <span
+                                class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
+                            ></span>
+
+                            <p
+                                class="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg"
+                            >
+                                Discover exceptional vehicles at prices worth
+                                driving home for. Explore our latest collection,
+                                compare your favourites, and find the perfect
+                                ride with deals you don't want to miss.
                             </p>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
+                        <!-- category buttons: centered below description -->
+                        <div
+                            v-reveal
+                            class="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3"
+                        >
                             <button
                                 type="button"
                                 :aria-pressed="activeCategoryId === null"
@@ -758,7 +1129,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
                                         : 'bg-slate-100 text-slate-600 hover:bg-white hover:text-[#0870bd] ring-1 ring-slate-200'
                                 "
-                                @click="activeCategoryId = null; activeBrandId = null; activeModelId = null;"
+                                @click="
+                                    activeCategoryId = null;
+                                    activeBrandId = null;
+                                    activeModelId = null;
+                                "
                             >
                                 All
                             </button>
@@ -781,8 +1156,15 @@ onUnmounted(() => timers.forEach(clearInterval));
                     </div>
 
                     <!-- Brands for selected category -->
-                    <div v-if="activeCategoryId && brandsForCategory.length" class="mt-6">
-                        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Brands</p>
+                    <div
+                        v-if="activeCategoryId && brandsForCategory.length"
+                        class="mt-6"
+                    >
+                        <p
+                            class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500"
+                        >
+                            Brands
+                        </p>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="b in brandsForCategory"
@@ -790,13 +1172,25 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 type="button"
                                 :aria-pressed="activeBrandId === b.id"
                                 class="rounded-full px-5 py-2 text-sm font-semibold transition duration-300"
-                                :class="activeBrandId === b.id ? 'bg-[#0870bd] text-white shadow-md' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:border-[#0870bd] hover:text-[#0870bd]'"
+                                :class="
+                                    activeBrandId === b.id
+                                        ? 'bg-[#0870bd] text-white shadow-md'
+                                        : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:border-[#0870bd] hover:text-[#0870bd]'
+                                "
                                 @click="selectBrand(b.id)"
                             >
                                 {{ b.name }}
                             </button>
                         </div>
                     </div>
+
+                    <!-- Empty state -->
+                    <p
+                        v-if="!filteredVehicles.length"
+                        class="mt-10 rounded-md border border-dashed border-slate-300 py-12 text-center text-slate-500"
+                    >
+                        No vehicles available right now.
+                    </p>
 
                     <TransitionGroup
                         name="card"
@@ -808,23 +1202,34 @@ onUnmounted(() => timers.forEach(clearInterval));
                             :key="v.id"
                             class="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
                         >
+                            <!-- Image slider -->
                             <div
-                                class="relative h-56 overflow-hidden bg-slate-100"
+                                class="relative h-56 shrink-0 overflow-hidden border-b border-slate-100 bg-slate-50"
                             >
                                 <img
-                                    :src="v.images?.[0] || u('photo-1503376780353-7e6692767b70')"
-                                    :alt="`${v.brand || ''} ${v.model || v.title || 'Vehicle'}`.trim()"
+                                    :src="vImage(v)"
+                                    :alt="vehicleTitle(v)"
                                     loading="lazy"
-                                    class="h-full w-full object-contain object-center p-2 transition duration-700 group-hover:scale-105"
+                                    class="h-full w-full object-contain object-center p-3 transition duration-500"
                                     :class="
                                         v.status === 'Sold' ? 'grayscale' : ''
                                     "
-                                    @error="(e) => { e.target.onerror = null; e.target.src = u('photo-1503376780353-7e6692767b70'); }"
+                                    @error="
+                                        (e) => {
+                                            e.target.onerror = null;
+                                            e.target.src = u(
+                                                'photo-1503376780353-7e6692767b70',
+                                            );
+                                        }
+                                    "
                                 />
+
                                 <span
                                     class="absolute left-3 top-3 rounded px-3 py-1 text-xs font-bold text-white shadow"
                                     :class="
-                                        statusStyles[v.status.toLowerCase()]
+                                        statusStyles[
+                                            (v.status || '').toLowerCase()
+                                        ]
                                     "
                                     >{{ v.status }}</span
                                 >
@@ -832,35 +1237,130 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     class="absolute right-3 top-3 rounded bg-white/95 px-3 py-1 text-xs font-semibold text-[#02101c] shadow"
                                     >{{ v.category }}</span
                                 >
+
+                                <template v-if="v.images.length > 1">
+                                    <button
+                                        type="button"
+                                        aria-label="Previous image"
+                                        class="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
+                                        @click.prevent.stop="vPrev(v)"
+                                    >
+                                        <svg
+                                            class="h-4 w-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M15 19l-7-7 7-7"
+                                            />
+                                        </svg>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-label="Next image"
+                                        class="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
+                                        @click.prevent.stop="vNext(v)"
+                                    >
+                                        <svg
+                                            class="h-4 w-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M9 5l7 7-7 7"
+                                            />
+                                        </svg>
+                                    </button>
+                                    <span
+                                        class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white"
+                                    >
+                                        {{ (vehicleIndex[v.id] || 0) + 1 }} /
+                                        {{ v.images.length }}
+                                    </span>
+                                </template>
                             </div>
 
-                            <div class="flex flex-1 flex-col p-4">
+                            <!-- Details -->
+                            <div class="flex flex-1 flex-col p-5">
                                 <h3
                                     class="truncate text-lg font-bold text-[#02101c]"
+                                    :title="vehicleTitle(v)"
                                 >
-                                    {{ v.brand }} {{ v.model }}
+                                    {{ vehicleTitle(v) }}
                                 </h3>
-                                <p
-                                    class="mt-1 text-2xl font-extrabold text-[#0870bd]"
-                                >
-                                    {{ price(v.sale_price, v.price_note) }}
-                                </p>
-                                <p
-                                    v-if="v.purchase_price && Number(String(v.purchase_price).replace(/,/g,'')) > 0"
-                                    class="mt-0.5 text-xs font-medium text-slate-500"
-                                >
-                                    Purchase: PKR {{ Number(String(v.purchase_price).replace(/,/g,'')).toLocaleString('en-PK') }}
-                                </p>
 
+                                <!-- <p class="mt-1 text-2xl font-extrabold text-[#0870bd]">
+                                    {{ price(v.sale_price, v.price_note) }}
+                                </p> -->
+                                <!-- Price -->
+                                <div class="mt-2 min-h-[3.5rem]">
+                                    <div
+                                        class="flex flex-wrap items-center gap-x-2 gap-y-1"
+                                    >
+                                        <p
+                                            class="text-2xl font-extrabold leading-none text-[#0870bd]"
+                                        >
+                                            {{
+                                                price(
+                                                    v.sale_price,
+                                                    v.price_note,
+                                                )
+                                            }}
+                                        </p>
+                                        <span
+                                            v-if="discount(v)"
+                                            class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold leading-none text-red-600"
+                                        >
+                                            {{ discount(v).percent }}% OFF
+                                        </span>
+                                    </div>
+
+                                    <p
+                                        v-if="discount(v)"
+                                        class="mt-1.5 flex items-center gap-2 text-sm"
+                                    >
+                                        <span
+                                            class="text-slate-400 line-through"
+                                        >
+                                            PKR
+                                            {{
+                                                discount(v).orig.toLocaleString(
+                                                    "en-PK",
+                                                )
+                                            }}
+                                        </span>
+                                        <span
+                                            class="font-semibold text-emerald-600"
+                                        >
+                                            Save PKR
+                                            {{
+                                                discount(v).save.toLocaleString(
+                                                    "en-PK",
+                                                )
+                                            }}
+                                        </span>
+                                    </p>
+                                </div>
+                                <!-- Specs: 2-column grid -->
                                 <dl
-                                    class="mt-4 divide-y divide-slate-100 border-y border-slate-100 text-sm"
+                                    class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-sm"
                                 >
                                     <div
                                         v-for="spec in vehicleSpecs(v)"
                                         :key="spec.label"
-                                        class="flex justify-between gap-3 py-2"
+                                        class="min-w-0"
                                     >
-                                        <dt class="text-slate-500">
+                                        <dt
+                                            class="text-xs uppercase tracking-wide text-slate-400"
+                                        >
                                             {{ spec.label }}
                                         </dt>
                                         <dd
@@ -869,21 +1369,22 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             {{ spec.value || "-" }}
                                         </dd>
                                     </div>
-                                    <div
-                                        class="flex items-center justify-between gap-3 py-2"
-                                    >
-                                        <dt class="text-slate-500">
-                                            Document status
-                                        </dt>
-                                        <dd
-                                            class="rounded px-2.5 py-0.5 text-xs font-semibold"
-                                            :class="
-                                                v.documents === 'Available'
-                                                    ? 'bg-emerald-50 text-emerald-700'
-                                                    : 'bg-amber-50 text-amber-700'
-                                            "
+                                    <div class="min-w-0">
+                                        <dt
+                                            class="text-xs uppercase tracking-wide text-slate-400"
                                         >
-                                            {{ v.documents }}
+                                            Documents
+                                        </dt>
+                                        <dd>
+                                            <span
+                                                class="inline-block rounded px-2.5 py-0.5 text-xs font-semibold"
+                                                :class="
+                                                    v.documents === 'Available'
+                                                        ? 'bg-emerald-50 text-emerald-700'
+                                                        : 'bg-amber-50 text-amber-700'
+                                                "
+                                                >{{ v.documents }}</span
+                                            >
                                         </dd>
                                     </div>
                                 </dl>
@@ -898,7 +1399,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 >
 
                                 <div
-                                    class="mt-auto grid grid-cols-2 gap-3 pt-4"
+                                    class="mt-auto grid grid-cols-2 gap-3 pt-5"
                                 >
                                     <span
                                         v-if="v.status === 'Sold'"
@@ -951,136 +1452,150 @@ onUnmounted(() => timers.forEach(clearInterval));
             <!-- ============================= CLIENTS ============================= -->
             <section
                 id="clients"
-                class="relative isolate scroll-mt-24 overflow-hidden bg-[linear-gradient(135deg,#000000_0%,#02101c_35%,#06355a_75%,#0a6cb5_100%)] py-5 sm:py-20"
+                class="scroll-mt-24 overflow-hidden bg-slate-50 py-5 sm:py-20"
             >
-                <!-- Light effects -->
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute inset-0 -z-10"
-                >
-                    <div
-                        class="absolute -left-32 top-0 h-[32rem] w-[32rem] animate-pulse rounded-full bg-[radial-gradient(closest-side,rgba(10,127,212,0.45),transparent)] [animation-duration:7s] motion-reduce:animate-none"
-                    ></div>
-                    <div
-                        class="absolute -right-32 bottom-0 h-[32rem] w-[32rem] animate-pulse rounded-full bg-[radial-gradient(closest-side,rgba(56,189,248,0.40),transparent)] [animation-delay:-3s] [animation-duration:7s] motion-reduce:animate-none"
-                    ></div>
-                    <div
-                        class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
-                    ></div>
-                </div>
-
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
-                    <div v-reveal class="mx-auto max-w-3xl text-center">
-                        <h2
-                            class="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl"
+                    <div v-reveal class="mx-auto max-w-5xl text-center">
+                        <span
+                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
                         >
-                            Great deals end with happy drivers
+                            <span
+                                class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
+                            ></span>
+                            Client Stories
+                        </span>
+                        <h2
+                            class="text-balance text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                        >
+                            The Smiles Behind Every
+                            <span class="text-[#0870bd]">Successful Deal</span>
                         </h2>
                         <span
-                            aria-hidden="true"
-                            class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#0a7fd4] to-sky-300"
+                            class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
                         ></span>
                         <p
-                            class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-200"
+                            class="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg"
                         >
-                            From first cars to full fleets, Texans trust us for
-                            clear pricing, quick offers and paperwork that
-                            doesn't drag on.
+                            From the first showroom visit to the moment they
+                            drive away, our customers make every deal
+                            meaningful. Read their experiences and discover the
+                            service, value, and confidence that make buying with
+                            us special.
                         </p>
                     </div>
 
-                    <div
-                        class="mt-14 grid items-stretch gap-8 md:grid-cols-2 lg:grid-cols-3"
-                    >
-                        <div
-                            v-for="(c, i) in clientList"
-                            :key="c.id ?? i"
-                            v-reveal="(i % 3) * 100"
-                        >
-                            <article
-                                class="group flex h-full flex-col overflow-hidden rounded-md bg-white shadow-lg shadow-black/40 ring-1 ring-white/10 transition duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-sky-400/30 hover:ring-sky-400/70 motion-reduce:transform-none motion-reduce:transition-none"
+                    <!-- Marquee -->
+                    <div class="clients-marquee mt-6">
+                        <div class="clients-track">
+                            <div
+                                v-for="(c, i) in marqueeClients"
+                                :key="`${c.id ?? 'c'}-${i}`"
+                                class="w-[320px] shrink-0 px-3 sm:w-[360px]"
                             >
-                                <!-- Top image -->
-                                <header
-                                    class="relative h-56 shrink-0 overflow-hidden bg-gradient-to-br from-[#0a7fd4] to-[#02101c]"
+                                <article
+                                    class="group relative flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
                                 >
-                                    <img
-                                        v-if="logoUrl(c)"
-                                        :src="logoUrl(c)"
-                                        :alt="c.showroom_name"
-                                        loading="lazy"
-                                        class="h-full w-full object-cover transition duration-700 group-hover:scale-110 motion-reduce:transform-none"
-                                        @error="(e) => { e.target.style.display = 'none'; }"
-                                    />
-                                    <span
-                                        v-else
-                                        aria-hidden="true"
-                                        class="flex h-full items-center justify-center pb-8 text-8xl font-black text-white/25 transition duration-500 group-hover:scale-110"
-                                    >
-                                        {{ c.showroom_name?.charAt(0) }}
-                                    </span>
+                                    <div class="flex flex-1 flex-col p-5">
+                                        <!-- Logo circle + name + stars -->
+                                        <div class="flex items-center gap-4">
+                                            <div
+                                                class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-[#0870bd] to-[#02101c] shadow-md ring-2 ring-sky-100"
+                                            >
+                                                <img
+                                                    v-if="logoUrl(c)"
+                                                    :src="logoUrl(c)"
+                                                    :alt="c.showroom_name"
+                                                    loading="lazy"
+                                                    class="h-full w-full object-cover"
+                                                    @error="
+                                                        (e) => {
+                                                            e.target.style.display =
+                                                                'none';
+                                                        }
+                                                    "
+                                                />
+                                                <span
+                                                    v-else
+                                                    class="text-2xl font-black text-white"
+                                                >
+                                                    {{
+                                                        c.showroom_name?.charAt(
+                                                            0,
+                                                        )
+                                                    }}
+                                                </span>
+                                            </div>
 
-                                    <div
-                                        aria-hidden="true"
-                                        class="absolute inset-0 bg-gradient-to-t from-[#02101c]/90 via-[#02101c]/20 to-transparent"
-                                    ></div>
+                                            <div class="min-w-0">
+                                                <h3
+                                                    class="truncate text-lg font-bold text-[#02101c]"
+                                                >
+                                                    {{ c.showroom_name }}
+                                                </h3>
+                                                <div
+                                                    v-if="c.rating"
+                                                    aria-hidden="true"
+                                                    class="mt-0.5 flex gap-0.5 text-base"
+                                                >
+                                                    <span
+                                                        v-for="n in 5"
+                                                        :key="n"
+                                                        :class="
+                                                            n <= c.rating
+                                                                ? 'text-amber-400'
+                                                                : 'text-slate-200'
+                                                        "
+                                                        >★</span
+                                                    >
+                                                </div>
+                                            </div>
+                                        </div>
 
-                                    <h3
-                                        class="absolute inset-x-0 bottom-0 truncate px-7 pb-5 text-2xl font-bold text-white"
-                                    >
-                                        {{ c.showroom_name }}
-                                    </h3>
-                                </header>
-
-                                <!-- Review -->
-                                <div class="flex-1 px-7 pt-6">
-                                    <div
-                                        v-if="c.rating"
-                                        aria-hidden="true"
-                                        class="flex gap-1 text-lg"
-                                    >
-                                        <span
-                                            v-for="n in 5"
-                                            :key="n"
-                                            :class="
-                                                n <= c.rating
-                                                    ? 'text-amber-400'
-                                                    : 'text-slate-200'
-                                            "
-                                            >★</span
+                                        <!-- Review -->
+                                        <blockquote
+                                            class="relative mt-5 rounded-md bg-sky-50 px-4 py-3 text-sm leading-6 text-[#02101c]"
                                         >
+                                            <span
+                                                aria-hidden="true"
+                                                class="absolute -top-2 left-3 text-3xl font-black leading-none text-[#0870bd]"
+                                                >“</span
+                                            >
+                                            <span class="line-clamp-4 pt-1">{{
+                                                plainText(c.review)
+                                            }}</span>
+                                        </blockquote>
+
+                                        <!-- Person -->
+                                        <footer
+                                            v-if="c.person_name"
+                                            class="mt-auto flex items-center gap-3 border-t border-slate-100 pt-4"
+                                        >
+                                            <span
+                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0870bd] to-[#02101c] text-sm font-bold text-white"
+                                            >
+                                                {{ c.person_name.charAt(0) }}
+                                            </span>
+                                            <div class="min-w-0">
+                                                <p
+                                                    class="truncate font-bold text-[#02101c]"
+                                                >
+                                                    {{ c.person_name }}
+                                                </p>
+                                                <p
+                                                    class="truncate text-sm font-medium text-[#0870bd]"
+                                                >
+                                                    {{ c.person_role }}
+                                                </p>
+                                            </div>
+                                        </footer>
+                                        <div v-else class="mt-auto"></div>
                                     </div>
-                                    <blockquote
-                                        class="mt-3 leading-7 text-slate-600"
-                                    >
-                                        “{{ plainText(c.review) }}”
-                                    </blockquote>
-                                </div>
 
-                                <!-- Person -->
-                                <footer
-                                    v-if="c.person_name"
-                                    class="mx-7 mt-6 flex items-center gap-3 border-t border-slate-100 py-5"
-                                >
                                     <span
-                                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0a7fd4] to-[#054a7a] font-bold text-white ring-4 ring-sky-50"
-                                    >
-                                        {{ c.person_name.charAt(0) }}
-                                    </span>
-                                    <div class="min-w-0">
-                                        <p
-                                            class="truncate font-bold text-slate-950"
-                                        >
-                                            {{ c.person_name }}
-                                        </p>
-                                        <p
-                                            class="truncate text-sm font-medium text-[#0870bd]"
-                                        >
-                                            {{ c.person_role }}
-                                        </p>
-                                    </div>
-                                </footer>
-                            </article>
+                                        class="h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] to-[#0870bd] transition duration-500 group-hover:scale-x-100"
+                                    ></span>
+                                </article>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1089,7 +1604,7 @@ onUnmounted(() => timers.forEach(clearInterval));
             <!-- ============================= GALLERY ============================= -->
             <section
                 id="gallery"
-                class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50 to-white py-5 sm:py-20"
+                class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50 to-white py-16 sm:py-24"
             >
                 <div
                     aria-hidden="true"
@@ -1097,278 +1612,376 @@ onUnmounted(() => timers.forEach(clearInterval));
                 ></div>
 
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                    <!-- Centered header -->
                     <div
                         v-reveal
-                        class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+                        class="mx-auto flex max-w-3xl flex-col items-center text-center"
                     >
-                        <div>
-                            <h2
-                                class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
-                            >
-                                Fresh from our showroom floor
-                            </h2>
-                            <span
-                                aria-hidden="true"
-                                class="mt-4 block h-1 w-20 rounded-full bg-gradient-to-r from-[#0a7fd4] to-sky-300"
-                            ></span>
-                            <p class="mt-4 text-lg text-slate-600">
-                                Take a look inside our showroom and our latest
-                                handovers.
-                            </p>
-                        </div>
-                    </div>
-                    <TransitionGroup
-                        name="card"
-                        tag="div"
-                        class="relative mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5"
-                    >
-                        <button
-                            v-for="(g, gi) in filteredGallery"
-                            :key="g.id ?? g.src ?? gi"
-                            type="button"
-                            :aria-label="g.label"
-                            class="group relative block aspect-[3/2] w-full overflow-hidden rounded-md bg-slate-200 shadow-md shadow-slate-300/50 transition duration-500 hover:shadow-2xl hover:shadow-[#0a7fd4]/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#0870bd]"
-                            @click="lightbox = g"
+                        <span
+                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
                         >
-                            <img
-                                :src="g.src"
-                                :alt="g.label"
-                                loading="lazy"
-                                class="absolute inset-0 block h-full w-full object-cover object-center transition duration-700 group-hover:scale-105 motion-reduce:transform-none"
-                                @error="(e) => { e.target.style.display = 'none'; }"
-                            />
-
                             <span
-                                class="absolute inset-0 bg-[#054a7a]/0 transition group-hover:bg-[#054a7a]/25"
+                                class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                        </button>
-                    </TransitionGroup>
-                </div>
+                            Our Gallery
+                        </span>                                        
+                    <h2
+                        class="mt-4 text-3xl font-black tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                    >
+                        A Closer Look at Our
+                        <span
+                            class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
+                        >
+                            Showroom & Happy Moments
+                        </span>
+                    </h2>
 
-                <!-- Lightbox -->
-                <Transition name="fade">
+                    <span
+                        aria-hidden="true"
+                        class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
+                    ></span>
+
+                    <p class="mt-5 text-base leading-7 text-slate-600 sm:text-lg">
+                        Explore our showroom, discover our latest vehicle arrivals, and see
+                        the happy moments of customers driving away with their new rides.
+                        Every picture tells a story of trust and satisfaction.
+                    </p>
+
+                    </div>
+
+                    <!-- Category filter -->
                     <div
-                        v-if="lightbox"
-                        class="fixed inset-0 z-[100] flex items-center justify-center bg-[#02101c]/95 p-4 backdrop-blur sm:p-8"
-                        role="dialog"
-                        aria-modal="true"
-                        :aria-label="lightbox.label"
-                        @click.self="lightbox = null"
+                        v-reveal
+                        class="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3"
                     >
                         <button
+                            v-for="f in galleryFilters"
+                            :key="f"
                             type="button"
-                            class="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-950 transition hover:bg-sky-100"
-                            aria-label="Close"
-                            @click="lightbox = null"
-                        >
-                            <svg
-                                class="h-6 w-6"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    :d="icons.close"
-                                />
-                            </svg>
-                        </button>
-
-                        <!-- Previous -->
-                        <button
-                            type="button"
-                            aria-label="Previous image"
-                            class="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
-                            @click="
-                                lightbox =
-                                    filteredGallery[
-                                        (filteredGallery.indexOf(lightbox) -
-                                            1 +
-                                            filteredGallery.length) %
-                                            filteredGallery.length
-                                    ]
+                            :aria-pressed="galleryFilter === f"
+                            class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
+                            :class="
+                                galleryFilter === f
+                                    ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
+                                    : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 hover:bg-white hover:text-[#0870bd]'
                             "
+                            @click="galleryFilter = f"
                         >
-                            ‹
+                            {{ f }}
                         </button>
-
-                        <!-- Next -->
-                        <button
-                            type="button"
-                            aria-label="Next image"
-                            class="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
-                            @click="
-                                lightbox =
-                                    filteredGallery[
-                                        (filteredGallery.indexOf(lightbox) +
-                                            1) %
-                                            filteredGallery.length
-                                    ]
-                            "
-                        >
-                            ›
-                        </button>
-
-                        <figure
-                            class="max-w-5xl overflow-hidden rounded-3xl bg-black text-white shadow-2xl shadow-[#0a7fd4]/20"
-                        >
-                            <img
-                                :src="(lightbox.src || '').replace('w=900', 'w=1600')"
-                                :alt="lightbox.label"
-                                class="max-h-[75vh] w-full object-contain"
-                            />
-                            <figcaption
-                                class="flex items-center justify-between gap-4 px-6 py-4"
-                            >
-                                <span class="font-semibold">{{
-                                    lightbox.label
-                                }}</span>
-                                <span class="text-sm text-white/60"
-                                    >{{
-                                        filteredGallery.indexOf(lightbox) + 1
-                                    }}
-                                    / {{ filteredGallery.length }}</span
-                                >
-                            </figcaption>
-                        </figure>
-                    </div>
-                </Transition>
-            </section>
-
-            <!-- ======================== SECTION 1: FAQ ======================== -->
-            <section
-                id="faq"
-                class="relative scroll-mt-24 overflow-hidden bg-white py-10 sm:py-16 lg:py-20"
-            >
-                <!-- background glow -->
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute -left-40 top-0 h-[28rem] w-[28rem] rounded-full bg-[#0a7fd4]/10 blur-3xl"
-                ></div>
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute -right-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
-                ></div>
-
-                <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
-                    <!-- Title + description -->
-                    <div v-reveal class="mx-auto max-w-2xl text-center">
-                        <h2
-                            class="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
-                        >
-                            Frequently Asked Questions
-                        </h2>
-
-                        <p
-                            class="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-slate-600"
-                        >
-                            Everything you need to know about buying, selling,
-                            and choosing your next vehicle with confidence at
-                            <strong class="font-bold text-[#0870bd]"
-                                >Royal Sparks</strong
-                            >.
-                        </p>
                     </div>
 
-                    <!-- Accordion -->
-                    <div v-reveal class="mx-auto mt-10 max-w-3xl lg:mt-14">
+                    <!-- Infinite marquee rows (full width) -->
+                    <div
+                        :key="galleryFilter"
+                        class="gallery-mask mt-10 space-y-2 overflow-hidden"
+                    >
                         <div
-                            class="divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl shadow-slate-900/5"
+                            v-for="(row, ri) in galleryRows"
+                            :key="row.key"
+                            class="marquee gallery-enter"
+                            :style="{ animationDelay: ri * 0.2 + 's' }"
                         >
                             <div
-                                v-for="(f, i) in faqs"
-                                :key="f.q"
-                                class="relative transition-colors duration-300"
+                                class="marquee-track"
                                 :class="
-                                    openFaq === i
-                                        ? 'bg-sky-50/60'
-                                        : 'hover:bg-slate-50'
+                                    row.dir === 'right'
+                                        ? 'marquee-right'
+                                        : 'marquee-left'
                                 "
                             >
-                                <!-- accent bar -->
-                                <span
-                                    aria-hidden="true"
-                                    class="absolute left-0 top-0 w-1 rounded-r-full bg-[#0870bd] transition-all duration-500 ease-out motion-reduce:transition-none"
-                                    :class="
-                                        openFaq === i
-                                            ? 'h-full opacity-100'
-                                            : 'h-0 opacity-0'
-                                    "
-                                ></span>
-
-                                <h3>
+                                <template v-for="copy in 2" :key="copy">
                                     <button
-                                        type="button"
-                                        :id="`faq-btn-${i}`"
-                                        :aria-controls="`faq-panel-${i}`"
-                                        :aria-expanded="openFaq === i"
-                                        class="group flex w-full items-center justify-between gap-4 px-5 py-5 text-left font-semibold text-slate-950 outline-none transition focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#0a7fd4]/30 sm:px-6"
-                                        @click="
-                                            openFaq = openFaq === i ? null : i
+                                        v-for="(g, i) in row.items"
+                                        :key="
+                                            copy + '-' + (g.id ?? i) + '-' + i
                                         "
+                                        type="button"
+                                        :aria-label="g.label"
+                                        :aria-hidden="copy === 2"
+                                        :tabindex="copy === 2 ? -1 : 0"
+                                        class="gallery-card group relative mr-6 block h-48 w-64 shrink-0 overflow-hidden rounded-2xl bg-slate-200 sm:h-60 sm:w-80"
+                                        @click="lightbox = g"
                                     >
-                                        <span
-                                            class="transition-colors duration-300"
-                                            :class="
-                                                openFaq === i
-                                                    ? 'text-[#0870bd]'
-                                                    : 'group-hover:text-[#0870bd]'
+                                        <img
+                                            :src="g.src"
+                                            :alt="g.label"
+                                            loading="lazy"
+                                            draggable="false"
+                                            class="gallery-img absolute inset-0 h-full w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none"
+                                            @error="
+                                                (e) =>
+                                                    (e.target.style.display =
+                                                        'none')
                                             "
-                                            >{{ f.q }}</span
-                                        >
+                                        />
 
-                                        <!-- plus turns into minus -->
+                                        <!-- shine sweep (hover only) -->
                                         <span
-                                            class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 motion-reduce:transition-none"
-                                            :class="
-                                                openFaq === i
-                                                    ? 'rotate-180 bg-[#0870bd] text-white shadow-lg shadow-[#0a7fd4]/30'
-                                                    : 'bg-sky-50 text-[#0870bd] group-hover:bg-[#0870bd] group-hover:text-white'
-                                            "
+                                            class="gallery-shine pointer-events-none absolute inset-0"
+                                        ></span>
+
+                                        <!-- bottom gradient (hover only, so images stay clear) -->
+                                        <span
+                                            class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#02101c]/75 to-transparent opacity-0 transition duration-500 group-hover:opacity-100"
+                                        ></span>
+
+                                        <!-- category chip -->
+                                        <span
+                                            class="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0870bd] shadow-md"
                                         >
-                                            <span
-                                                class="absolute h-0.5 w-3.5 rounded-full bg-current"
-                                            ></span>
-                                            <span
-                                                class="absolute h-3.5 w-0.5 rounded-full bg-current transition-transform duration-300 motion-reduce:transition-none"
-                                                :class="
-                                                    openFaq === i
-                                                        ? 'scale-y-0'
-                                                        : 'scale-y-100'
-                                                "
-                                            ></span>
+                                            {{ g.category }}
+                                        </span>
+
+                                        <!-- label (hover only) -->
+                                        <span
+                                            class="absolute inset-x-0 bottom-0 translate-y-3 p-4 text-left text-sm font-semibold text-white opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100"
+                                        >
+                                            {{ g.label }}
                                         </span>
                                     </button>
-                                </h3>
-
-                                <!-- smooth height animation -->
-                                <div
-                                    :id="`faq-panel-${i}`"
-                                    role="region"
-                                    :aria-labelledby="`faq-btn-${i}`"
-                                    :inert="openFaq !== i"
-                                    class="grid transition-[grid-template-rows,opacity] duration-500 ease-out motion-reduce:transition-none"
-                                    :class="
-                                        openFaq === i
-                                            ? 'grid-rows-[1fr] opacity-100'
-                                            : 'grid-rows-[0fr] opacity-0'
-                                    "
-                                >
-                                    <div class="overflow-hidden">
-                                        <p
-                                            class="px-5 pb-6 pr-16 leading-7 text-slate-600 sm:px-6 sm:pr-20"
-                                        >
-                                            {{ f.a }}
-                                        </p>
-                                    </div>
-                                </div>
+                                </template>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Lightbox -->
+                    <Transition name="fade">
+                        <div
+                            v-if="lightbox"
+                            class="fixed inset-0 z-[100] flex items-center justify-center bg-[#02101c]/95 p-4 backdrop-blur sm:p-8"
+                            role="dialog"
+                            aria-modal="true"
+                            :aria-label="lightbox.label"
+                            @click.self="lightbox = null"
+                        >
+                            <button
+                                type="button"
+                                class="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-950 transition hover:bg-sky-100"
+                                aria-label="Close"
+                                @click="lightbox = null"
+                            >
+                                <svg
+                                    class="h-6 w-6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        :d="icons.close"
+                                    />
+                                </svg>
+                            </button>
+
+                            <!-- Previous -->
+                            <button
+                                type="button"
+                                aria-label="Previous image"
+                                class="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
+                                @click="
+                                    lightbox =
+                                        filteredGallery[
+                                            (filteredGallery.indexOf(lightbox) -
+                                                1 +
+                                                filteredGallery.length) %
+                                                filteredGallery.length
+                                        ]
+                                "
+                            >
+                                ‹
+                            </button>
+
+                            <!-- Next -->
+                            <button
+                                type="button"
+                                aria-label="Next image"
+                                class="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
+                                @click="
+                                    lightbox =
+                                        filteredGallery[
+                                            (filteredGallery.indexOf(lightbox) +
+                                                1) %
+                                                filteredGallery.length
+                                        ]
+                                "
+                            >
+                                ›
+                            </button>
+
+                            <figure
+                                class="max-w-5xl overflow-hidden rounded-3xl bg-black text-white shadow-2xl shadow-[#0a7fd4]/20"
+                            >
+                                <img
+                                    :src="
+                                        (lightbox.src || '').replace(
+                                            'w=900',
+                                            'w=1600',
+                                        )
+                                    "
+                                    :alt="lightbox.label"
+                                    class="max-h-[75vh] w-full object-contain"
+                                />
+                                <figcaption
+                                    class="flex items-center justify-between gap-4 px-6 py-4"
+                                >
+                                    <span class="font-semibold">{{
+                                        lightbox.label
+                                    }}</span>
+                                    <span class="text-sm text-white/60">
+                                        {{
+                                            filteredGallery.indexOf(lightbox) +
+                                            1
+                                        }}
+                                        / {{ filteredGallery.length }}
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        </div>
+                    </Transition>
                 </div>
             </section>
+
+           <!-- ============================= FAQ ============================= -->
+<section
+    id="faq"
+    class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50/60 to-white sm:py-24"
+>
+    <!-- background glow -->
+    <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -left-40 top-0 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#0a7fd4]/10 blur-3xl"
+    ></div>
+    <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-40 bottom-0 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
+    ></div>
+
+    <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
+        <!-- Centered header -->
+        <div v-reveal class="mx-auto flex max-w-2xl flex-col items-center text-center">
+            <span
+                class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+            >
+                <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
+                FAQs
+            </span>
+
+            <h2 class="mt-4 text-balance text-3xl font-black tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl">
+                Frequently Asked
+                <span class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent">
+                    Questions
+                </span>
+            </h2>
+
+            <span
+                aria-hidden="true"
+                class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
+            ></span>
+
+            <p class="mt-5 max-w-xl text-pretty text-base leading-7 text-slate-600 sm:text-lg">
+                Everything you need to know about buying, selling, and choosing
+                your next vehicle with confidence at
+                <strong class="font-bold text-[#0870bd]">Royal Sparks</strong>.
+            </p>
+        </div>
+
+        <!-- Accordion -->
+        <div v-reveal class="mx-auto mt-10 max-w-3xl sm:space-y-4 lg:mt-2">
+            <div
+                v-for="(f, i) in faqs"
+                :key="f.q"
+                class="relative overflow-hidden rounded-md border bg-white transition-all duration-300 motion-reduce:transition-none"
+                :class="
+                    openFaq === i
+                        ? 'border-[#0870bd]/30 shadow-xl shadow-[#0870bd]/10'
+                        : 'border-slate-200 shadow-sm hover:border-[#0870bd]/30 hover:shadow-md'
+                "
+            >
+                <!-- accent bar -->
+                <span
+                    aria-hidden="true"
+                    class="absolute left-0 top-0 w-1 bg-gradient-to-b from-[#0870bd] to-[#02101c] transition-all duration-500 ease-out motion-reduce:transition-none"
+                    :class="openFaq === i ? 'h-full opacity-100' : 'h-0 opacity-0'"
+                ></span>
+
+                <h3>
+                    <button
+                        type="button"
+                        :id="`faq-btn-${i}`"
+                        :aria-controls="`faq-panel-${i}`"
+                        :aria-expanded="openFaq === i"
+                        class="group flex w-full items-center gap-2 px-5 py-1 text-left outline-none transition focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#0a7fd4]/30 sm:px-6 sm:py-5"
+                        @click="openFaq = openFaq === i ? null : i"
+                    >
+                        <!-- number -->
+                        <span
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all duration-300 motion-reduce:transition-none"
+                            :class="
+                                openFaq === i
+                                    ? 'bg-gradient-to-br from-[#0870bd] to-[#02101c] text-white shadow-md shadow-[#0870bd]/30'
+                                    : 'bg-sky-50 text-[#0870bd] group-hover:bg-[#0870bd]/15'
+                            "
+                        >
+                            {{ String(i + 1).padStart(2, "0") }}
+                        </span>
+
+                        <!-- question -->
+                        <span
+                            class="flex-1 text-base font-semibold leading-snug transition-colors duration-300 sm:text-lg"
+                            :class="
+                                openFaq === i
+                                    ? 'text-[#0870bd]'
+                                    : 'text-slate-950 group-hover:text-[#0870bd]'
+                            "
+                        >
+                            {{ f.q }}
+                        </span>
+
+                        <!-- plus / minus icon -->
+                        <span
+                            class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 motion-reduce:transition-none"
+                            :class="
+                                openFaq === i
+                                    ? 'bg-[#0870bd] text-white shadow-lg shadow-[#0a7fd4]/30'
+                                    : 'bg-sky-50 text-[#0870bd] group-hover:bg-[#0870bd] group-hover:text-white'
+                            "
+                        >
+                            <span class="absolute h-0.5 w-3.5 rounded-full bg-current"></span>
+                            <span
+                                class="absolute h-3.5 w-0.5 rounded-full bg-current transition-transform duration-300 motion-reduce:transition-none"
+                                :class="openFaq === i ? 'scale-y-0' : 'scale-y-100'"
+                            ></span>
+                        </span>
+                    </button>
+                </h3>
+
+                <!-- smooth height animation -->
+                <div
+                    :id="`faq-panel-${i}`"
+                    role="region"
+                    :aria-labelledby="`faq-btn-${i}`"
+                    :inert="openFaq !== i"
+                    class="grid transition-[grid-template-rows,opacity] duration-500 ease-out motion-reduce:transition-none"
+                    :class="
+                        openFaq === i
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0'
+                    "
+                >
+                    <div class="overflow-hidden">
+                        <!-- left padding lines the answer up with the question text -->
+                        <p class="pb-6 pl-[4.75rem] pr-5 leading-7 text-slate-600 sm:pl-20 sm:pr-8">
+                            {{ f.a }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
             <!-- ======================== SECTION 2: CONTACT US ======================== -->
             <section

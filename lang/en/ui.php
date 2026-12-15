@@ -484,7 +484,7 @@ return [
         'condition_new' => 'New',
         'condition_used' => 'Used',
         'price' => 'Price (PKR)',
-        'purchase_price' => 'Purchase price (PKR)',
+        'purchase_price' => 'Original price (PKR)',
         'sale_price' => 'Sale Price',
         'placeholder_price_note' => 'e.g. Negotiable',
         'city' => 'City',
