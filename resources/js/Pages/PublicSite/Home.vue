@@ -753,7 +753,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     class="relative mx-auto w-full max-w-7xl px-5 py-4 sm:px-6 lg:px-8"
                 >
                     <p
-                        class="hero-in inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs backdrop-blur sm:text-sm [@media(max-height:620px)]:hidden"
+                        class="hero-in inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] backdrop-blur sm:text-xs lg:text-sm [@media(max-height:620px)]:hidden"
                         style="animation-delay: 0.1s"
                     >
                         <span class="relative flex h-2 w-2 shrink-0">
@@ -790,7 +790,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     </p>
 
                     <h1
-                        class="hero-in mt-[2vh] max-w-3xl text-[length:clamp(2rem,min(8vw,8vh),4.5rem)] font-extrabold leading-[1.08] tracking-tight"
+                        class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                         style="animation-delay: 0.2s"
                     >
                         <span class="block">Find Your Perfect</span>
@@ -809,7 +809,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     </h1>
 
                     <p
-                        class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-lg sm:leading-8"
+                        class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg"
                         style="animation-delay: 0.3s"
                     >
                         Discover quality vehicles at exceptional value. Find the
@@ -861,12 +861,12 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                             <div class="flex min-w-0 flex-col-reverse">
                                 <dt
-                                    class="text-[10px] leading-4 text-white/70 sm:text-xs"
+                                    class="text-[10px] leading-4 text-white/70 sm:text-[11px] lg:text-xs"
                                 >
                                     {{ st.label }}
                                 </dt>
                                 <dd
-                                    class="text-lg font-bold tabular-nums sm:text-2xl"
+                                    class="text-base font-bold tabular-nums sm:text-lg md:text-xl lg:text-2xl"
                                 >
                                     {{ counters[i].toLocaleString("en-US")
                                     }}{{ st.suffix }}
@@ -885,7 +885,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
                     <div v-reveal class="mx-auto max-w-2xl text-center">
                         <span
-                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
                         >
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
@@ -893,7 +893,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             Services We Offer
                         </span>
                         <h2
-                            class="text-balance text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                            class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
                             Beyond Buying & Selling
                             <span class="text-[#0870bd]"
@@ -904,7 +904,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
                         ></span>
                         <p
-                            class="mt-4 text-base leading-7 text-slate-600 sm:text-lg"
+                            class="mt-4 text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
                             Explore professional vehicle services designed
                             around your needs. From inspection and verification
@@ -992,7 +992,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             </svg>
                                         </button>
                                         <span
-                                            class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white"
+                                            class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-white sm:text-xs"
                                         >
                                             {{ (galleryIndex[s.key] || 0) + 1 }}
                                             / {{ s.images.length }}
@@ -1007,7 +1007,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             class="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#02101c] to-[#0870bd]"
                                         ></span>
                                         <h3
-                                            class="min-w-0 text-lg font-bold leading-snug text-[#02101c]"
+                                            class="min-w-0 text-base font-bold leading-snug text-[#02101c] md:text-lg"
                                         >
                                             {{ s.title }}
                                         </h3>
@@ -1015,7 +1015,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                                     <p
                                         v-if="s.text"
-                                        class="mt-3 line-clamp-3 text-sm leading-6 text-slate-600"
+                                        class="mt-3 line-clamp-3 text-[13px] leading-6 text-slate-600 md:text-sm"
                                     >
                                         {{ s.text }}
                                     </p>
@@ -1023,7 +1023,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     <!-- Meta title tag -->
                                     <p
                                         v-if="s.meta_title"
-                                        class="mt-3 flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-xs font-medium leading-5 text-[#02101c]"
+                                        class="mt-3 flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-[11px] font-medium leading-5 text-[#02101c] sm:text-xs"
                                     >
                                         <svg
                                             class="mt-0.5 h-4 w-4 shrink-0 text-[#0870bd]"
@@ -1044,7 +1044,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     <!-- Button (whole card stays clickable through the overlay) -->
                                     <a
                                         href="#contact"
-                                        class="mt-auto flex items-center justify-center gap-2 rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-sm font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40 after:absolute after:inset-0 focus-visible:underline"
+                                        class="mt-auto flex items-center justify-center gap-2 rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-xs font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40 after:absolute after:inset-0 focus-visible:underline md:text-sm"
                                         :class="{ 'mt-5': true }"
                                     >
                                         <span class="!text-white"
@@ -1081,7 +1081,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <div class="flex flex-col items-center text-center">
                         <div v-reveal class="mx-auto max-w-3xl">
                             <span
-                                class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+                                class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
                             >
                                 <span
                                     class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
@@ -1090,7 +1090,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </span>
 
                             <h2
-                                class="mt-4 text-4xl font-black tracking-tight text-[#02101c] sm:text-5xl lg:text-6xl"
+                                class="mt-4 text-2xl font-black tracking-tight text-[#02101c] sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl"
                             >
                                 Your Dream Ride Is Closer
                                 <span
@@ -1106,7 +1106,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             ></span>
 
                             <p
-                                class="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg"
+                                class="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                             >
                                 Discover exceptional vehicles at prices worth
                                 driving home for. Explore our latest collection,
@@ -1123,7 +1123,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <button
                                 type="button"
                                 :aria-pressed="activeCategoryId === null"
-                                class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
+                                class="rounded-full px-6 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
                                 :class="
                                     activeCategoryId === null
                                         ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
@@ -1142,7 +1142,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 :key="c.id"
                                 type="button"
                                 :aria-pressed="activeCategoryId === c.id"
-                                class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
+                                class="rounded-full px-6 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
                                 :class="
                                     activeCategoryId === c.id
                                         ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
@@ -1161,7 +1161,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="mt-6"
                     >
                         <p
-                            class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500"
+                            class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:text-xs"
                         >
                             Brands
                         </p>
@@ -1171,7 +1171,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 :key="b.id"
                                 type="button"
                                 :aria-pressed="activeBrandId === b.id"
-                                class="rounded-full px-5 py-2 text-sm font-semibold transition duration-300"
+                                class="rounded-full px-5 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
                                 :class="
                                     activeBrandId === b.id
                                         ? 'bg-[#0870bd] text-white shadow-md'
@@ -1187,7 +1187,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <!-- Empty state -->
                     <p
                         v-if="!filteredVehicles.length"
-                        class="mt-10 rounded-md border border-dashed border-slate-300 py-12 text-center text-slate-500"
+                        class="mt-10 rounded-md border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500 sm:text-base"
                     >
                         No vehicles available right now.
                     </p>
@@ -1225,7 +1225,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 />
 
                                 <span
-                                    class="absolute left-3 top-3 rounded px-3 py-1 text-xs font-bold text-white shadow"
+                                    class="absolute left-3 top-3 rounded px-3 py-1 text-[11px] font-bold text-white shadow sm:text-xs"
                                     :class="
                                         statusStyles[
                                             (v.status || '').toLowerCase()
@@ -1234,7 +1234,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     >{{ v.status }}</span
                                 >
                                 <span
-                                    class="absolute right-3 top-3 rounded bg-white/95 px-3 py-1 text-xs font-semibold text-[#02101c] shadow"
+                                    class="absolute right-3 top-3 rounded bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#02101c] shadow sm:text-xs"
                                     >{{ v.category }}</span
                                 >
 
@@ -1280,7 +1280,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         </svg>
                                     </button>
                                     <span
-                                        class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white"
+                                        class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-white sm:text-xs"
                                     >
                                         {{ (vehicleIndex[v.id] || 0) + 1 }} /
                                         {{ v.images.length }}
@@ -1291,7 +1291,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <!-- Details -->
                             <div class="flex flex-1 flex-col p-5">
                                 <h3
-                                    class="truncate text-lg font-bold text-[#02101c]"
+                                    class="truncate text-base font-bold text-[#02101c] md:text-lg"
                                     :title="vehicleTitle(v)"
                                 >
                                     {{ vehicleTitle(v) }}
@@ -1306,7 +1306,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         class="flex flex-wrap items-center gap-x-2 gap-y-1"
                                     >
                                         <p
-                                            class="text-2xl font-extrabold leading-none text-[#0870bd]"
+                                            class="text-lg font-extrabold leading-none text-[#0870bd] md:text-xl xl:text-2xl"
                                         >
                                             {{
                                                 price(
@@ -1317,7 +1317,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         </p>
                                         <span
                                             v-if="discount(v)"
-                                            class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold leading-none text-red-600"
+                                            class="rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold leading-none text-red-600 sm:text-[11px] lg:text-xs"
                                         >
                                             {{ discount(v).percent }}% OFF
                                         </span>
@@ -1325,7 +1325,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                                     <p
                                         v-if="discount(v)"
-                                        class="mt-1.5 flex items-center gap-2 text-sm"
+                                        class="mt-1.5 flex items-center gap-2 text-xs md:text-sm"
                                     >
                                         <span
                                             class="text-slate-400 line-through"
@@ -1351,7 +1351,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 </div>
                                 <!-- Specs: 2-column grid -->
                                 <dl
-                                    class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-sm"
+                                    class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-xs md:text-sm"
                                 >
                                     <div
                                         v-for="spec in vehicleSpecs(v)"
@@ -1359,7 +1359,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         class="min-w-0"
                                     >
                                         <dt
-                                            class="text-xs uppercase tracking-wide text-slate-400"
+                                            class="text-[10px] uppercase tracking-wide text-slate-400 md:text-xs"
                                         >
                                             {{ spec.label }}
                                         </dt>
@@ -1371,13 +1371,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     </div>
                                     <div class="min-w-0">
                                         <dt
-                                            class="text-xs uppercase tracking-wide text-slate-400"
+                                            class="text-[10px] uppercase tracking-wide text-slate-400 md:text-xs"
                                         >
                                             Documents
                                         </dt>
                                         <dd>
                                             <span
-                                                class="inline-block rounded px-2.5 py-0.5 text-xs font-semibold"
+                                                class="inline-block rounded px-2.5 py-0.5 text-[11px] font-semibold md:text-xs"
                                                 :class="
                                                     v.documents === 'Available'
                                                         ? 'bg-emerald-50 text-emerald-700'
@@ -1394,7 +1394,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     :href="v.report"
                                     target="_blank"
                                     rel="noopener"
-                                    class="mt-3 text-sm font-semibold text-[#0870bd] hover:underline"
+                                    class="mt-3 text-xs font-semibold text-[#0870bd] hover:underline md:text-sm"
                                     >View inspection report (PDF)</a
                                 >
 
@@ -1403,13 +1403,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 >
                                     <span
                                         v-if="v.status === 'Sold'"
-                                        class="rounded bg-slate-100 py-2.5 text-center text-sm font-semibold text-slate-400"
+                                        class="rounded bg-slate-100 py-2.5 text-center text-xs font-semibold text-slate-400 md:text-sm"
                                         >Sold out</span
                                     >
                                     <a
                                         v-else
                                         href="#contact"
-                                        class="rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-center text-sm font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40"
+                                        class="rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-center text-xs font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40 md:text-sm"
                                     >
                                         <span class="!text-white"
                                             >Inquire now</span
@@ -1417,7 +1417,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     </a>
                                     <a
                                         href="#"
-                                        class="rounded border border-slate-300 py-2.5 text-center text-sm font-semibold text-[#02101c] transition hover:border-[#0870bd] hover:bg-sky-50 hover:text-[#0870bd]"
+                                        class="rounded border border-slate-300 py-2.5 text-center text-xs font-semibold text-[#02101c] transition hover:border-[#0870bd] hover:bg-sky-50 hover:text-[#0870bd] md:text-sm"
                                         >View details</a
                                     >
                                 </div>
@@ -1428,7 +1428,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <div v-reveal class="mt-12 text-center">
                         <a
                             href="#"
-                            class="group inline-flex items-center gap-2 rounded-full bg-[#02101c] px-8 py-3.5 font-semibold transition duration-300 hover:-translate-y-1 hover:bg-[#0870bd] hover:shadow-xl"
+                            class="group inline-flex items-center gap-2 rounded-full bg-[#02101c] px-8 py-3.5 text-sm font-semibold transition duration-300 hover:-translate-y-1 hover:bg-[#0870bd] hover:shadow-xl sm:text-base"
                         >
                             <span class="!text-white">View all vehicles</span>
                             <svg
@@ -1457,7 +1457,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
                     <div v-reveal class="mx-auto max-w-5xl text-center">
                         <span
-                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
                         >
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
@@ -1465,7 +1465,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             Client Stories
                         </span>
                         <h2
-                            class="text-balance text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                            class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
                             The Smiles Behind Every
                             <span class="text-[#0870bd]">Successful Deal</span>
@@ -1474,7 +1474,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
                         ></span>
                         <p
-                            class="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg"
+                            class="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
                             From the first showroom visit to the moment they
                             drive away, our customers make every deal
@@ -1516,7 +1516,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                                 />
                                                 <span
                                                     v-else
-                                                    class="text-2xl font-black text-white"
+                                                    class="text-xl font-black text-white sm:text-2xl"
                                                 >
                                                     {{
                                                         c.showroom_name?.charAt(
@@ -1528,14 +1528,14 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                                             <div class="min-w-0">
                                                 <h3
-                                                    class="truncate text-lg font-bold text-[#02101c]"
+                                                    class="truncate text-base font-bold text-[#02101c] sm:text-lg"
                                                 >
                                                     {{ c.showroom_name }}
                                                 </h3>
                                                 <div
                                                     v-if="c.rating"
                                                     aria-hidden="true"
-                                                    class="mt-0.5 flex gap-0.5 text-base"
+                                                    class="mt-0.5 flex gap-0.5 text-sm sm:text-base"
                                                 >
                                                     <span
                                                         v-for="n in 5"
@@ -1553,11 +1553,11 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                                         <!-- Review -->
                                         <blockquote
-                                            class="relative mt-5 rounded-md bg-sky-50 px-4 py-3 text-sm leading-6 text-[#02101c]"
+                                            class="relative mt-5 rounded-md bg-sky-50 px-4 py-3 text-[13px] leading-6 text-[#02101c] sm:text-sm"
                                         >
                                             <span
                                                 aria-hidden="true"
-                                                class="absolute -top-2 left-3 text-3xl font-black leading-none text-[#0870bd]"
+                                                class="absolute -top-2 left-3 text-2xl font-black leading-none text-[#0870bd] sm:text-3xl"
                                                 >“</span
                                             >
                                             <span class="line-clamp-4 pt-1">{{
@@ -1571,18 +1571,18 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             class="mt-auto flex items-center gap-3 border-t border-slate-100 pt-4"
                                         >
                                             <span
-                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0870bd] to-[#02101c] text-sm font-bold text-white"
+                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0870bd] to-[#02101c] text-xs font-bold text-white sm:text-sm"
                                             >
                                                 {{ c.person_name.charAt(0) }}
                                             </span>
                                             <div class="min-w-0">
                                                 <p
-                                                    class="truncate font-bold text-[#02101c]"
+                                                    class="truncate text-sm font-bold text-[#02101c] sm:text-base"
                                                 >
                                                     {{ c.person_name }}
                                                 </p>
                                                 <p
-                                                    class="truncate text-sm font-medium text-[#0870bd]"
+                                                    class="truncate text-xs font-medium text-[#0870bd] sm:text-sm"
                                                 >
                                                     {{ c.person_role }}
                                                 </p>
@@ -1618,7 +1618,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="mx-auto flex max-w-3xl flex-col items-center text-center"
                     >
                         <span
-                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+                            class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
                         >
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
@@ -1626,7 +1626,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             Our Gallery
                         </span>                                        
                     <h2
-                        class="mt-4 text-3xl font-black tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl"
+                        class="mt-4 text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                     >
                         A Closer Look at Our
                         <span
@@ -1641,7 +1641,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
                     ></span>
 
-                    <p class="mt-5 text-base leading-7 text-slate-600 sm:text-lg">
+                    <p class="mt-5 text-sm leading-7 text-slate-600 sm:text-base lg:text-lg">
                         Explore our showroom, discover our latest vehicle arrivals, and see
                         the happy moments of customers driving away with their new rides.
                         Every picture tells a story of trust and satisfaction.
@@ -1659,7 +1659,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             :key="f"
                             type="button"
                             :aria-pressed="galleryFilter === f"
-                            class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
+                            class="rounded-full px-6 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
                             :class="
                                 galleryFilter === f
                                     ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
@@ -1728,14 +1728,14 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                                         <!-- category chip -->
                                         <span
-                                            class="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0870bd] shadow-md"
+                                            class="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0870bd] shadow-md sm:text-[11px]"
                                         >
                                             {{ g.category }}
                                         </span>
 
                                         <!-- label (hover only) -->
                                         <span
-                                            class="absolute inset-x-0 bottom-0 translate-y-3 p-4 text-left text-sm font-semibold text-white opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100"
+                                            class="absolute inset-x-0 bottom-0 translate-y-3 p-4 text-left text-xs font-semibold text-white opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100 sm:text-sm"
                                         >
                                             {{ g.label }}
                                         </span>
@@ -1780,7 +1780,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <button
                                 type="button"
                                 aria-label="Previous image"
-                                class="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
+                                class="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-xl text-white backdrop-blur transition hover:bg-[#0870bd] sm:text-2xl"
                                 @click="
                                     lightbox =
                                         filteredGallery[
@@ -1798,7 +1798,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <button
                                 type="button"
                                 aria-label="Next image"
-                                class="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white backdrop-blur transition hover:bg-[#0870bd]"
+                                class="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-xl text-white backdrop-blur transition hover:bg-[#0870bd] sm:text-2xl"
                                 @click="
                                     lightbox =
                                         filteredGallery[
@@ -1827,10 +1827,10 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 <figcaption
                                     class="flex items-center justify-between gap-4 px-6 py-4"
                                 >
-                                    <span class="font-semibold">{{
+                                    <span class="text-sm font-semibold sm:text-base">{{
                                         lightbox.label
                                     }}</span>
-                                    <span class="text-sm text-white/60">
+                                    <span class="text-xs text-white/60 sm:text-sm">
                                         {{
                                             filteredGallery.indexOf(lightbox) +
                                             1
@@ -1863,13 +1863,13 @@ onUnmounted(() => timers.forEach(clearInterval));
         <!-- Centered header -->
         <div v-reveal class="mx-auto flex max-w-2xl flex-col items-center text-center">
             <span
-                class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#0870bd]"
+                class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
             >
                 <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
                 FAQs
             </span>
 
-            <h2 class="mt-4 text-balance text-3xl font-black tracking-tight text-[#02101c] sm:text-4xl lg:text-5xl">
+            <h2 class="mt-4 text-balance text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
                 Frequently Asked
                 <span class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent">
                     Questions
@@ -1881,7 +1881,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                 class="mx-auto mt-5 block h-1 w-20 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
             ></span>
 
-            <p class="mt-5 max-w-xl text-pretty text-base leading-7 text-slate-600 sm:text-lg">
+            <p class="mt-5 max-w-xl text-pretty text-sm leading-7 text-slate-600 sm:text-base lg:text-lg">
                 Everything you need to know about buying, selling, and choosing
                 your next vehicle with confidence at
                 <strong class="font-bold text-[#0870bd]">Royal Sparks</strong>.
@@ -1918,7 +1918,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     >
                         <!-- number -->
                         <span
-                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all duration-300 motion-reduce:transition-none"
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 motion-reduce:transition-none sm:text-sm"
                             :class="
                                 openFaq === i
                                     ? 'bg-gradient-to-br from-[#0870bd] to-[#02101c] text-white shadow-md shadow-[#0870bd]/30'
@@ -1930,7 +1930,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                         <!-- question -->
                         <span
-                            class="flex-1 text-base font-semibold leading-snug transition-colors duration-300 sm:text-lg"
+                            class="flex-1 text-[15px] font-semibold leading-snug transition-colors duration-300 sm:text-base lg:text-lg"
                             :class="
                                 openFaq === i
                                     ? 'text-[#0870bd]'
@@ -1973,7 +1973,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                 >
                     <div class="overflow-hidden">
                         <!-- left padding lines the answer up with the question text -->
-                        <p class="pb-6 pl-[4.75rem] pr-5 leading-7 text-slate-600 sm:pl-20 sm:pr-8">
+                        <p class="pb-6 pl-[4.75rem] pr-5 text-[13px] leading-7 text-slate-600 sm:pl-20 sm:pr-8 sm:text-sm lg:text-base">
                             {{ f.a }}
                         </p>
                     </div>
@@ -2002,12 +2002,12 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <!-- Title + description -->
                     <div v-reveal class="mx-auto max-w-2xl text-center">
                         <h2
-                            class="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl"
+                            class="text-balance text-xl font-bold tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
                             Let's find your next vehicle
                         </h2>
                         <p
-                            class="mx-auto mt-4 max-w-xl text-pretty text-lg text-slate-600"
+                            class="mx-auto mt-4 max-w-xl text-pretty text-sm text-slate-600 sm:text-base lg:text-lg"
                         >
                             Visit our Dallas showroom, call our team, or send a
                             message. We reply within one business day.
@@ -2020,10 +2020,10 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <!-- ============ LEFT: CONTACT DETAILS + MAP ============ -->
                         <!-- CHANGED: flex column so the map can fill the remaining height -->
                         <div v-reveal class="flex h-full flex-col">
-                            <h3 class="text-xl font-bold text-slate-950">
+                            <h3 class="text-base font-bold text-slate-950 sm:text-lg lg:text-xl">
                                 Connect with Royal Sparks
                             </h3>
-                            <p class="mt-1.5 text-sm leading-6 text-slate-600">
+                            <p class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm">
                                 Visit our showroom, speak with our team, or
                                 reach out online. We're always happy to help you
                                 find the right vehicle.
@@ -2082,11 +2082,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             class="min-w-0 flex-1 sm:grid sm:grid-cols-[8rem_1fr] sm:items-center sm:gap-4"
                                         >
                                             <span
-                                                class="block text-sm text-slate-500"
+                                                class="block text-xs text-slate-500 sm:text-sm"
                                                 >{{ c.label }}</span
                                             >
                                             <span
-                                                class="mt-0.5 block break-words font-semibold leading-6 text-slate-950 transition-colors duration-300 sm:mt-0"
+                                                class="mt-0.5 block break-words text-sm font-semibold leading-6 text-slate-950 transition-colors duration-300 sm:mt-0 sm:text-base"
                                                 :class="
                                                     c.href
                                                         ? 'group-hover:text-[#0870bd]'
@@ -2155,12 +2155,12 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 >
                                     <div>
                                         <h3
-                                            class="text-2xl font-bold text-slate-950"
+                                            class="text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl"
                                         >
                                             Get in Touch with Our Team
                                         </h3>
                                         <p
-                                            class="mt-1.5 text-sm leading-6 text-slate-600"
+                                            class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                                         >
                                             Ready to find your next vehicle or
                                             have a question? Send us a message
@@ -2169,7 +2169,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         </p>
                                     </div>
                                     <span
-                                        class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700"
+                                        class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 sm:text-xs"
                                     >
                                         <span class="relative flex h-2 w-2">
                                             <span
@@ -2195,11 +2195,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             type="text"
                                             placeholder=" "
                                             autocomplete="name"
-                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
                                         />
                                         <label
                                             for="cf-name"
-                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
                                             >Full name</label
                                         >
                                     </div>
@@ -2211,11 +2211,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             type="tel"
                                             placeholder=" "
                                             autocomplete="tel"
-                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
                                         />
                                         <label
                                             for="cf-phone"
-                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
                                             >Phone</label
                                         >
                                     </div>
@@ -2228,11 +2228,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             type="email"
                                             placeholder=" "
                                             autocomplete="email"
-                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
                                         />
                                         <label
                                             for="cf-email"
-                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
                                             >Email address</label
                                         >
                                     </div>
@@ -2244,11 +2244,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             required
                                             rows="3"
                                             placeholder=" "
-                                            class="peer w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-7 text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20"
+                                            class="peer w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-7 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
                                         ></textarea>
                                         <label
                                             for="cf-message"
-                                            class="pointer-events-none absolute left-4 top-2 text-xs text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-focus:text-[#0870bd]"
+                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
                                             >Which vehicle are you interested
                                             in, or what would you like to
                                             sell?</label
@@ -2257,7 +2257,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                                     <button
                                         type="submit"
-                                        class="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#0870bd] py-4 font-semibold text-white outline-none transition duration-300 hover:-translate-y-0.5 hover:bg-[#065f9f] hover:shadow-lg hover:shadow-[#0a7fd4]/30 focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/40 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:col-span-2"
+                                        class="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#0870bd] py-4 text-sm font-semibold text-white outline-none transition duration-300 hover:-translate-y-0.5 hover:bg-[#065f9f] hover:shadow-lg hover:shadow-[#0a7fd4]/30 focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/40 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:col-span-2 sm:text-base"
                                     >
                                         <span
                                             aria-hidden="true"
@@ -2286,7 +2286,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <p
                                             v-if="sent"
                                             role="status"
-                                            class="flex items-center justify-center gap-2 rounded-xl bg-sky-50 py-3 text-center text-sm font-medium text-[#0870bd] sm:col-span-2"
+                                            class="flex items-center justify-center gap-2 rounded-xl bg-sky-50 py-3 text-center text-xs font-medium text-[#0870bd] sm:col-span-2 sm:text-sm"
                                         >
                                             <svg
                                                 class="h-5 w-5"
