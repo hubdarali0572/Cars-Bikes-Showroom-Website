@@ -8,8 +8,12 @@ Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, '__i
     ->name('sitemap');
 
 Route::controller(PublicSitePageController::class)->group(function () {
+    // Home route
     Route::get('/', 'home')->name('publicSite.home');
-    Route::redirect('/home', '/');
+    // vehicle route
+    Route::get('/vehicle', 'vehicle')->name('publicSite.vehicles');
+   Route::get('/client', 'client')->name('publicSite.clients');
+   Route::get('/team', 'team')->name('publicSite.Teams');
     Route::get('/about', 'about')->name('publicSite.about');
     Route::get('/academics', 'academics')->name('publicSite.academics');
     Route::get('/admissions', 'admissions')->name('publicSite.admissions');
