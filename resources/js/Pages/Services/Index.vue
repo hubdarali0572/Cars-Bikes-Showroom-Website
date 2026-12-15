@@ -277,13 +277,13 @@ const confirmDelete = () => {
                                 <div class="flex items-start gap-3">
                                     <!-- Icon -->
                                     <div
-                                        class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800"
+                                        class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 text-slate-400 dark:border-slate-700 dark:bg-slate-800"
                                     >
                                         <img
                                             v-if="hasIconImage(item.icon)"
                                             :src="item.icon"
                                             :alt="plainText(item.title)"
-                                            class="h-full w-full object-contain p-1.5"
+                                            class="h-full w-full object-contain"
                                         />
                                         <svg
                                             v-else

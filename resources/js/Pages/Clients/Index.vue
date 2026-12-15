@@ -421,7 +421,7 @@ const confirmDelete = () => {
                                 <div class="flex items-center gap-3">
                                     <button
                                         type="button"
-                                        class="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white p-1.5 ring-1 ring-slate-200 shadow-sm transition hover:ring-2 hover:ring-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-slate-700 dark:ring-slate-600 dark:hover:ring-sky-500"
+                                        class="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md shadow-sm transition hover:ring-2 hover:ring-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-slate-700 dark:ring-slate-600 dark:hover:ring-sky-500"
                                         :title="t('clients.view')"
                                         :aria-label="t('clients.view')"
                                         @click="openViewModal(item)"

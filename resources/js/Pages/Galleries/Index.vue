@@ -336,7 +336,7 @@ const confirmDelete = () => {
                             <td class="theme-table-cell">
                                 <button
                                     type="button"
-                                    class="relative block h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200 shadow-sm transition hover:ring-2 hover:ring-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-sky-500"
+                                    class="relative block h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200 shadow-sm transition hover:ring-2 hover:ring-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-sky-500"
                                     :title="t('galleries.view')"
                                     :aria-label="t('galleries.view')"
                                     @click="openViewModal(item)"

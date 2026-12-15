@@ -102,56 +102,17 @@ const nextVideo = () => {
 };
 
 /* ========================== SERVICES =========================== */
-const services = [
-    {
-        icon: "bag",
-        title: "Buy a vehicle",
-        text: "Browse inspected cars and bikes with clear pricing and honest histories.",
-    },
-    {
-        icon: "dollar",
-        title: "Sell your vehicle",
-        text: "Get a fair market offer fast and a smooth handover with no hidden fees.",
-    },
-    {
-        icon: "swap",
-        title: "Trade-in",
-        text: "Swap your current ride for an upgrade and we handle the valuation.",
-    },
-    {
-        icon: "cash",
-        title: "Financing",
-        text: "Flexible payment plans that fit your budget, with quick approvals.",
-    },
-    {
-        icon: "search",
-        title: "Inspection",
-        text: "Every vehicle passes a multi-point check before it reaches our floor.",
-    },
-    {
-        icon: "shield",
-        title: "Warranty cover",
-        text: "Drive with confidence under our extended warranty options.",
-    },
-    {
-        icon: "doc",
-        title: "Paperwork",
-        text: "Transfer, registration and title work done for you, start to finish.",
-    },
-    {
-        icon: "truck",
-        title: "Delivery",
-        text: "Your vehicle brought to your door, safely and on schedule.",
-    },
-    {
-        icon: "sparkles",
-        title: "Detailing",
-        text: "Showroom-grade cleaning and polish before every handover.",
-    },
-];
+const props = defineProps({
+    services: { type: Array, default: () => [] },
+    vehicleCategories: { type: Array, default: () => [] },
+    vehicleBrands: { type: Array, default: () => [] },
+    vehicleModels: { type: Array, default: () => [] },
+    vehicles: { type: Array, default: () => [] },
+    clients: { type: Array, default: () => [] },
+    galleries: { type: Array, default: () => [] },
+});
 
-// Same order as services
-const serviceImages = [
+const defaultServiceImages = [
     "photo-1503376780353-7e6692767b70",
     "photo-1494976388531-d1058494cdd8",
     "photo-1618843479313-40f8afb4b4d8",
@@ -163,196 +124,140 @@ const serviceImages = [
     "photo-1503376780353-7e6692767b70",
 ];
 
-/* ========================== VEHICLES =========================== */
-const filters = ["All", "Cars", "Bikes"];
-const activeFilter = ref("All");
-const perCategory = 6;
+const serviceIconFallbacks = ["bag", "dollar", "swap", "cash", "search", "shield", "doc", "truck", "sparkles"];
 
-// Sample data: category, brand, model, price, city, color, status, documents, year, image
-const vehicles = [
-    [
-        "Cars",
-        "Toyota",
-        "Corolla",
-        4850000,
-        "Lahore",
-        "White",
-        "Available",
-        "Available",
-        2022,
-        "photo-1503376780353-7e6692767b70",
-    ],
-    [
-        "Cars",
-        "Honda",
-        "Civic",
-        "Negotiable",
-        "Islamabad",
-        "Black",
-        "Booked",
-        "Pending",
-        2021,
-        "photo-1618843479313-40f8afb4b4d8",
-    ],
-    [
-        "Cars",
-        "Suzuki",
-        "Alto",
-        2750000,
-        "Lahore",
-        "Silver",
-        "Available",
-        "Available",
-        2023,
-        "photo-1494976388531-d1058494cdd8",
-    ],
-    [
-        "Cars",
-        "Toyota",
-        "Yaris",
-        4200000,
-        "Karachi",
-        "Grey",
-        "Available",
-        "Available",
-        2022,
-        "photo-1583121274602-3e2820c69888",
-    ],
-    [
-        "Cars",
-        "Honda",
-        "City",
-        4350000,
-        "Faisalabad",
-        "White",
-        "Sold",
-        "Available",
-        2021,
-        "photo-1552519507-da3b142c6e3d",
-    ],
-    [
-        "Cars",
-        "Kia",
-        "Sportage",
-        7900000,
-        "Lahore",
-        "Blue",
-        "Available",
-        "Pending",
-        2023,
-        "photo-1503376780353-7e6692767b70",
-    ],
-    [
-        "Bikes",
-        "Yamaha",
-        "YBR 125",
-        385000,
-        "Lahore",
-        "Red",
-        "Sold",
-        "Available",
-        2023,
-        "photo-1558981806-ec527fa84c39",
-    ],
-    [
-        "Bikes",
-        "Honda",
-        "CD 70",
-        145000,
-        "Multan",
-        "Red",
-        "Available",
-        "Available",
-        2024,
-        "photo-1449426468159-d96dbf08f19f",
-    ],
-    [
-        "Bikes",
-        "Honda",
-        "CG 125",
-        225000,
-        "Lahore",
-        "Black",
-        "Available",
-        "Available",
-        2023,
-        "photo-1568772585407-9361f9bf3a87",
-    ],
-    [
-        "Bikes",
-        "Suzuki",
-        "GS 150",
-        310000,
-        "Karachi",
-        "Black",
-        "Booked",
-        "Pending",
-        2022,
-        "photo-1558981806-ec527fa84c39",
-    ],
-    [
-        "Bikes",
-        "Yamaha",
-        "YB 125Z",
-        320000,
-        "Islamabad",
-        "Blue",
-        "Available",
-        "Available",
-        2023,
-        "photo-1449426468159-d96dbf08f19f",
-    ],
-    [
-        "Bikes",
-        "United",
-        "US 100",
-        110000,
-        "Faisalabad",
-        "Red",
-        "Available",
-        "Available",
-        2022,
-        "photo-1568772585407-9361f9bf3a87",
-    ],
-].map(
-    (
-        [
-            category,
-            brand,
-            model,
-            sale_price,
-            city,
-            color,
-            status,
-            documents,
-            year,
-            image,
-        ],
-        i,
-    ) => ({
-        id: i + 1,
-        category,
-        brand,
-        model,
-        sale_price,
-        city,
-        color,
-        status,
-        documents,
-        year,
-        condition: "Used",
-        report: null,
-        images: [u(image)],
-    }),
-);
+const fallbackServices = [
+    { icon: "bag", title: "Buy a vehicle", description: "Browse inspected cars and bikes with clear pricing and honest histories." },
+    { icon: "dollar", title: "Sell your vehicle", description: "Get a fair market offer fast and a smooth handover with no hidden fees." },
+    { icon: "swap", title: "Trade-in", description: "Swap your current ride for an upgrade and we handle the valuation." },
+    { icon: "cash", title: "Financing", description: "Flexible payment plans that fit your budget, with quick approvals." },
+    { icon: "search", title: "Inspection", description: "Every vehicle passes a multi-point check before it reaches our floor." },
+    { icon: "shield", title: "Warranty cover", description: "Drive with confidence under our extended warranty options." },
+    { icon: "doc", title: "Paperwork", description: "Transfer, registration and title work done for you, start to finish." },
+    { icon: "truck", title: "Delivery", description: "Your vehicle brought to your door, safely and on schedule." },
+    { icon: "sparkles", title: "Detailing", description: "Showroom-grade cleaning and polish before every handover." },
+];
+
+const serviceImage = (s, i) => {
+    const img = s?.image || s?.thumbnail_url || s?.thumbnail || s?.banner_url || s?.banner;
+    if (img) return /^(https?:|\/|data:)/.test(img) ? img : `/storage/${img}`;
+    return u(defaultServiceImages[i % defaultServiceImages.length]);
+};
+
+const serviceIcon = (s, i) => (s?.icon && icons[s.icon] ? s.icon : serviceIconFallbacks[i % serviceIconFallbacks.length]);
+
+const servicesList = computed(() => {
+    const src = props.services?.length ? props.services : fallbackServices;
+    return src.map((s, i) => ({
+        key: s.id ?? i,
+        icon: serviceIcon(s, i),
+        title: s.title || s.name || "",
+        text: s.description || s.short_description || s.text || "",
+        image: serviceImage(s, i) || u(defaultServiceImages[i % defaultServiceImages.length]),
+    }));
+});
+
+/* ========================== VEHICLES =========================== */
+const fallbackVehicleImages = [
+    "photo-1503376780353-7e6692767b70",
+    "photo-1618843479313-40f8afb4b4d8",
+    "photo-1494976388531-d1058494cdd8",
+    "photo-1583121274602-3e2820c69888",
+    "photo-1552519507-da3b142c6e3d",
+    "photo-1558981806-ec527fa84c39",
+];
+
+const normalizeVehicle = (v, i) => {
+    const rawImages = Array.isArray(v.images) ? v.images.filter(Boolean) : [];
+    const images = rawImages.length ? rawImages : [u(fallbackVehicleImages[i % fallbackVehicleImages.length])];
+    return {
+        id: v.id ?? i,
+        category_id: v.category_id ?? null,
+        category: v.category ?? "",
+        brand_id: v.brand_id ?? null,
+        brand: v.brand ?? "",
+        model_id: v.model_id ?? null,
+        model: v.model ?? "",
+        sale_price: v.sale_price ?? v.price ?? null,
+        city: v.city ?? v.registration_city ?? "",
+        color: v.color ?? "",
+        status: v.status ?? "Available",
+        documents: v.documents ?? "Available",
+        year: v.year ?? "",
+        condition: v.condition ?? "Used",
+        report: v.report ?? v.inspection_pdf_url ?? null,
+        images,
+    };
+};
+
+const vehiclesList = computed(() => (props.vehicles || []).map(normalizeVehicle));
+
+const categoriesList = computed(() => {
+    if (props.vehicleCategories?.length) return props.vehicleCategories;
+    // fallback: derive from vehicles
+    const seen = new Map();
+    vehiclesList.value.forEach((v) => {
+        if (v.category_id && !seen.has(v.category_id)) seen.set(v.category_id, { id: v.category_id, name: v.category });
+    });
+    return Array.from(seen.values());
+});
+
+const activeCategoryId = ref(null);
+const activeBrandId = ref(null);
+const activeModelId = ref(null);
+
+const selectedCategory = computed(() => categoriesList.value.find((c) => c.id === activeCategoryId.value) || null);
+
+const brandsForCategory = computed(() => {
+    if (!activeCategoryId.value) return [];
+
+    const counts = new Map();
+    const brandInfo = new Map((props.vehicleBrands || []).map((b) => [b.id, b]));
+
+    vehiclesList.value.forEach((v) => {
+        if (v.category_id !== activeCategoryId.value || !v.brand_id) return;
+        counts.set(v.brand_id, (counts.get(v.brand_id) || 0) + 1);
+        if (!brandInfo.has(v.brand_id) && v.brand) {
+            brandInfo.set(v.brand_id, { id: v.brand_id, name: v.brand });
+        }
+    });
+
+    // Only show brands that have vehicles (> 0) in the selected category
+    return Array.from(counts.entries())
+        .filter(([, count]) => count > 0)
+        .map(([id, count]) => {
+            const b = brandInfo.get(id) || {};
+            return { id, name: b.name || "Brand", image: b.image || b.image_url || null, count };
+        })
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+});
+
+const modelsForSelection = computed(() => {
+    if (!activeCategoryId.value || !activeBrandId.value) return [];
+    // Show all models for the selected brand (and category when model is category-linked)
+    return (props.vehicleModels || []).filter((m) => {
+        if (m.brand_id !== activeBrandId.value) return false;
+        if (m.category_id && m.category_id !== activeCategoryId.value) return false;
+        return true;
+    });
+});
 
 const filteredVehicles = computed(() => {
-    const pick = (type) =>
-        vehicles.filter((v) => v.category === type).slice(0, perCategory);
-    return activeFilter.value === "All"
-        ? [...pick("Cars"), ...pick("Bikes")]
-        : pick(activeFilter.value);
+    let list = vehiclesList.value;
+    if (activeCategoryId.value) list = list.filter((v) => v.category_id === activeCategoryId.value);
+    if (activeBrandId.value) list = list.filter((v) => v.brand_id === activeBrandId.value);
+    return list;
 });
+
+const selectCategory = (id) => {
+    activeCategoryId.value = activeCategoryId.value === id ? null : id;
+    activeBrandId.value = null;
+    activeModelId.value = null;
+};
+const selectBrand = (id) => {
+    activeBrandId.value = activeBrandId.value === id ? null : id;
+    activeModelId.value = null;
+};
 
 const statusStyles = {
     available: "bg-emerald-600",
@@ -360,10 +265,20 @@ const statusStyles = {
     sold: "bg-red-600",
 };
 
-const price = (p) =>
-    Number(p)
-        ? `PKR ${Number(p).toLocaleString("en-PK")}`
-        : p || "Ask for price";
+const price = (p, note) => {
+    if (p !== null && p !== undefined && p !== "") {
+        const cleaned = String(p).replace(/,/g, "").trim();
+        const n = Number(cleaned);
+        if (Number.isFinite(n) && n > 0) return `PKR ${n.toLocaleString("en-PK")}`;
+        if (cleaned !== "" && !Number.isFinite(n)) return String(p).trim();
+        if (Number.isFinite(n) && n === 0) {
+            if (note && String(note).trim()) return String(note).trim();
+            return "Ask for price";
+        }
+    }
+    if (note && String(note).trim()) return String(note).trim();
+    return "Ask for price";
+};
 
 const vehicleSpecs = (v) => [
     { label: "Year", value: v.year },
@@ -373,10 +288,6 @@ const vehicleSpecs = (v) => [
 ];
 
 /* =========================== CLIENTS =========================== */
-
-const props = defineProps({
-    clients: { type: Array, default: () => [] },
-});
 
 // SAMPLE data: remove before going live
 const sampleClients = [
@@ -409,14 +320,19 @@ const sampleClients = [
     },
 ];
 
-const clientList = computed(() =>
-    props.clients.length ? props.clients : sampleClients,
-);
+const clientList = computed(() => {
+    const src = props.clients?.length ? props.clients : sampleClients;
+    return src.map((c) => ({
+        ...c,
+        showroom_name: c.showroom_name || c.name || "",
+        review: c.review || c.testimonial || "",
+    }));
+});
 
 const logoUrl = (c) => {
-    const path = c.logo_url || c.logo;
+    const path = c.logo_url || c.logo || c.image;
     if (!path) return null;
-    return /^(https?:|\/)/.test(path) ? path : `/storage/${path}`;
+    return /^(https?:|\/|data:)/.test(path) ? path : `/storage/${path}`;
 };
 
 const plainText = (html) =>
@@ -425,7 +341,7 @@ const plainText = (html) =>
         .body.textContent.trim();
 
 /* =========================== GALLERY =========================== */
-const gallery = [
+const fallbackGallery = [
     ["photo-1583121274602-3e2820c69888", "Sports line-up", "Cars"],
     ["photo-1558981806-ec527fa84c39", "Superbikes", "Bikes"],
     ["photo-1503376780353-7e6692767b70", "Showroom floor", "Showroom"],
@@ -436,12 +352,27 @@ const gallery = [
     ["photo-1568772585407-9361f9bf3a87", "Street bikes", "Bikes"],
 ].map(([id, label, category]) => ({ src: u(id), label, category }));
 
-const galleryFilters = ["All", "Cars", "Bikes", "Showroom"];
+const galleryItems = computed(() => {
+    if (props.galleries?.length) {
+        return props.galleries.map((g, i) => ({
+            id: g.id ?? i,
+            src: g.src || g.file || g.preview || "",
+            label: g.label || g.title || g.caption || "Gallery image",
+            category: g.category || g.album || "Showroom",
+        })).filter((g) => g.src);
+    }
+    return fallbackGallery;
+});
+
+const galleryFilters = computed(() => {
+    const cats = Array.from(new Set(galleryItems.value.map((g) => g.category).filter(Boolean)));
+    return ["All", ...cats];
+});
 const galleryFilter = ref("All");
 const filteredGallery = computed(() =>
     galleryFilter.value === "All"
-        ? gallery
-        : gallery.filter((g) => g.category === galleryFilter.value),
+        ? galleryItems.value
+        : galleryItems.value.filter((g) => g.category === galleryFilter.value),
 );
 const lightbox = ref(null);
 
@@ -634,24 +565,6 @@ onUnmounted(() => timers.forEach(clearInterval));
                         help you make the right move!
                     </p>
 
-                    <!-- <div class="hero-in mt-[3vh] flex flex-wrap gap-3 sm:gap-4" style="animation-delay: 0.4s">
-                        <a href="#vehicles" class="group/btn relative inline-flex rounded-full transition duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                            <span class="absolute -inset-1 rounded-full bg-[#2aa0f0] opacity-0 blur-lg transition duration-500 group-hover/btn:animate-pulse group-hover/btn:opacity-80 motion-reduce:animate-none"></span>
-                            <span class="relative flex items-center gap-3 overflow-hidden rounded-full bg-[#0870bd] py-2 pl-6 pr-2 text-sm font-semibold sm:text-base">
-                                <span class="absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/30 transition-all duration-700 group-hover/btn:left-[130%]"></span>
-                                Browse vehicles
-                                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0870bd] transition duration-300 group-hover/btn:-rotate-45">
-                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" :d="icons.arrow" /></svg>
-                                </span>
-                            </span>
-                        </a>
-
-                        <a href="#contact" class="group/sell relative inline-flex items-center overflow-hidden rounded-full border border-white/40 bg-white/5 px-6 py-3 text-sm font-semibold backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-white hover:shadow-[0_12px_35px_-8px_rgba(255,255,255,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-base">
-                            <span class="absolute inset-0 translate-y-full bg-white transition duration-300 group-hover/sell:translate-y-0"></span>
-                            <span class="relative transition duration-300 group-hover/sell:text-[#02101c]">Sell your vehicle</span>
-                        </a>
-                    </div> -->
-
                     <dl
                         class="hero-in mt-[4vh] grid max-w-2xl grid-cols-3 gap-2 sm:gap-4"
                         style="animation-delay: 0.55s"
@@ -732,92 +645,82 @@ onUnmounted(() => timers.forEach(clearInterval));
                         </p>
                     </div>
 
-                    <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        <div
-                            v-for="(s, i) in services"
-                            :key="s.title"
-                            v-reveal="(i % 3) * 120"
+    <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div
+        v-for="(s, i) in servicesList"
+        :key="s.key"
+        v-reveal="(i % 3) * 120"
+    >
+        <article
+            class="group relative flex h-full flex-col overflow-hidden rounded-md bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] ring-1 ring-slate-200 transition duration-500 hover:-translate-y-2 hover:shadow-[0_28px_50px_-20px_rgba(8,112,189,0.6)] hover:ring-[#0870bd]"
+        >
+            <!-- Image: sab cards mein box barabar, image poori (crop nahi) -->
+            <div class="relative aspect-[4/3] w-full shrink-0 overflow-hidden border-b border-slate-100 bg-white">
+                <img
+                    :src="s.image || u(defaultServiceImages[i % defaultServiceImages.length])"
+                    :alt="s.title"
+                    loading="lazy"
+                    class="absolute inset-0 h-full w-full object-contain object-center p-3"
+                    @error="(e) => { e.target.onerror = null; e.target.src = u(defaultServiceImages[i % defaultServiceImages.length]); }"
+                />
+            </div>
+
+            <!-- Content -->
+            <div class="flex flex-1 flex-col p-5">
+                <div class="flex items-center gap-3">
+                    <!-- Icon: ab image ke upar nahi -->
+                    <div
+                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0870bd] text-white shadow-lg transition duration-500 group-hover:rotate-[360deg] group-hover:bg-[#02101c]"
+                    >
+                        <svg
+                            class="h-6 w-6"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            viewBox="0 0 24 24"
                         >
-                            <article
-                                class="group relative flex h-full flex-col overflow-hidden rounded-md bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] ring-1 ring-slate-200 transition duration-500 hover:-translate-y-2 hover:shadow-[0_28px_50px_-20px_rgba(8,112,189,0.6)] hover:ring-[#0870bd]"
-                            >
-                                <!-- Image: fixed height hata kar aspect ratio -->
-                                <div class="relative">
-                                    <div
-                                        class="aspect-[3/2] w-full overflow-hidden bg-[#02101c]"
-                                    >
-                                        <img
-                                            :src="u(serviceImages[i])"
-                                            :alt="s.title"
-                                            loading="lazy"
-                                            class="h-full w-full object-cover object-center transition duration-700 group-hover:scale-105"
-                                        />
-                                    </div>
-
-                                    <!-- halka gradient (pehle 70% tha, ab image clear dikhegi) -->
-                                    <div
-                                        class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#02101c]/25 to-transparent"
-                                    ></div>
-
-                                    <!-- Icon -->
-                                    <div
-                                        class="absolute -bottom-6 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#0870bd] text-white shadow-lg ring-4 ring-white transition duration-500 group-hover:rotate-[360deg] group-hover:bg-[#02101c]"
-                                    >
-                                        <svg
-                                            class="h-6 w-6"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="1.7"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                :d="icons[s.icon]"
-                                            />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <!-- Content -->
-                                <div class="flex flex-1 flex-col p-5 pt-8">
-                                    <h3
-                                        class="pr-16 text-lg font-bold text-[#02101c]"
-                                    >
-                                        {{ s.title }}
-                                    </h3>
-                                    <p
-                                        class="mt-2 flex-1 text-sm leading-6 text-slate-600"
-                                    >
-                                        {{ s.text }}
-                                    </p>
-                                    <a
-                                        href="#contact"
-                                        class="mt-4 inline-flex items-center gap-2 self-start text-sm font-semibold text-[#0870bd] after:absolute after:inset-0 focus-visible:underline"
-                                    >
-                                        Ask about this
-                                        <svg
-                                            class="h-4 w-4 transition duration-300 group-hover:translate-x-2"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                :d="icons.arrow"
-                                            />
-                                        </svg>
-                                    </a>
-                                </div>
-
-                                <span
-                                    class="h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] to-[#0870bd] transition duration-500 group-hover:scale-x-100"
-                                ></span>
-                            </article>
-                        </div>
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                :d="icons[s.icon]"
+                            />
+                        </svg>
                     </div>
+                    <h3 class="min-w-0 text-lg font-bold text-[#02101c]">
+                        {{ s.title }}
+                    </h3>
+                </div>
+
+                <p v-if="s.text" class="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
+                    {{ s.text }}
+                </p>
+                <a
+                    href="#contact"
+                    class="mt-auto inline-flex items-center gap-2 self-start pt-4 text-sm font-semibold text-[#0870bd] after:absolute after:inset-0 focus-visible:underline"
+                >
+                    Ask about this
+                    <svg
+                        class="h-4 w-4 transition duration-300 group-hover:translate-x-2"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            :d="icons.arrow"
+                        />
+                    </svg>
+                </a>
+            </div>
+
+            <span
+                class="h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] to-[#0870bd] transition duration-500 group-hover:scale-x-100"
+            ></span>
+        </article>
+    </div>
+</div>
                 </div>
             </section>
 
@@ -845,21 +748,52 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </p>
                         </div>
 
-                        <div class="flex gap-1 rounded-full bg-slate-100 p-1.5">
+                        <div class="flex flex-wrap gap-2">
                             <button
-                                v-for="f in filters"
-                                :key="f"
                                 type="button"
-                                :aria-pressed="activeFilter === f"
+                                :aria-pressed="activeCategoryId === null"
                                 class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
                                 :class="
-                                    activeFilter === f
+                                    activeCategoryId === null
                                         ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
-                                        : 'text-slate-600 hover:bg-white hover:text-[#0870bd]'
+                                        : 'bg-slate-100 text-slate-600 hover:bg-white hover:text-[#0870bd] ring-1 ring-slate-200'
                                 "
-                                @click="activeFilter = f"
+                                @click="activeCategoryId = null; activeBrandId = null; activeModelId = null;"
                             >
-                                {{ f }}
+                                All
+                            </button>
+                            <button
+                                v-for="c in categoriesList"
+                                :key="c.id"
+                                type="button"
+                                :aria-pressed="activeCategoryId === c.id"
+                                class="rounded-full px-6 py-2 text-sm font-semibold transition duration-300"
+                                :class="
+                                    activeCategoryId === c.id
+                                        ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
+                                        : 'bg-slate-100 text-slate-600 hover:bg-white hover:text-[#0870bd] ring-1 ring-slate-200'
+                                "
+                                @click="selectCategory(c.id)"
+                            >
+                                {{ c.name }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Brands for selected category -->
+                    <div v-if="activeCategoryId && brandsForCategory.length" class="mt-6">
+                        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Brands</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="b in brandsForCategory"
+                                :key="b.id"
+                                type="button"
+                                :aria-pressed="activeBrandId === b.id"
+                                class="rounded-full px-5 py-2 text-sm font-semibold transition duration-300"
+                                :class="activeBrandId === b.id ? 'bg-[#0870bd] text-white shadow-md' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:border-[#0870bd] hover:text-[#0870bd]'"
+                                @click="selectBrand(b.id)"
+                            >
+                                {{ b.name }}
                             </button>
                         </div>
                     </div>
@@ -875,16 +809,17 @@ onUnmounted(() => timers.forEach(clearInterval));
                             class="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
                         >
                             <div
-                                class="relative h-52 overflow-hidden bg-[#02101c]"
+                                class="relative h-56 overflow-hidden bg-slate-100"
                             >
                                 <img
-                                    :src="v.images[0]"
-                                    :alt="`${v.brand} ${v.model}`"
+                                    :src="v.images?.[0] || u('photo-1503376780353-7e6692767b70')"
+                                    :alt="`${v.brand || ''} ${v.model || v.title || 'Vehicle'}`.trim()"
                                     loading="lazy"
-                                    class="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                                    class="h-full w-full object-contain object-center p-2 transition duration-700 group-hover:scale-105"
                                     :class="
                                         v.status === 'Sold' ? 'grayscale' : ''
                                     "
+                                    @error="(e) => { e.target.onerror = null; e.target.src = u('photo-1503376780353-7e6692767b70'); }"
                                 />
                                 <span
                                     class="absolute left-3 top-3 rounded px-3 py-1 text-xs font-bold text-white shadow"
@@ -908,7 +843,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 <p
                                     class="mt-1 text-2xl font-extrabold text-[#0870bd]"
                                 >
-                                    {{ price(v.sale_price) }}
+                                    {{ price(v.sale_price, v.price_note) }}
+                                </p>
+                                <p
+                                    v-if="v.purchase_price && Number(String(v.purchase_price).replace(/,/g,'')) > 0"
+                                    class="mt-0.5 text-xs font-medium text-slate-500"
+                                >
+                                    Purchase: PKR {{ Number(String(v.purchase_price).replace(/,/g,'')).toLocaleString('en-PK') }}
                                 </p>
 
                                 <dl
@@ -1053,7 +994,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     >
                         <div
                             v-for="(c, i) in clientList"
-                            :key="c.id"
+                            :key="c.id ?? i"
                             v-reveal="(i % 3) * 100"
                         >
                             <article
@@ -1069,6 +1010,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         :alt="c.showroom_name"
                                         loading="lazy"
                                         class="h-full w-full object-cover transition duration-700 group-hover:scale-110 motion-reduce:transform-none"
+                                        @error="(e) => { e.target.style.display = 'none'; }"
                                     />
                                     <span
                                         v-else
@@ -1181,8 +1123,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="relative mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5"
                     >
                         <button
-                            v-for="g in filteredGallery"
-                            :key="g.src"
+                            v-for="(g, gi) in filteredGallery"
+                            :key="g.id ?? g.src ?? gi"
                             type="button"
                             :aria-label="g.label"
                             class="group relative block aspect-[3/2] w-full overflow-hidden rounded-md bg-slate-200 shadow-md shadow-slate-300/50 transition duration-500 hover:shadow-2xl hover:shadow-[#0a7fd4]/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#0870bd]"
@@ -1193,6 +1135,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 :alt="g.label"
                                 loading="lazy"
                                 class="absolute inset-0 block h-full w-full object-cover object-center transition duration-700 group-hover:scale-105 motion-reduce:transform-none"
+                                @error="(e) => { e.target.style.display = 'none'; }"
                             />
 
                             <span
@@ -1272,7 +1215,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             class="max-w-5xl overflow-hidden rounded-3xl bg-black text-white shadow-2xl shadow-[#0a7fd4]/20"
                         >
                             <img
-                                :src="lightbox.src.replace('w=900', 'w=1600')"
+                                :src="(lightbox.src || '').replace('w=900', 'w=1600')"
                                 :alt="lightbox.label"
                                 class="max-h-[75vh] w-full object-contain"
                             />

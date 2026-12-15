@@ -35,12 +35,12 @@ Route::get('/auth/facebook/callback', [FacebookAuthController::class, 'callback'
 
 
 // OTHER ROUTES
+Route::get('/media/{media}/{conversion?}', [MediaController::class, 'show'])
+    ->name('media.show');
+
 Route::middleware('auth')->group(function () {
     Route::get('/translations', [TranslationController::class, 'index'])->name('translations.index');
     Route::put('/translations', [TranslationController::class, 'update'])->name('translations.update');
-
-    Route::get('/media/{media}/{conversion?}', [MediaController::class, 'show'])
-        ->name('media.show');
 
     Route::get('/dashboard', DashboardController::class)->middleware('verified')->name('dashboard');
 
