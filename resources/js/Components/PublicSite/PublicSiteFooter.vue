@@ -125,7 +125,7 @@ const safeRoute = (routeName) => {
 const linkItems = [
     { key: "vehicles", label: label("site.footer.vehicles", "Vehicles"), href: safeRoute("publicSite.vehicles") },
     { key: "clients", label: label("site.footer.clients", "Clients"), href: safeRoute("publicSite.clients") },
-    { key: "services", label: label("site.footer.services", "Services"), href: safeRoute("publicSite.academics") },
+    { key: "services", label: label("site.footer.services", "Services"), href: safeRoute("publicSite.Services") },
     { key: "about", label: label("site.footer.about", "About"), href: safeRoute("publicSite.about") },
     { key: "gallery", label: label("site.footer.gallery", "Gallery"), href: safeRoute("publicSite.gallery") },
 ];
