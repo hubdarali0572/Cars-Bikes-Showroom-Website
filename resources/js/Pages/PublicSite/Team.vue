@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 
 const props = defineProps({
@@ -9,22 +9,25 @@ const props = defineProps({
     clients: { type: Array, default: () => [] },
 });
 
-const vReveal = {
-    mounted(el, binding) {
-        el.classList.add("reveal");
-        if (binding.value) el.style.transitionDelay = `${binding.value}ms`;
-        const io = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    el.classList.add("is-visible");
-                    io.disconnect();
-                }
-            },
-            { threshold: 0.15 },
-        );
-        io.observe(el);
-    },
-};
+// Showroom Owner Information
+const owner = reactive({
+    name: "MUHAMMAD ALI MALIK",
+    role: "Founder & Managing Director",
+    photo: "/images/profile.jpeg",
+
+    message:
+        "At Royal Sparks, I believe that buying a vehicle should be an experience built on trust, confidence, and complete peace of mind. Our commitment is not simply to offer great vehicles, but to deliver honesty, quality, and lasting relationships with every customer. Your satisfaction is our greatest achievement, and my team and I take pride in making every journey with Royal Sparks truly worthwhile.",
+
+    promises: [
+        "Honest & Transparent Deals",
+        "Quality You Can Trust",
+        "Service Beyond the Sale",
+    ],
+
+    phone: "923003445688",
+});
+
+const broken = reactive({});
 
 const plainText = (html) =>
     String(html || "")
@@ -39,20 +42,34 @@ const plainText = (html) =>
         .trim();
 
 const teamList = computed(() => {
-    const src = props.teams?.length ? props.teams : props.clients?.length ? props.clients : [];
-    return src.map((m, i) => ({
-        id: m.id ?? i,
-        name: m.name || m.person_name || m.showroom_name || "Team Member",
-        designation: m.designation || m.person_role || "",
-        department: m.department || "",
-        bio: plainText(m.bio || m.review || m.testimonial || ""),
-        photo: m.photo_url || m.photo || m.image || m.logo_url || m.logo || null,
-        linkedin: m.linkedin_url || m.linkedin || null,
-        email: m.email || null,
-        experience_years: m.experience_years ?? null,
-        skills: Array.isArray(m.skills) ? m.skills : [],
-        slug: m.slug || null,
-    }));
+    const src = props.teams?.length ? props.teams : props.clients || [];
+    return src.map((m, i) => {
+        // the email column may hold a phone number
+        const isEmail = String(m.email || "").includes("@");
+        const phone = String(m.phone || (isEmail ? "" : m.email) || "")
+            .replace(/\D/g, "")
+            .replace(/^0/, "92");
+        return {
+            id: m.id ?? i,
+            name: m.name || m.person_name || m.showroom_name || "Team Member",
+            designation: m.designation || m.person_role || "",
+            department: m.department || "",
+            bio: plainText(m.bio || m.review || m.testimonial || ""),
+            photo:
+                m.photo_url ||
+                m.photo_path ||
+                m.photo ||
+                m.image ||
+                m.logo_url ||
+                m.logo ||
+                null,
+            linkedin: m.linkedin_url || m.linkedin || null,
+            email: isEmail ? m.email : null,
+            phone: phone || null,
+            experience_years: m.experience_years ?? null,
+            skills: Array.isArray(m.skills) ? m.skills : [],
+        };
+    });
 });
 
 const photoUrl = (m) => {
@@ -68,6 +85,86 @@ const initials = (name) =>
         .slice(0, 2)
         .map((p) => p[0]?.toUpperCase() || "")
         .join("") || "T";
+
+const vReveal = {
+    mounted(el) {
+        if (!("IntersectionObserver" in window)) return;
+        el.classList.add("reveal");
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry.isIntersecting) return;
+                el.classList.add("is-visible");
+                io.disconnect();
+            },
+            { threshold: 0.1 },
+        );
+        io.observe(el);
+    },
+};
+/* ============================ HERO ============================= */
+const taglines = [
+    "Building Trust. Creating Relationships.",
+    "Every Customer Has a Story.",
+    "Your Satisfaction Is Our Success.",
+    "Trusted by Customers, Driven by Excellence.",
+    "Turning Dreams into Driving Experiences.",
+    "Relationships That Go Beyond the Road.",
+];
+const rotating = [
+    "Happy Customers",
+    "Trusted Relationships",
+    "Success Stories",
+    "Happy Experiences",
+    "Lasting Connections",
+    "Customer Satisfaction",
+    "Trusted Partnerships",
+    "Memorable Journeys",
+    "Real Experiences",
+    "Smiling Faces",
+];
+const heroStats = [
+    { value: 1200, suffix: "+", label: "Vehicles sold" },
+    { value: 850, suffix: "+", label: "Happy clients" },
+    { value: 15, suffix: "+", label: "Years of trust" },
+];
+const heroImages = [
+    "/images/carbike1.jpeg",
+    "/images/bikes02.jpeg",
+    "/images/carbike.jpeg",
+];
+
+const tagIndex = ref(0);
+const rotIndex = ref(0);
+const imageIndex = ref(0);
+const counters = reactive(heroStats.map(() => 0));
+
+let slideTimer, wordTimer, frame;
+
+onMounted(() => {
+    slideTimer = setInterval(() => {
+        imageIndex.value = (imageIndex.value + 1) % heroImages.length;
+        tagIndex.value = (tagIndex.value + 1) % taglines.length;
+    }, 5000);
+    wordTimer = setInterval(() => {
+        rotIndex.value = (rotIndex.value + 1) % rotating.length;
+    }, 2500);
+
+    const start = performance.now();
+    const count = (now) => {
+        const t = Math.min(Math.max((now - start) / 1800, 0), 1);
+        heroStats.forEach((stat, i) => {
+            counters[i] = Math.round(stat.value * (1 - (1 - t) ** 3));
+        });
+        if (t < 1) frame = requestAnimationFrame(count);
+    };
+    frame = requestAnimationFrame(count);
+});
+
+onBeforeUnmount(() => {
+    clearInterval(slideTimer);
+    clearInterval(wordTimer);
+    cancelAnimationFrame(frame);
+});
 </script>
 
 <template>
@@ -76,146 +173,334 @@ const initials = (name) =>
 
         <div class="bg-white text-slate-900">
             <!-- ============================== HERO ============================== -->
-            <section class="relative flex min-h-[320px] items-center overflow-hidden bg-[#02101c] text-white sm:min-h-[420px]">
+            <section
+                class="relative flex min-h-[320px] items-center overflow-hidden bg-[#02101c] text-white sm:min-h-[420px]"
+            >
                 <img
-                    src="/images/client(1).jpeg"
+                    v-for="(src, i) in heroImages"
+                    :key="src"
+                    :src="src"
                     alt=""
                     aria-hidden="true"
-                    class="absolute inset-0 h-full w-full object-cover object-center opacity-40"
+                    class="absolute inset-0 h-full w-full object-cover object-center transition duration-[1500ms] ease-in-out motion-reduce:transition-none"
+                    :class="
+                        i === imageIndex
+                            ? 'scale-105 opacity-100'
+                            : 'scale-100 opacity-0'
+                    "
                 />
-                <div class="absolute inset-0 bg-gradient-to-r from-[#02101c]/90 via-[#02101c]/70 to-[#02101c]/30"></div>
+                <div
+                    class="absolute inset-0 bg-gradient-to-r from-[#02101c]/60 via-[#02101c]/25 to-transparent"
+                ></div>
 
-                <div class="relative mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:px-8">
-                    <p class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/90 backdrop-blur sm:text-xs">
-                        <span class="h-1.5 w-1.5 rounded-full bg-[#2aa0f0]"></span>
+                <div
+                    class="relative mx-auto w-full max-w-7xl px-5 py-16 [text-shadow:0_1px_8px_rgb(0_0_0/0.8)] sm:px-6 lg:px-8"
+                >
+                    <p
+                        class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/90 backdrop-blur sm:text-xs"
+                    >
+                        <span
+                            class="h-1.5 w-1.5 rounded-full bg-[#2aa0f0]"
+                        ></span>
                         Meet Our Team
                     </p>
-
-                    <h1 class="mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl">
-                        The People Behind
-                        <span class="text-[#5cb8f5]">Royal Sparks</span>
+                    <h1
+                        class="mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl"
+                    >
+                        Meet the People Who
+                        <span class="text-[#5cb8f5]"
+                            >Drive Royal Sparks Forward.</span
+                        >
                     </h1>
-
-                    <p class="mt-5 max-w-2xl text-sm leading-7 text-white/85 sm:text-base sm:leading-8">
-                        Our dedicated team works with honesty, passion, and expertise to help you
-                        find the right vehicle and enjoy a smooth, trusted experience from start to finish.
+                    <p
+                        class="mt-5 max-w-2xl text-sm leading-7 text-white/85 sm:text-base sm:leading-8"
+                    >
+                        More than a showroom team, we're your trusted partners
+                        on the road to finding the perfect ride. Bringing
+                        passion, knowledge, and dedication together to make
+                        every vehicle journey exceptional.
                     </p>
+
+                    <div class="mt-5 min-h-[4.5rem]">
+                        <Transition name="swap" mode="out-in">
+                            <p
+                                :key="tagIndex"
+                                class="text-base font-semibold sm:text-lg"
+                            >
+                                {{ taglines[tagIndex] }}
+                            </p>
+                        </Transition>
+                        <Transition name="swap" mode="out-in">
+                            <p
+                                :key="rotIndex"
+                                class="mt-1 text-sm font-bold text-[#5cb8f5]"
+                            >
+                                {{ rotating[rotIndex] }}
+                            </p>
+                        </Transition>
+                    </div>
+
+                    <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+                        <div
+                            v-for="(stat, i) in heroStats"
+                            :key="stat.label"
+                            class="flex flex-col-reverse"
+                        >
+                            <dt class="text-xs text-white/70">
+                                {{ stat.label }}
+                            </dt>
+                            <dd
+                                class="text-2xl font-extrabold tabular-nums sm:text-3xl"
+                            >
+                                {{ counters[i] }}{{ stat.suffix }}
+                            </dd>
+                        </div>
+                    </dl>
                 </div>
             </section>
 
-            <!-- ============================== TEAM GRID ============================== -->
-            <section class="bg-slate-50 py-12 sm:py-20">
+            <section class="bg-slate-50 py-6 sm:py-16">
                 <div class="mx-auto max-w-7xl px-6 lg:px-8">
-                    <div v-reveal class="mx-auto max-w-3xl text-center">
-                        <span class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px]">
-                            <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
-                            Our Professionals
-                        </span>
-                        <h2 class="mt-4 text-2xl font-extrabold tracking-tight text-[#02101c] sm:text-3xl lg:text-4xl">
-                            A Team You Can
-                            <span class="text-[#0870bd]">Trust</span>
+                    <!-- Owner card -->
+                    <article
+                        class="grid gap-2 rounded-md bg-gradient-to-br from-[#0b2a47] to-[#02101c] p-3 text-white shadow-2xl shadow-[#02101c]/20 lg:grid-cols-[5fr_7fr]"
+                    >
+                        <div
+                            class="relative min-h-[300px] overflow-hidden rounded-md lg:min-h-[400px]"
+                        >
+                            <img
+                                :src="owner.photo"
+                                :alt="owner.name"
+                                class="absolute inset-0 h-full w-full object-cover object-top"
+                                @error="owner.photo = '/images/profile.jpeg'"
+                            />
+                            <div
+                                class="absolute inset-x-4 bottom-4 rounded-md border border-white/20 bg-[#02101c]/60 p-4 backdrop-blur-md"
+                            >
+                                <p class="text-lg font-bold">
+                                    {{ owner.name }}
+                                </p>
+                                <p class="text-sm text-[#e0b45a]">
+                                    {{ owner.role }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="flex flex-col justify-center p-6 sm:p-10 lg:p-12"
+                        >
+                            <h2
+                                class="text-3xl font-extrabold leading-tight tracking-tight [text-wrap:balance] sm:text-4xl"
+                            >
+                                A Personal Commitment
+                                <span class="text-[#e0b45a]"
+                                    >to Every Customer.</span
+                                >
+                            </h2>
+
+                            <blockquote
+                                class="mt-6 border-l-2 border-[#e0b45a] pl-5 text-base leading-8 text-white/80"
+                            >
+                                “{{ owner.message }}”
+                            </blockquote>
+
+                            <ul class="mt-8 grid gap-4 sm:grid-cols-3">
+                                <li
+                                    v-for="card in [
+                                        {
+                                            title: 'Honest & Transparent Deals',
+                                            icon: 'M9 12.75 11.25 15 15 9.75M12 3l7.5 3v5.25c0 4.5-3 8.25-7.5 9.75-4.5-1.5-7.5-5.25-7.5-9.75V6L12 3Z',
+                                        },
+                                        {
+                                            title: 'Quality You Can Trust',
+                                            icon: 'm12 3.5 2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z',
+                                        },
+                                        {
+                                            title: 'Service Beyond the Sale',
+                                            icon: 'M12 20.25S3.75 15.5 3.75 9.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 8.25 2.2c0 6.1-8.25 10.85-8.25 10.85Z',
+                                        },
+                                    ]"
+                                    :key="card.title"
+                                    class="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 transition hover:border-[#e0b45a]/60"
+                                >
+                                    <span
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e0b45a]/15 text-[#e0b45a] transition group-hover:bg-[#e0b45a] group-hover:text-[#02101c]"
+                                    >
+                                        <svg
+                                            class="h-4 w-4"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.8"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path :d="card.icon" />
+                                        </svg>
+                                    </span>
+                                    <h3 class="text-xs font-bold leading-5">
+                                        {{ card.title }}
+                                    </h3>
+                                </li>
+                            </ul>
+                        </div>
+                    </article>
+
+                    <!-- Team: three per row -->
+
+                    <div class="mt-10 text-center">
+                        <h2
+                            class="text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl"
+                        >
+                            Meet the People
+                            <span class="text-[#0870bd]"
+                                >Behind Royal Sparks</span
+                            >
                         </h2>
-                        <span class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"></span>
-                        <p class="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-                            Meet the professionals who make every customer journey smooth, transparent, and memorable.
+                        <p class="mx-auto mt-3 max-w-2xl text-slate-600">
+                            Get to know the passionate professionals behind our
+                            showroom. From expert vehicle guidance to
+                            personalized customer care, our team is here to make
+                            every experience exceptional.
                         </p>
                     </div>
-
-                    <div v-if="teamList.length" class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        <article
+                    <div
+                        v-if="teamList.length"
+                        class="mx-auto mt-12 flex max-w-5xl flex-wrap justify-center gap-6"
+                    >
+                        <div
                             v-for="(member, index) in teamList"
-                            :key="member.id ?? index"
-                            v-reveal="index * 60"
-                            class="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                            :key="member.id"
+                            v-reveal
+                            :style="{
+                                transitionDelay: `${(index % 3) * 120}ms`,
+                            }"
+                            class="w-full max-w-xs sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
                         >
-                            <div class="relative aspect-[4/4.5] overflow-hidden bg-slate-100">
-                                <img
-                                    v-if="photoUrl(member)"
-                                    :src="photoUrl(member)"
-                                    :alt="member.name"
-                                    loading="lazy"
-                                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                    @error="(e) => (e.target.style.display = 'none')"
-                                />
-                                <div
-                                    v-else
-                                    class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0870bd] to-[#02101c] text-4xl font-extrabold text-white"
-                                >
-                                    {{ initials(member.name) }}
-                                </div>
-                                <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#02101c]/50 to-transparent"></div>
-                            </div>
+                            <article
+                                class="group relative flex h-full flex-col overflow-hidden rounded-lg border border-sky-100 bg-gradient-to-br from-white via-[#eef8ff] to-[#cfe9ff] bg-[length:200%_200%] bg-left-top text-center text-[#02101c] shadow-lg shadow-slate-200/70 transition-all duration-500 hover:-translate-y-2 hover:border-[#0a7fc4]/40 hover:bg-right-bottom hover:shadow-2xl hover:shadow-[#0a7fc4]/20 motion-reduce:transform-none motion-reduce:transition-none"
+                            >
+                                <!-- Light sweep on hover -->
+                                <span
+                                    class="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent transition-all duration-1000 group-hover:left-[130%] motion-reduce:hidden"
+                                    aria-hidden="true"
+                                ></span>
 
-                            <div class="p-5">
-                                <p v-if="member.department" class="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0870bd]">
-                                    {{ member.department }}
-                                </p>
-                                <h3 class="text-lg font-bold text-[#02101c] transition-colors group-hover:text-[#0870bd]">
-                                    {{ member.name }}
-                                </h3>
-                                <p v-if="member.designation" class="mt-1 text-sm font-medium text-slate-600">
-                                    {{ member.designation }}
-                                </p>
-
-                                <p v-if="member.bio" class="mt-3 line-clamp-3 text-sm leading-6 text-slate-500">
-                                    {{ member.bio }}
-                                </p>
-
-                                <div v-if="member.skills.length" class="mt-4 flex flex-wrap gap-1.5">
+                                <!-- Round photo with turning ring -->
+                                <div class="relative mx-auto mt-7 h-28 w-28">
                                     <span
-                                        v-for="(skill, si) in member.skills.slice(0, 3)"
-                                        :key="`${skill}-${si}`"
-                                        class="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-[#0870bd]"
+                                        class="absolute inset-0 rounded-full bg-gradient-to-br from-[#bfe3ff] via-[#0a7fc4] to-[#05324d] transition-transform duration-700 group-hover:rotate-180 motion-reduce:transform-none"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <div
+                                        class="absolute inset-1 overflow-hidden rounded-full border-2 border-white bg-[#02101c]"
                                     >
-                                        {{ skill }}
-                                    </span>
-                                </div>
-
-                                <div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                                    <span v-if="member.experience_years !== null && member.experience_years !== undefined" class="text-xs font-medium text-slate-500">
-                                        {{ member.experience_years }}+ yrs experience
-                                    </span>
-                                    <span v-else class="text-xs text-slate-400">Royal Sparks Team</span>
-
-                                    <div class="flex items-center gap-2">
-                                        <a
-                                            v-if="member.email"
-                                            :href="`mailto:${member.email}`"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-[#0870bd] hover:text-white"
-                                            aria-label="Email"
-                                            title="Email"
+                                        <img
+                                            v-if="
+                                                photoUrl(member) &&
+                                                !broken[member.id]
+                                            "
+                                            :src="photoUrl(member)"
+                                            :alt="member.name"
+                                            loading="lazy"
+                                            class="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-110 motion-reduce:transform-none"
+                                            @error="broken[member.id] = true"
+                                        />
+                                        <div
+                                            v-else
+                                            class="absolute inset-0 flex items-center justify-center text-2xl font-extrabold"
                                         >
-                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                                            </svg>
-                                        </a>
-                                        <a
-                                            v-if="member.linkedin"
-                                            :href="member.linkedin"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-[#0870bd] hover:text-white"
-                                            aria-label="LinkedIn"
-                                            title="LinkedIn"
-                                        >
-                                            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.64-1.85 3.37-1.85 3.61 0 4.28 2.37 4.28 5.45v6.29zM5.34 7.43a2.06 2.06 0 110-4.12 2.06 2.06 0 010 4.12zM7.12 20.45H3.56V9h3.56v11.45z" />
-                                            </svg>
-                                        </a>
+                                            {{ initials(member.name) }}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </article>
-                    </div>
 
-                    <div v-else class="mt-12 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sky-50 text-[#0870bd]">
-                            <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
-                            </svg>
+                                <div
+                                    class="relative flex flex-1 flex-col px-5 pb-5 pt-4"
+                                >
+                                    <h3
+                                        class="text-lg font-extrabold tracking-tight !text-[#02101c]"
+                                    >
+                                        {{ member.name }}
+                                    </h3>
+                                    <p
+                                        v-if="member.designation"
+                                        class="mt-0.5 text-sm font-semibold text-[#0870bd]"
+                                    >
+                                        {{ member.designation
+                                        }}<span v-if="member.department"
+                                            >, {{ member.department }}</span
+                                        >
+                                    </p>
+                                    <p
+                                        v-if="member.experience_years"
+                                        class="mt-1 text-xs text-slate-500"
+                                    >
+                                        {{ member.experience_years }}+ years
+                                        experience
+                                    </p>
+
+                                    <div
+                                        v-if="member.skills.length"
+                                        class="mt-3 flex flex-wrap justify-center gap-1.5"
+                                    >
+                                        <span
+                                            v-for="skill in member.skills.slice(
+                                                0,
+                                                3,
+                                            )"
+                                            :key="skill"
+                                            class="rounded-full border border-sky-200 bg-white/80 px-3 py-1 text-xs font-medium text-[#0870bd]"
+                                        >
+                                            {{ skill }}
+                                        </span>
+                                    </div>
+
+                                    <div
+                                        v-if="
+                                            member.phone ||
+                                            member.email ||
+                                            member.linkedin
+                                        "
+                                        class="mt-auto pt-4"
+                                    >
+                                        <div
+                                            class="flex gap-2 border-t border-sky-200/70 pt-4 text-xs font-semibold"
+                                        >
+                                            <a
+                                                v-if="member.phone"
+                                                :href="`https://wa.me/${member.phone}`"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="flex-1 rounded-full bg-gradient-to-r from-[#05324d] to-[#0a7fc4] py-2.5 !text-white transition hover:brightness-110"
+                                                >WhatsApp</a
+                                            >
+                                            <a
+                                                v-if="member.phone"
+                                                :href="`tel:+${member.phone}`"
+                                                class="flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
+                                                >Call</a
+                                            >
+                                            <a
+                                                v-if="member.email"
+                                                :href="`mailto:${member.email}`"
+                                                class="flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
+                                                >Email</a
+                                            >
+                                            <a
+                                                v-if="member.linkedin"
+                                                :href="member.linkedin"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
+                                                >LinkedIn</a
+                                            >
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
                         </div>
-                        <h3 class="mt-4 text-lg font-semibold text-slate-800">Team members coming soon</h3>
-                        <p class="mt-2 text-sm text-slate-500">Our team details will appear here once they are published.</p>
                     </div>
                 </div>
             </section>
@@ -224,12 +509,26 @@ const initials = (name) =>
 </template>
 
 <style scoped>
+.swap-enter-active,
+.swap-leave-active {
+    transition:
+        opacity 0.4s ease,
+        transform 0.4s ease;
+}
+.swap-enter-from {
+    opacity: 0;
+    transform: translateY(8px);
+}
+.swap-leave-to {
+    opacity: 0;
+    transform: translateY(-8px);
+}
 .reveal {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(16px);
     transition:
-        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity 0.6s ease,
+        transform 0.6s ease;
 }
 .reveal.is-visible {
     opacity: 1;

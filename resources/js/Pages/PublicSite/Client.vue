@@ -241,9 +241,6 @@ onUnmounted(() => timers.forEach(clearInterval));
                     :class="imageIndex === i ? 'opacity-100' : 'opacity-0'"
                 />
                 <div
-                    class="absolute inset-0 bg-gradient-to-r from-[#02101c]/85 via-[#02101c]/55 to-[#02101c]/15"
-                ></div>
-                <div
                     class="relative mx-auto w-full max-w-7xl px-5 py-4 sm:px-6 lg:px-8"
                 >
                     <p

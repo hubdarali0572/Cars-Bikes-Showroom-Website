@@ -12,13 +12,11 @@ Route::controller(PublicSitePageController::class)->group(function () {
     Route::get('/', 'home')->name('publicSite.home');
     // vehicle route
     Route::get('/vehicle', 'vehicle')->name('publicSite.vehicles');
-   Route::get('/client', 'client')->name('publicSite.clients');
-   Route::get('/team', 'team')->name('publicSite.Teams');
+    Route::get('/client', 'client')->name('publicSite.clients');
+    Route::get('/team', 'team')->name('publicSite.teams');
+    Route::get('/service', 'service')->name('publicSite.Services');
+    Route::get('/gallery', 'gallery')->name('publicSite.gallery');
     Route::get('/about', 'about')->name('publicSite.about');
-    Route::get('/academics', 'academics')->name('publicSite.academics');
-    Route::get('/admissions', 'admissions')->name('publicSite.admissions');
-    Route::get('/campus-life', 'campus')->name('publicSite.campus');
-    Route::get('/news', 'news')->name('publicSite.news');
     Route::get('/contact', 'contact')->name('publicSite.contact');
     Route::post('/contact', 'contactSubmit')->name('publicSite.contact.submit');
 });
