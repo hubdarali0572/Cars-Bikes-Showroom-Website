@@ -592,51 +592,6 @@ class PublicSitePageController extends Controller
 
     public function gallery(): Response
     {
-        $serviceItems = Service::query()
-            ->where('status', 'published')
-            ->with('media')
-            ->latest()
-            ->get();
-
-        $services = $serviceItems
-            ->groupBy(fn(Service $s) => $s->category_id ?: 'uncategorized')
-            ->flatMap(fn($group) => $group->take(3))
-            ->values()
-            ->map(function (Service $s) {
-                $image = $s->thumbnail_url
-                    ?: $s->banner_url
-                    ?: $s->og_image_url
-                    ?: $s->getRawOriginal('thumbnail_path')
-                    ?: $s->getRawOriginal('banner_path')
-                    ?: $s->getRawOriginal('og_image')
-                    ?: $s->getRawOriginal('image');
-
-                $galleryUrls = $s->getMedia('gallery')
-                    ->map(fn($m) => $this->publicFileUrl(route('media.show', ['media' => $m->id], false)))
-                    ->filter()
-                    ->values()
-                    ->all();
-
-                if (!$image && !empty($galleryUrls)) {
-                    $image = $galleryUrls[0];
-                }
-
-                if (!$image && is_array($s->gallery) && !empty($s->gallery)) {
-                    $first = $s->gallery[0] ?? null;
-                    $image = is_array($first) ? ($first['path'] ?? null) : $first;
-                }
-
-                return [
-                    'id' => $s->id,
-                    'category_id' => $s->category_id,
-                    'title' => $s->title,
-                    'meta_title' => $s->meta_title ?: Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $s->meta_title))), 140),
-                    'image' => $this->publicFileUrl($image),
-                    'gallery' => $galleryUrls,
-                    'icon' => $s->icon,
-                ];
-            })
-            ->values();
 
         $vehicleCategories = Category::query()
             ->where('status_checking', 'active')
@@ -734,26 +689,6 @@ class PublicSitePageController extends Controller
             })
             ->values();
 
-        $clients = Client::query()
-            ->published()
-            ->with('media')
-            ->latest()
-            ->get()
-            ->map(function (Client $c) {
-                $logo = $c->logo_url ?: $c->getRawOriginal('logo_path');
-
-                return [
-                    'id' => $c->id,
-                    'showroom_name' => $c->name,
-                    'person_name' => $c->person_name,
-                    'person_role' => $c->person_role,
-                    'rating' => $c->rating,
-                    'logo_url' => $this->publicFileUrl($logo),
-                    'review' => $c->testimonial,
-                ];
-            })
-            ->values();
-
         $galleries = Gallery::query()
             ->active()
             ->with('media')
@@ -804,13 +739,11 @@ class PublicSitePageController extends Controller
 
         $galleries = $galleries->concat($serviceGalleryImages)->unique('src')->values();
 
-        return Inertia::render('PublicSite/Service', [
-            'services' => $services,
+        return Inertia::render('PublicSite/Gallery', [
             'vehicleCategories' => $vehicleCategories,
             'vehicleBrands' => $vehicleBrands,
             'vehicleModels' => $vehicleModels,
             'vehicles' => $vehicles,
-            'clients' => $clients,
             'galleries' => $galleries,
         ]);
     }
