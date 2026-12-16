@@ -428,17 +428,20 @@ class PublicSitePageController extends Controller
     }
     public function service(): Response
     {
-        $serviceItems = Service::query()
+         $serviceItems = Service::query()
             ->where('status', 'published')
             ->with('media')
             ->latest()
             ->get();
 
+        // Names for the filter buttons
+        $categoryNames = Category::query()
+            ->whereIn('id', $serviceItems->pluck('category_id')->filter()->unique())
+            ->pluck('name', 'id');
+
+        // All published services (no more 3-per-category limit)
         $services = $serviceItems
-            ->groupBy(fn(Service $s) => $s->category_id ?: 'uncategorized')
-            ->flatMap(fn($group) => $group->take(3))
-            ->values()
-            ->map(function (Service $s) {
+            ->map(function (Service $s) use ($categoryNames) {
                 $image = $s->thumbnail_url
                     ?: $s->banner_url
                     ?: $s->og_image_url
@@ -462,11 +465,19 @@ class PublicSitePageController extends Controller
                     $image = is_array($first) ? ($first['path'] ?? null) : $first;
                 }
 
+                $description = html_entity_decode(
+                    strip_tags((string) ($s->description ?: $s->short_description)),
+                    ENT_QUOTES | ENT_HTML5,
+                    'UTF-8'
+                );
+
                 return [
                     'id' => $s->id,
                     'category_id' => $s->category_id,
+                    'category_name' => $categoryNames->get($s->category_id),
                     'title' => $s->title,
-                    'meta_title' => $s->meta_title ?: Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $s->meta_title))), 140),
+                    'description' => Str::limit(trim(preg_replace('/\s+/u', ' ', $description)), 200),
+                    'meta_title' => $s->meta_title,
                     'image' => $this->publicFileUrl($image),
                     'gallery' => $galleryUrls,
                     'icon' => $s->icon,
@@ -570,84 +581,12 @@ class PublicSitePageController extends Controller
             })
             ->values();
 
-        $clients = Client::query()
-            ->published()
-            ->with('media')
-            ->latest()
-            ->get()
-            ->map(function (Client $c) {
-                $logo = $c->logo_url ?: $c->getRawOriginal('logo_path');
-
-                return [
-                    'id' => $c->id,
-                    'showroom_name' => $c->name,
-                    'person_name' => $c->person_name,
-                    'person_role' => $c->person_role,
-                    'rating' => $c->rating,
-                    'logo_url' => $this->publicFileUrl($logo),
-                    'review' => $c->testimonial,
-                ];
-            })
-            ->values();
-
-        $galleries = Gallery::query()
-            ->active()
-            ->with('media')
-            ->latest()
-            ->get()
-            ->flatMap(function (Gallery $g) {
-                $files = $g->getMedia('file');
-                if ($files->isNotEmpty()) {
-                    return $files->map(fn($m) => [
-                        'id' => $g->id . '-' . $m->id,
-                        'src' => $this->publicFileUrl(route('media.show', ['media' => $m->id], false)),
-                        'label' => $g->title ?: ($g->caption ?: 'Gallery image'),
-                        'category' => $g->album ?: 'Showroom',
-                    ]);
-                }
-
-                $src = $g->file ?: $g->preview_url;
-                if (! $src) {
-                    return collect();
-                }
-
-                return collect([[
-                    'id' => $g->id,
-                    'src' => $this->publicFileUrl($src),
-                    'label' => $g->title ?: ($g->caption ?: 'Gallery image'),
-                    'category' => $g->album ?: 'Showroom',
-                ]]);
-            })
-            ->filter(fn($g) => !empty($g['src']))
-            ->values();
-
-        // Include service gallery images too (so service galleries display on home)
-        $serviceGalleryImages = Service::query()
-            ->where('status', 'published')
-            ->with('media')
-            ->latest()
-            ->get()
-            ->flatMap(function (Service $s) {
-                return $s->getMedia('gallery')->map(fn($m) => [
-                    'id' => 'service-' . $s->id . '-' . $m->id,
-                    'src' => $this->publicFileUrl(route('media.show', ['media' => $m->id], false)),
-                    'label' => $s->title ?: 'Service image',
-                    'category' => 'Services',
-                ]);
-            })
-            ->filter(fn($g) => !empty($g['src']))
-            ->values();
-
-        $galleries = $galleries->concat($serviceGalleryImages)->unique('src')->values();
-
         return Inertia::render('PublicSite/Service', [
             'services' => $services,
             'vehicleCategories' => $vehicleCategories,
             'vehicleBrands' => $vehicleBrands,
             'vehicleModels' => $vehicleModels,
             'vehicles' => $vehicles,
-            'clients' => $clients,
-            'galleries' => $galleries,
         ]);
     }
 
