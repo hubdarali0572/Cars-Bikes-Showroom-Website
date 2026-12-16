@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
                 ></div>
 
                 <div
-                    class="relative mx-auto w-full max-w-7xl px-5 py-16 [text-shadow:0_1px_8px_rgb(0_0_0/0.8)] sm:px-6 lg:px-8"
+                    class="relative mx-auto w-full max-w-7xl px-5 py-10 [text-shadow:0_1px_8px_rgb(0_0_0/0.8)] sm:px-6 sm:py-16 lg:px-8 lg:py-20"
                 >
                     <p
                         class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/90 backdrop-blur sm:text-xs"
@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
                         Meet Our Team
                     </p>
                     <h1
-                        class="mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl"
+                        class="mt-5 max-w-3xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl lg:text-5xl"
                     >
                         Meet the People Who
                         <span class="text-[#5cb8f5]"
@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
                         <Transition name="swap" mode="out-in">
                             <p
                                 :key="tagIndex"
-                                class="text-base font-semibold sm:text-lg"
+                                class="text-sm font-semibold sm:text-base lg:text-lg"
                             >
                                 {{ taglines[tagIndex] }}
                             </p>
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
                         <Transition name="swap" mode="out-in">
                             <p
                                 :key="rotIndex"
-                                class="mt-1 text-sm font-bold text-[#5cb8f5]"
+                                class="mt-1 text-xs font-bold text-[#5cb8f5] sm:text-sm"
                             >
                                 {{ rotating[rotIndex] }}
                             </p>
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
                                 {{ stat.label }}
                             </dt>
                             <dd
-                                class="text-2xl font-extrabold tabular-nums sm:text-3xl"
+                                class="text-xl font-extrabold tabular-nums sm:text-2xl lg:text-3xl"
                             >
                                 {{ counters[i] }}{{ stat.suffix }}
                             </dd>
@@ -259,14 +259,14 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section class="bg-slate-50 py-6 sm:py-16">
-                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+            <section class="bg-slate-50 py-12 sm:py-16 lg:py-20">
+                <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <!-- Owner card -->
                     <article
                         class="grid gap-2 rounded-md bg-gradient-to-br from-[#0b2a47] to-[#02101c] p-3 text-white shadow-2xl shadow-[#02101c]/20 lg:grid-cols-[5fr_7fr]"
                     >
                         <div
-                            class="relative min-h-[300px] overflow-hidden rounded-md lg:min-h-[400px]"
+                            class="relative min-h-[260px] overflow-hidden rounded-md sm:min-h-[300px] lg:min-h-[400px]"
                         >
                             <img
                                 :src="owner.photo"
@@ -275,9 +275,9 @@ onBeforeUnmount(() => {
                                 @error="owner.photo = '/images/profile.jpeg'"
                             />
                             <div
-                                class="absolute inset-x-4 bottom-4 rounded-md border border-white/20 bg-[#02101c]/60 p-4 backdrop-blur-md"
+                                class="absolute inset-x-3 bottom-3 rounded-md border border-white/20 bg-[#02101c]/60 p-3 backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:p-4"
                             >
-                                <p class="text-lg font-bold">
+                                <p class="text-base font-bold sm:text-lg">
                                     {{ owner.name }}
                                 </p>
                                 <p class="text-sm text-[#e0b45a]">
@@ -287,10 +287,10 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div
-                            class="flex flex-col justify-center p-6 sm:p-10 lg:p-12"
+                            class="flex flex-col justify-center p-4 sm:p-8 lg:p-12"
                         >
                             <h2
-                                class="text-3xl font-extrabold leading-tight tracking-tight [text-wrap:balance] sm:text-4xl"
+                                class="text-2xl font-extrabold leading-tight tracking-tight [text-wrap:balance] sm:text-3xl lg:text-4xl"
                             >
                                 A Personal Commitment
                                 <span class="text-[#e0b45a]"
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
                             </h2>
 
                             <blockquote
-                                class="mt-6 border-l-2 border-[#e0b45a] pl-5 text-base leading-8 text-white/80"
+                                class="mt-4 border-l-2 border-[#e0b45a] pl-4 text-sm leading-7 text-white/80 sm:mt-6 sm:pl-5 sm:text-base sm:leading-8"
                             >
                                 “{{ owner.message }}”
                             </blockquote>
@@ -339,7 +339,9 @@ onBeforeUnmount(() => {
                                             <path :d="card.icon" />
                                         </svg>
                                     </span>
-                                    <h3 class="text-xs font-bold leading-5">
+                                    <h3
+                                        class="text-[11px] font-bold leading-5 sm:text-xs"
+                                    >
                                         {{ card.title }}
                                     </h3>
                                 </li>
@@ -351,14 +353,14 @@ onBeforeUnmount(() => {
 
                     <div class="mt-10 text-center">
                         <h2
-                            class="text-3xl font-extrabold tracking-tight text-[#02101c] sm:text-4xl"
+                            class="text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl"
                         >
                             Meet the People
                             <span class="text-[#0870bd]"
                                 >Behind Royal Sparks</span
                             >
                         </h2>
-                        <p class="mx-auto mt-3 max-w-2xl text-slate-600">
+                        <p class="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg">
                             Get to know the passionate professionals behind our
                             showroom. From expert vehicle guidance to
                             personalized customer care, our team is here to make
@@ -367,7 +369,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div
                         v-if="teamList.length"
-                        class="mx-auto mt-12 flex max-w-5xl flex-wrap justify-center gap-6"
+                        class="mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-4 sm:mt-12 sm:gap-6"
                     >
                         <div
                             v-for="(member, index) in teamList"
@@ -409,7 +411,7 @@ onBeforeUnmount(() => {
                                         />
                                         <div
                                             v-else
-                                            class="absolute inset-0 flex items-center justify-center text-2xl font-extrabold"
+                                            class="absolute inset-0 flex items-center justify-center text-xl font-extrabold sm:text-2xl"
                                         >
                                             {{ initials(member.name) }}
                                         </div>
@@ -420,13 +422,13 @@ onBeforeUnmount(() => {
                                     class="relative flex flex-1 flex-col px-5 pb-5 pt-4"
                                 >
                                     <h3
-                                        class="text-lg font-extrabold tracking-tight !text-[#02101c]"
+                                        class="text-base font-extrabold tracking-tight !text-[#02101c] sm:text-lg"
                                     >
                                         {{ member.name }}
                                     </h3>
                                     <p
                                         v-if="member.designation"
-                                        class="mt-0.5 text-sm font-semibold text-[#0870bd]"
+                                        class="mt-0.5 text-xs font-semibold text-[#0870bd] sm:text-sm"
                                     >
                                         {{ member.designation
                                         }}<span v-if="member.department"
@@ -451,7 +453,7 @@ onBeforeUnmount(() => {
                                                 3,
                                             )"
                                             :key="skill"
-                                            class="rounded-full border border-sky-200 bg-white/80 px-3 py-1 text-xs font-medium text-[#0870bd]"
+                                            class="rounded-full border border-sky-200 bg-white/80 px-3 py-1 text-[11px] font-medium text-[#0870bd] sm:text-xs"
                                         >
                                             {{ skill }}
                                         </span>
@@ -466,26 +468,26 @@ onBeforeUnmount(() => {
                                         class="mt-auto pt-4"
                                     >
                                         <div
-                                            class="flex gap-2 border-t border-sky-200/70 pt-4 text-xs font-semibold"
+                                            class="flex flex-wrap gap-2 border-t border-sky-200/70 pt-4 text-[11px] font-semibold sm:text-xs"
                                         >
                                             <a
                                                 v-if="member.phone"
                                                 :href="`https://wa.me/${member.phone}`"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="flex-1 rounded-full bg-gradient-to-r from-[#05324d] to-[#0a7fc4] py-2.5 !text-white transition hover:brightness-110"
+                                                class="min-w-0 flex-1 rounded-full bg-gradient-to-r from-[#05324d] to-[#0a7fc4] py-2.5 !text-white transition hover:brightness-110"
                                                 >WhatsApp</a
                                             >
                                             <a
                                                 v-if="member.phone"
                                                 :href="`tel:+${member.phone}`"
-                                                class="flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
+                                                class="min-w-0 flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
                                                 >Call</a
                                             >
                                             <a
                                                 v-if="member.email"
                                                 :href="`mailto:${member.email}`"
-                                                class="flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
+                                                class="min-w-0 flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
                                                 >Email</a
                                             >
                                             <a
@@ -493,7 +495,7 @@ onBeforeUnmount(() => {
                                                 :href="member.linkedin"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
+                                                class="min-w-0 flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
                                                 >LinkedIn</a
                                             >
                                         </div>

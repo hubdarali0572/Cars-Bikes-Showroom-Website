@@ -243,7 +243,7 @@ onUnmounted(() => timers.forEach(clearInterval));
             <!-- ======================== SECTION 2: CONTACT US ======================== -->
             <section
                 id="contact"
-                class="relative scroll-mt-24 overflow-hidden bg-slate-50 py-5 sm:py-10 lg:py-6"
+                class="relative scroll-mt-24 overflow-hidden bg-slate-50 py-12 sm:py-16 lg:py-20"
             >
                 <!-- background glow -->
                 <div
@@ -255,7 +255,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     class="pointer-events-none absolute -left-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
                 ></div>
 
-                <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
+                <div class="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <!-- Title + description -->
                     <div v-reveal class="mx-auto max-w-2xl text-center">
                         <h2
@@ -272,7 +272,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     </div>
                     <!-- CHANGED: items-start -> items-stretch so both columns share the same height -->
                     <div
-                        class="mt-10 grid items-stretch gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-12"
+                        class="mt-8 grid items-stretch gap-6 sm:mt-10 sm:gap-8 lg:mt-14 lg:grid-cols-2 lg:gap-12"
                     >
                         <!-- ============ LEFT: CONTACT DETAILS + MAP ============ -->
                         <!-- CHANGED: flex column so the map can fill the remaining height -->
@@ -410,7 +410,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 class="bar-flow h-1.5 bg-[linear-gradient(90deg,#0870bd,#5cb8f5,#0870bd)] bg-[length:200%_100%]"
                             ></div>
 
-                            <div class="p-6 sm:p-8">
+                            <div class="p-4 sm:p-6 lg:p-8">
                                 <div
                                     class="flex flex-wrap items-start justify-between gap-3"
                                 >

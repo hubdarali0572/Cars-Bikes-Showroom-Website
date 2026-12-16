@@ -228,7 +228,7 @@ const useFallback = (event, s) => {
 
             <!-- ============================ SERVICES ============================ -->
             <section id="services" class="scroll-mt-24 bg-slate-50 py-12 sm:py-20">
-                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <div v-reveal class="mx-auto max-w-2xl text-center">
                         <span class="mb-2 inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
@@ -251,7 +251,7 @@ const useFallback = (event, s) => {
                             :key="c.id"
                             type="button"
                             :aria-pressed="activeCategory === c.id"
-                            class="rounded-full border px-6 py-2.5 text-sm font-semibold transition"
+                            class="rounded-full border px-4 py-2 text-xs font-semibold transition sm:px-6 sm:py-2.5 sm:text-sm"
                             :class="activeCategory === c.id
                                 ? 'border-transparent bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
                                 : 'border-slate-200 bg-slate-100 text-slate-600 hover:border-[#0870bd] hover:text-[#0870bd]'"
@@ -261,7 +261,7 @@ const useFallback = (event, s) => {
                         </button>
                     </div>
 
-                    <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-8 grid gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                         <div v-for="(s, i) in filteredServices" :key="s.key" v-reveal="(i % 3) * 120">
                             <article class="group relative flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd]">
                                 <div class="relative aspect-video w-full shrink-0 overflow-hidden bg-slate-50">
@@ -291,13 +291,13 @@ const useFallback = (event, s) => {
                                     </template>
                                 </div>
 
-                                <div class="flex flex-1 flex-col p-5">
+                                <div class="flex flex-1 flex-col p-4 sm:p-5">
                                     <div class="flex items-center gap-3">
                                         <span class="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#02101c] to-[#0870bd]"></span>
-                                        <h3 class="min-w-0 text-base font-bold leading-snug text-[#02101c] md:text-lg">{{ s.title }}</h3>
+                                        <h3 class="min-w-0 text-base font-bold leading-snug text-[#02101c] sm:text-base md:text-lg">{{ s.title }}</h3>
                                     </div>
 
-                                    <p v-if="s.text" class="mt-3 line-clamp-3 text-[13px] leading-6 text-slate-600 md:text-sm">{{ s.text }}</p>
+                                    <p v-if="s.text" class="mt-3 line-clamp-3 text-[13px] leading-6 text-slate-600 sm:text-sm">{{ s.text }}</p>
 
                                     <p v-if="s.meta_title" class="mt-3 rounded-md bg-sky-50 px-3 py-2 text-xs font-medium leading-5 text-[#02101c]">
                                         ✓ {{ s.meta_title }}
@@ -305,7 +305,7 @@ const useFallback = (event, s) => {
 
                                     <div class="mt-auto pt-5">
                                         <!-- The overlay keeps the whole card clickable -->
-                                        <a href="#contact" class="flex items-center justify-center gap-2 rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-sm font-semibold !text-white after:absolute after:inset-0">
+                                        <a href="#contact" class="flex items-center justify-center gap-2 rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-xs font-semibold !text-white after:absolute after:inset-0 sm:text-sm">
                                             Ask about this <span aria-hidden="true">→</span>
                                         </a>
                                     </div>

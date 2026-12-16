@@ -323,9 +323,9 @@ onUnmounted(() => timers.forEach(clearInterval));
             <!-- ============================= CLIENTS ============================= -->
             <section
                 id="clients"
-                class="scroll-mt-24 overflow-hidden bg-slate-50 py-5 sm:py-20"
+                class="scroll-mt-24 overflow-hidden bg-slate-50 py-12 sm:py-20"
             >
-                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <div v-reveal class="mx-auto max-w-4xl text-center">
                         <span
                             class="inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 mb-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
@@ -365,7 +365,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <div
                                 v-for="(c, i) in marqueeClients"
                                 :key="`${c.id ?? 'c'}-${i}`"
-                                class="w-[320px] shrink-0 px-3 sm:w-[360px]"
+                                class="w-[calc(100vw_-_3rem)] max-w-[320px] shrink-0 px-3 sm:w-[360px] sm:max-w-none"
                             >
                                 <article
                                     class="client-card group relative h-full rounded-2xl p-[2px]"
@@ -524,7 +524,7 @@ onUnmounted(() => timers.forEach(clearInterval));
     <!-- ============================= FAQ ============================= -->
     <section
         id="faq"
-        class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50/60 to-white py-14 sm:py-24"
+        class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50/60 to-white py-12 sm:py-20 lg:py-24"
     >
         <!-- floating background glow -->
         <div
@@ -536,7 +536,7 @@ onUnmounted(() => timers.forEach(clearInterval));
             class="blob blob-alt pointer-events-none absolute -right-40 bottom-0 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/20 blur-3xl"
         ></div>
 
-        <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
+        <div class="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <!-- header -->
             <div v-reveal class="mx-auto flex max-w-2xl flex-col items-center text-center">
                 <span
@@ -549,7 +549,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     FAQs
                 </span>
 
-                <h2 class="mt-4 text-balance text-2xl font-black tracking-tight text-[#02101c] sm:text-3xl lg:text-4xl xl:text-5xl">
+                <h2 class="mt-4 text-balance text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
                     Frequently Asked
                     <span class="title-shimmer">Questions</span>
                 </h2>
@@ -567,7 +567,7 @@ onUnmounted(() => timers.forEach(clearInterval));
             </div>
 
             <!-- accordion -->
-            <div v-reveal class="mx-auto mt-10 max-w-3xl space-y-4">
+            <div v-reveal class="mx-auto mt-8 max-w-3xl space-y-3 sm:mt-10 sm:space-y-4">
                 <div
                     v-for="(f, i) in faqs"
                     :key="f.q"
@@ -595,7 +595,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 :id="`faq-btn-${i}`"
                                 :aria-controls="`faq-panel-${i}`"
                                 :aria-expanded="openFaq === i"
-                                class="group flex w-full items-center gap-3 px-4 py-4 text-left outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#0a7fd4]/30 sm:gap-4 sm:px-6 sm:py-5"
+                                class="group flex w-full items-center gap-2 px-3 py-3 text-left outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#0a7fd4]/30 sm:gap-4 sm:px-6 sm:py-5"
                                 @click="openFaq = openFaq === i ? null : i"
                             >
                                 <span

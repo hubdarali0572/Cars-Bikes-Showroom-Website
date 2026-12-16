@@ -476,8 +476,8 @@ onUnmounted(() => timers.forEach(clearInterval));
             </section>
 
             <!-- ============================ VEHICLES ============================ -->
-            <section id="vehicles" class="scroll-mt-24 bg-white py-5 sm:py-20">
-                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+            <section id="vehicles" class="scroll-mt-24 bg-white py-12 sm:py-20">
+                <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <div class="flex flex-col items-center text-center">
                         <div v-reveal class="mx-auto max-w-3xl">
                             <span
@@ -490,7 +490,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </span>
 
                             <h2
-                                class="mt-4 text-2xl font-black tracking-tight text-[#02101c] sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl"
+                                class="mt-4 text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                             >
                                 Your Dream Ride Is Closer
                                 <span
@@ -523,7 +523,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <button
                                 type="button"
                                 :aria-pressed="activeCategoryId === null"
-                                class="rounded-full px-6 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
+                                class="rounded-full px-4 py-2 text-xs font-semibold transition duration-300 sm:px-6 sm:text-sm"
                                 :class="
                                     activeCategoryId === null
                                         ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
@@ -542,7 +542,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 :key="c.id"
                                 type="button"
                                 :aria-pressed="activeCategoryId === c.id"
-                                class="rounded-full px-6 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
+                                class="rounded-full px-4 py-2 text-xs font-semibold transition duration-300 sm:px-6 sm:text-sm"
                                 :class="
                                     activeCategoryId === c.id
                                         ? 'bg-gradient-to-r from-[#02101c] to-[#0870bd] text-white shadow-md'
@@ -571,7 +571,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 :key="b.id"
                                 type="button"
                                 :aria-pressed="activeBrandId === b.id"
-                                class="rounded-full px-5 py-2 text-xs font-semibold transition duration-300 sm:text-sm"
+                                class="rounded-full px-4 py-2 text-xs font-semibold transition duration-300 sm:px-5 sm:text-sm"
                                 :class="
                                     activeBrandId === b.id
                                         ? 'bg-[#0870bd] text-white shadow-md'
@@ -587,7 +587,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <!-- Empty state -->
                     <p
                         v-if="!filteredVehicles.length"
-                        class="mt-10 rounded-md border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500 sm:text-base"
+                        class="mt-8 rounded-md border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500 sm:mt-10 sm:py-12 sm:text-base"
                     >
                         No vehicles available right now.
                     </p>
@@ -595,7 +595,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <TransitionGroup
                         name="card"
                         tag="div"
-                        class="relative mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                        class="relative mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
                     >
                         <article
                             v-for="v in filteredVehicles"
@@ -689,7 +689,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </div>
 
                             <!-- Details -->
-                            <div class="flex flex-1 flex-col p-5">
+                            <div class="flex flex-1 flex-col p-4 sm:p-5">
                                 <h3
                                     class="truncate text-base font-bold text-[#02101c] md:text-lg"
                                     :title="vehicleTitle(v)"
@@ -827,7 +827,7 @@ onUnmounted(() => timers.forEach(clearInterval));
             <!-- ======================== SECTION 2: CONTACT US ======================== -->
             <section
                 id="contact"
-                class="relative scroll-mt-24 overflow-hidden bg-slate-50 py-5 sm:py-10 lg:py-6"
+                class="relative scroll-mt-24 overflow-hidden bg-slate-50 py-12 sm:py-16 lg:py-20"
             >
                 <!-- background glow -->
                 <div
@@ -839,7 +839,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     class="pointer-events-none absolute -left-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
                 ></div>
 
-                <div class="relative mx-auto max-w-7xl px-6 lg:px-8">
+                <div class="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <!-- Title + description -->
                     <div v-reveal class="mx-auto max-w-2xl text-center">
                         <h2
@@ -855,7 +855,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         </p>
                     </div>
                     <div
-                        class="mt-10 grid items-stretch gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-12"
+                        class="mt-8 grid items-stretch gap-6 sm:mt-10 sm:gap-8 lg:mt-14 lg:grid-cols-2 lg:gap-12"
                     >
                         <!-- ============ LEFT: CONTACT DETAILS + MAP ============ -->
                         <div v-reveal class="flex h-full flex-col">
@@ -991,7 +991,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 class="bar-flow h-1.5 bg-[linear-gradient(90deg,#0870bd,#5cb8f5,#0870bd)] bg-[length:200%_100%]"
                             ></div>
 
-                            <div class="p-6 sm:p-8">
+                            <div class="p-4 sm:p-6 lg:p-8">
                                 <div
                                     class="flex flex-wrap items-start justify-between gap-3"
                                 >

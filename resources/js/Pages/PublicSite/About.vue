@@ -161,7 +161,7 @@ onUnmounted(() => timers.forEach(clearInterval));
              
                 <div class="relative mx-auto w-full max-w-7xl px-5 py-4 sm:px-6 lg:px-8">
                     <p
-                        class="hero-in inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs backdrop-blur lg:text-sm"
+                        class="hero-in inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] backdrop-blur sm:text-xs lg:text-sm"
                     >
                         <span class="h-2 w-2 shrink-0 rounded-full bg-[#2aa0f0]"></span>
                         <Transition name="word" mode="out-in">
@@ -170,7 +170,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     </p>
 
                     <h1
-                        class="hero-in mt-4 max-w-3xl text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl"
+                        class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                     >
                         <span class="block">More Than Vehicles,</span>
                         <span class="block h-[1.2em] overflow-hidden text-[#5cb8f5]">
@@ -181,7 +181,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <span class="block">A Legacy of Trust.</span>
                     </h1>
 
-                    <p class="hero-in mt-6 max-w-2xl text-sm leading-7 text-white/90 sm:text-base lg:text-lg">
+                    <p class="hero-in mt-3 max-w-2xl text-sm leading-7 text-white/90 sm:mt-6 sm:text-base sm:leading-8 lg:text-lg">
                         At <strong class="text-[#5cb8f5]">Royal Sparks</strong>, we bring quality
                         vehicles, trusted service, and exceptional experiences together. Driven by
                         passion, built on trust, and committed to your satisfaction.
@@ -190,19 +190,19 @@ onUnmounted(() => timers.forEach(clearInterval));
             </section>
 
             <!-- ===================== YOUR VISIT ===================== -->
-            <section id="visit" class="bg-[#eef6fd] py-6 lg:py-28">
-                <div class="mx-auto grid max-w-7xl gap-14 px-6 lg:grid-cols-12 lg:px-8">
+            <section id="visit" class="bg-[#eef6fd] py-12 sm:py-20 lg:py-28">
+                <div class="mx-auto grid max-w-7xl gap-8 px-5 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
                     <div class="self-start lg:sticky lg:top-28 lg:col-span-4">
-                        <span class="text-sm font-bold uppercase tracking-[0.2em] text-[#0870bd]">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs">
                             The Royal Sparks Experience
                         </span>
 
-                        <h2 class="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-950 lg:text-5xl">
+                        <h2 class="mt-4 text-xl font-extrabold leading-[1.1] tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
                             More Than a Showroom.
                             <span class="text-[#0870bd]">A Better Way to Drive.</span>
                         </h2>
 
-                        <p class="mt-5 max-w-md text-base leading-8 text-slate-600">
+                        <p class="mt-4 max-w-md text-sm leading-7 text-slate-600 sm:mt-5 sm:text-base sm:leading-8 lg:text-lg">
                             From discovering your dream vehicle to driving it home,
                             experience a journey built around quality, honest deals,
                             personalized service, and complete customer confidence.
@@ -210,7 +210,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                         <a
                             href="#contact"
-                            class="mt-8 inline-block rounded-lg bg-[#0870bd] px-8 py-4 text-sm font-semibold text-white transition hover:bg-[#065f9f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5cb8f5]/60"
+                            class="mt-6 inline-block rounded-lg bg-[#0870bd] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#065f9f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5cb8f5]/60 sm:mt-8 sm:px-8 sm:py-4 sm:text-sm"
                         >
                             Visit Royal Sparks
                         </a>
@@ -224,15 +224,15 @@ onUnmounted(() => timers.forEach(clearInterval));
                             class="step group relative pl-16 sm:pl-20"
                         >
                             <span
-                                class="badge absolute left-0 top-6 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-[#0870bd] text-base font-bold text-white ring-8 ring-[#eef6fd]"
+                                class="badge absolute left-0 top-6 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-[#0870bd] text-sm font-bold text-white ring-8 ring-[#eef6fd] sm:text-base"
                             >
                                 {{ i + 1 }}
                             </span>
-                            <div class="card relative overflow-hidden rounded-md bg-white p-4 shadow-sm">
-                                <h3 class="text-xl font-bold text-slate-950 transition-colors duration-300 group-hover:text-[#0870bd]">
+                            <div class="card relative overflow-hidden rounded-md bg-white p-4 shadow-sm sm:p-5 lg:p-6">
+                                <h3 class="text-base font-bold text-slate-950 transition-colors duration-300 group-hover:text-[#0870bd] sm:text-lg lg:text-xl">
                                     {{ s.title }}
                                 </h3>
-                                <p class="mt-2 text-base leading-7 text-slate-600">{{ s.text }}</p>
+                                <p class="mt-2 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">{{ s.text }}</p>
                                 <span class="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-[#0870bd] transition-transform duration-500 group-hover:scale-x-100"></span>
                             </div>
                         </li>
