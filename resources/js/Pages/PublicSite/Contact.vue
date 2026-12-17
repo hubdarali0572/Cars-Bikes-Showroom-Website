@@ -96,12 +96,6 @@ onUnmounted(() => {
 /* =========================== CONTACT =========================== */
 const form = reactive({ name: "", email: "", phone: "", message: "" });
 const sent = ref(false);
-const submitForm = () => {
-    // TODO: connect to your backend, e.g. router.post(route('contact.store'), form)
-    sent.value = true;
-    setTimeout(() => (sent.value = false), 4000);
-    Object.assign(form, { name: "", email: "", phone: "", message: "" });
-};
 const contactInfo = [
     {
         icon: "pin",
@@ -144,6 +138,41 @@ onMounted(() => {
 });
 
 onUnmounted(() => timers.forEach(clearInterval));
+
+// Replace the sample phone, email, fax and hours with your real details
+const cards = [
+    {
+        title: "Address",
+        icon: "pin",
+        lines: ["123 Business Avenue,", "Dallas, TX, USA"],
+    },
+    {
+        title: "Phone",
+        icon: "phone",
+        lines: ["(214) 555-0100", "(214) 555-0101"],
+    },
+    {
+        title: "Email",
+        icon: "mail",
+        lines: ["info@royalsparks.example", "sales@royalsparks.example"],
+    },
+    { title: "Fax", icon: "fax", lines: ["(214) 555-0102"] },
+];
+
+const hours = [
+    { day: "Sunday", time: "OPEN", highlight: true },
+    { day: "Monday-Thursday", time: "9:00 AM to 6:00 PM" },
+    { day: "Lunch / Prayer", time: "1:00 PM to 2:00 PM" },
+];
+
+const mapSrc =
+    "https://www.google.com/maps?q=123+Business+Avenue,+Dallas,+TX,+USA&output=embed";
+
+function submitForm() {
+    // Put your existing send logic here
+    sent.value = true;
+    Object.assign(form, { name: "", email: "", phone: "", message: "" });
+}
 </script>
 
 <template>
@@ -240,339 +269,222 @@ onUnmounted(() => timers.forEach(clearInterval));
                     </p>
                 </div>
             </section>
-            <!-- ======================== SECTION 2: CONTACT US ======================== -->
+            <!-- SECTION 1: CONTACT -->
             <section
                 id="contact"
-                class="relative scroll-mt-24 overflow-hidden bg-slate-50 py-12 sm:py-16 lg:py-20"
+                class="scroll-mt-24 bg-white pt-10 pb-12 lg:pb-20"
             >
-                <!-- background glow -->
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute -right-40 top-0 h-[28rem] w-[28rem] rounded-full bg-[#0a7fd4]/10 blur-3xl"
-                ></div>
-                <div
-                    aria-hidden="true"
-                    class="pointer-events-none absolute -left-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-[#5cb8f5]/10 blur-3xl"
-                ></div>
-
-                <div class="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-                    <!-- Title + description -->
-                    <div v-reveal class="mx-auto max-w-2xl text-center">
-                        <h2
-                            class="text-balance text-xl font-bold tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
-                        >
-                            Let's find your next vehicle
-                        </h2>
-                        <p
-                            class="mx-auto mt-4 max-w-xl text-pretty text-sm text-slate-600 sm:text-base lg:text-lg"
-                        >
-                            Visit our Dallas showroom, call our team, or send a
-                            message. We reply within one business day.
+                <div class="mx-auto max-w-[1170px] px-4">
+                    <div class="text-center">
+                        <p class="text-sm text-[#999]">
+                            We’d Love to Hear From You
                         </p>
+                        <h2
+                            class="mt-2 text-2xl font-semibold uppercase text-[#333] sm:text-4xl"
+                        >
+                            Let’s get in touch!
+                        </h2>
+                        <div
+                            aria-hidden="true"
+                            class="mt-4 flex flex-col items-center gap-2"
+                        >
+                            <span class="h-px w-[100px] bg-slate-600"></span>
+                            <span
+                                class="h-0.5 w-[50px] bg-[linear-gradient(90deg,#000000,#05476f,#0a7fc4)]"
+                            ></span>
+                        </div>
                     </div>
-                    <!-- CHANGED: items-start -> items-stretch so both columns share the same height -->
+
+                    <!-- Info cards -->
                     <div
-                        class="mt-8 grid items-stretch gap-6 sm:mt-10 sm:gap-8 lg:mt-14 lg:grid-cols-2 lg:gap-12"
+                        class="mt-9 grid auto-rows-fr items-stretch gap-[30px] sm:grid-cols-2 lg:grid-cols-4"
                     >
-                        <!-- ============ LEFT: CONTACT DETAILS + MAP ============ -->
-                        <!-- CHANGED: flex column so the map can fill the remaining height -->
-                        <div v-reveal class="flex h-full flex-col">
-                            <h3
-                                class="text-base font-bold text-slate-950 sm:text-lg lg:text-xl"
+                        <div
+                            v-for="card in cards"
+                            :key="card.title"
+                            class="min-h-[202px] bg-[#f6f6f6] px-4 py-7 text-center"
+                        >
+                            <span
+                                class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(90deg,#000000,#05476f,#0a7fc4)] text-white"
                             >
-                                Connect with Royal Sparks
+                                <svg
+                                    class="h-7 w-7"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        v-if="card.icon === 'pin'"
+                                        d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"
+                                    />
+                                    <path
+                                        v-else-if="card.icon === 'phone'"
+                                        d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.300.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1Z"
+                                    />
+                                    <path
+                                        v-else-if="card.icon === 'mail'"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        d="M3 5h18v14H3V5Zm0 1.500 9 7 9-7"
+                                    />
+                                    <path
+                                        v-else
+                                        fill-rule="evenodd"
+                                        d="M2 8h4v13H2V8Zm6-6h9l3 3v5h2v11H8V2Zm2 2v6h8V6h-2V4h-6Zm0 9v2h2v-2h-2Zm4 0v2h2v-2h-2Zm4 0v2h2v-2h-2Zm-8 4v2h2v-2h-2Zm4 0v2h2v-2h-2Zm4 0v2h2v-2h-2Z"
+                                    />
+                                </svg>
+                            </span>
+                            <h3
+                                class="mt-4 text-lg font-semibold uppercase text-[#333]"
+                            >
+                                {{ card.title }}
                             </h3>
                             <p
-                                class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
+                                class="mt-3 break-words text-sm leading-6 text-[#999]"
                             >
-                                Visit our showroom, speak with our team, or
-                                reach out online. We're always happy to help you
-                                find the right vehicle.
+                                <span
+                                    v-for="line in card.lines"
+                                    :key="line"
+                                    class="block"
+                                    >{{ line }}</span
+                                >
                             </p>
-
-                            <ul
-                                class="mt-2 divide-y divide-slate-200 border-y border-slate-200"
-                            >
-                                <li
-                                    v-for="(c, i) in contactInfo"
-                                    :key="c.label"
-                                    v-reveal
-                                    :style="{ transitionDelay: `${i * 90}ms` }"
-                                >
-                                    <component
-                                        :is="c.href ? 'a' : 'div'"
-                                        :href="c.href || undefined"
-                                        :target="
-                                            c.href && c.href.startsWith('http')
-                                                ? '_blank'
-                                                : undefined
-                                        "
-                                        :rel="
-                                            c.href && c.href.startsWith('http')
-                                                ? 'noopener'
-                                                : undefined
-                                        "
-                                        class="group relative flex items-center gap-4 py-2 outline-none transition-all duration-300 focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/30 motion-reduce:transition-none"
-                                        :class="c.href ? 'hover:pl-2' : ''"
-                                    >
-                                        <span
-                                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[#0870bd] transition duration-300 motion-reduce:transition-none"
-                                            :class="
-                                                c.href
-                                                    ? 'group-hover:scale-110 group-hover:bg-[#0870bd] group-hover:text-white group-hover:shadow-lg group-hover:shadow-[#0a7fd4]/30'
-                                                    : ''
-                                            "
-                                        >
-                                            <svg
-                                                class="h-5 w-5"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="1.6"
-                                                viewBox="0 0 24 24"
-                                                aria-hidden="true"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    :d="icons[c.icon]"
-                                                />
-                                            </svg>
-                                        </span>
-
-                                        <span
-                                            class="min-w-0 flex-1 sm:grid sm:grid-cols-[8rem_1fr] sm:items-center sm:gap-4"
-                                        >
-                                            <span
-                                                class="block text-xs text-slate-500 sm:text-sm"
-                                                >{{ c.label }}</span
-                                            >
-                                            <span
-                                                class="mt-0.5 block break-words text-sm font-semibold leading-6 text-slate-950 transition-colors duration-300 sm:mt-0 sm:text-base"
-                                                :class="
-                                                    c.href
-                                                        ? 'group-hover:text-[#0870bd]'
-                                                        : ''
-                                                "
-                                                >{{ c.value }}</span
-                                            >
-                                        </span>
-
-                                        <svg
-                                            v-if="c.href"
-                                            class="h-4 w-4 shrink-0 -translate-x-2 text-[#0870bd] opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            viewBox="0 0 24 24"
-                                            aria-hidden="true"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25"
-                                            />
-                                        </svg>
-
-                                        <span
-                                            v-if="c.href"
-                                            aria-hidden="true"
-                                            class="absolute -bottom-px left-0 h-px w-full origin-left scale-x-0 bg-[#0870bd] transition-transform duration-500 ease-out group-hover:scale-x-100 motion-reduce:transition-none"
-                                        ></span>
-                                    </component>
-                                </li>
-                            </ul>
-
-                            <!-- NEW: MAP below opening hours, stretches to match the form card height -->
-                            <div
-                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
-                            >
-                                <iframe
-                                    title="Royal Sparks location map"
-                                    class="absolute inset-0 h-full w-full"
-                                    src="https://www.google.com/maps?q=123+Business+Avenue,+Dallas,+TX,+USA&output=embed"
-                                    style="border: 0"
-                                    loading="lazy"
-                                    referrerpolicy="no-referrer-when-downgrade"
-                                    allowfullscreen
-                                ></iframe>
-                            </div>
                         </div>
+                    </div>
 
-                        <!-- ============ RIGHT: FORM ============ -->
-                        <!-- CHANGED: removed lg:sticky lg:top-28 -->
-                        <div
-                            v-reveal
-                            class="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
+                    <!-- Form + opening hours -->
+                    <div
+                        class="mt-10 grid items-start gap-[30px] lg:grid-cols-[1fr_360px]"
+                    >
+                        <form
+                            class="grid gap-x-[30px] gap-y-4 sm:grid-cols-3"
+                            @submit.prevent="submitForm"
                         >
-                            <!-- moving gradient bar -->
-                            <div
+                            <input
+                                v-model="form.name"
+                                type="text"
+                                required
+                                autocomplete="name"
+                                placeholder="Full Name*"
+                                aria-label="Full name"
+                                class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[46px]"
+                            />
+                            <input
+                                v-model="form.email"
+                                type="email"
+                                required
+                                autocomplete="email"
+                                placeholder="Email*"
+                                aria-label="Email"
+                                class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[46px]"
+                            />
+                            <input
+                                v-model="form.phone"
+                                type="tel"
+                                required
+                                autocomplete="tel"
+                                placeholder="Phone*"
+                                aria-label="Phone"
+                                class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[46px]"
+                            />
+                            <textarea
+                                v-model="form.message"
+                                required
+                                placeholder="Comment*"
+                                aria-label="Comment"
+                                class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[158px] resize-y py-4 sm:col-span-3"
+                            ></textarea>
+                            <button
+                                type="submit"
+                                class="-mt-1 h-10 rounded-lg bg-[linear-gradient(90deg,#000000,#05476f,#0a7fc4)] text-sm font-semibold text-white transition hover:brightness-125 focus-visible:ring-4 focus-visible:ring-[#0a7fc4]/40 sm:col-span-3"
+                            >
+                                Send Your Message
+                            </button>
+                            <p
+                                v-if="sent"
+                                role="status"
+                                class="text-center text-sm text-emerald-700 sm:col-span-3"
+                            >
+                                Message sent. We will contact you shortly.
+                            </p>
+                        </form>
+
+                        <aside class="bg-[#f6f6f6] px-6 py-7">
+                            <h3
+                                class="text-base font-semibold uppercase text-[#333]"
+                            >
+                                Opening Hours
+                            </h3>
+                            <span
                                 aria-hidden="true"
-                                class="bar-flow h-1.5 bg-[linear-gradient(90deg,#0870bd,#5cb8f5,#0870bd)] bg-[length:200%_100%]"
-                            ></div>
-
-                            <div class="p-4 sm:p-6 lg:p-8">
+                                class="mt-3 block h-0.5 w-8 bg-[linear-gradient(90deg,#000000,#05476f,#0a7fc4)]"
+                            ></span>
+                            <dl class="mt-5 space-y-3 text-sm">
                                 <div
-                                    class="flex flex-wrap items-start justify-between gap-3"
+                                    v-for="row in hours"
+                                    :key="row.day"
+                                    class="grid grid-cols-[9.5rem_1fr] gap-2"
                                 >
-                                    <div>
-                                        <h3
-                                            class="text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl"
-                                        >
-                                            Get in Touch with Our Team
-                                        </h3>
-                                        <p
-                                            class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
-                                        >
-                                            Ready to find your next vehicle or
-                                            have a question? Send us a message
-                                            and let our team assist you every
-                                            step of the way.
-                                        </p>
-                                    </div>
-                                    <span
-                                        class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 sm:text-xs"
+                                    <dt class="font-semibold text-[#333]">
+                                        {{ row.day }}
+                                    </dt>
+                                    <dd
+                                        :class="
+                                            row.highlight
+                                                ? 'text-[#0a7fc4]'
+                                                : 'text-[#999]'
+                                        "
                                     >
-                                        <span class="relative flex h-2 w-2">
-                                            <span
-                                                class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden"
-                                            ></span>
-                                            <span
-                                                class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"
-                                            ></span>
-                                        </span>
-                                        Replies within 1 business day
-                                    </span>
+                                        {{ row.time }}
+                                    </dd>
                                 </div>
-
-                                <form
-                                    class="mt-7 grid gap-4 sm:grid-cols-2"
-                                    @submit.prevent="submitForm"
-                                >
-                                    <div class="relative">
-                                        <input
-                                            id="cf-name"
-                                            v-model="form.name"
-                                            required
-                                            type="text"
-                                            placeholder=" "
-                                            autocomplete="name"
-                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
-                                        />
-                                        <label
-                                            for="cf-name"
-                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Full name</label
-                                        >
-                                    </div>
-
-                                    <div class="relative">
-                                        <input
-                                            id="cf-phone"
-                                            v-model="form.phone"
-                                            type="tel"
-                                            placeholder=" "
-                                            autocomplete="tel"
-                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
-                                        />
-                                        <label
-                                            for="cf-phone"
-                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Phone</label
-                                        >
-                                    </div>
-
-                                    <div class="relative sm:col-span-2">
-                                        <input
-                                            id="cf-email"
-                                            v-model="form.email"
-                                            required
-                                            type="email"
-                                            placeholder=" "
-                                            autocomplete="email"
-                                            class="peer w-full rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-6 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
-                                        />
-                                        <label
-                                            for="cf-email"
-                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Email address</label
-                                        >
-                                    </div>
-
-                                    <div class="relative sm:col-span-2">
-                                        <textarea
-                                            id="cf-message"
-                                            v-model="form.message"
-                                            required
-                                            rows="3"
-                                            placeholder=" "
-                                            class="peer w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 pb-2 pt-7 text-sm text-slate-950 outline-none transition duration-300 hover:border-slate-300 focus:border-[#0870bd] focus:bg-white focus:ring-4 focus:ring-[#0a7fd4]/20 sm:text-base"
-                                        ></textarea>
-                                        <label
-                                            for="cf-message"
-                                            class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Which vehicle are you interested
-                                            in, or what would you like to
-                                            sell?</label
-                                        >
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        class="group relative flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#0870bd] py-4 text-sm font-semibold text-white outline-none transition duration-300 hover:-translate-y-0.5 hover:bg-[#065f9f] hover:shadow-lg hover:shadow-[#0a7fd4]/30 focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/40 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:col-span-2 sm:text-base"
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            class="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[300%] motion-reduce:hidden"
-                                        ></span>
-                                        <span class="relative"
-                                            >Send message</span
-                                        >
-                                        <svg
-                                            class="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            viewBox="0 0 24 24"
-                                            aria-hidden="true"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                d="M6 12 3.269 3.126A59.768 59.768 0 0 1 21.485 12 59.77 59.77 0 0 1 3.27 20.876L5.999 12Zm0 0h7.5"
-                                            />
-                                        </svg>
-                                    </button>
-
-                                    <Transition name="pop">
-                                        <p
-                                            v-if="sent"
-                                            role="status"
-                                            class="flex items-center justify-center gap-2 rounded-xl bg-sky-50 py-3 text-center text-xs font-medium text-[#0870bd] sm:col-span-2 sm:text-sm"
-                                        >
-                                            <svg
-                                                class="h-5 w-5"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                viewBox="0 0 24 24"
-                                                aria-hidden="true"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    d="m4.5 12.75 6 6 9-13.5"
-                                                />
-                                            </svg>
-                                            Message sent. We will contact you
-                                            shortly.
-                                        </p>
-                                    </Transition>
-                                </form>
-                            </div>
-                        </div>
+                            </dl>
+                            <p class="mt-3 text-sm text-[#999]">
+                                OPEN 7 Days a Week
+                            </p>
+                        </aside>
                     </div>
                 </div>
             </section>
+
+            <!-- SECTION 2: FULL-WIDTH MAP -->
+            <section
+                aria-label="Our location"
+                class="h-[320px] w-full bg-slate-100 lg:h-[400px]"
+            >
+                <iframe
+                    title="Royal Sparks location map"
+                    :src="mapSrc"
+                    class="block h-full w-full border-0"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen
+                ></iframe>
+            </section>
+
+            <style scoped>
+                @import url("https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap");
+
+                .contact-font {
+                    font-family: "Raleway", sans-serif;
+                }
+
+                .field {
+                    width: 100%;
+                    background: #f6f6f6;
+                    border: 1px solid transparent;
+                    padding-left: 1rem;
+                    padding-right: 1rem;
+                    font-size: 0.875rem;
+                    color: #333;
+                    outline: none;
+                }
+
+                .field:focus {
+                    border-color: #db2d2e;
+                }
+            </style>
         </div>
     </PublicSiteLayout>
 </template>

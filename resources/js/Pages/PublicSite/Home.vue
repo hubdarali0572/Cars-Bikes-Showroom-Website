@@ -79,7 +79,7 @@ const heroStats = [
 const counters = reactive(heroStats.map(() => 0));
 
 const heroVideos = [
-    "/images/cars.mp4",
+    "/images/_ ALL_SEQ_1-1.webm",
     "/images/bikes.mp4",
     "/images/car1.mp4",
 ];
@@ -98,7 +98,7 @@ const nextVideo = () => {
 
     setTimeout(() => {
         if (videoIndex.value !== previous) videoEls[previous]?.pause();
-    }, 1000);
+    }, 10000);
 };
 
 /* ========================== SERVICES =========================== */
@@ -827,7 +827,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <div
                             v-for="(st, i) in heroStats"
                             :key="st.label"
-                            class="group relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-md border border-white/15 bg-gradient-to-br from-white/15 to-white/5 px-2 py-3 text-center shadow-xl backdrop-blur-md transition duration-300 hover:-translate-y-2 hover:border-[#5cb8f5] hover:shadow-[0_18px_40px_-12px_rgba(42,160,240,0.7)] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-full sm:p-4 sm:text-left"
+                            class="group relative flex min-w-0 flex-col items-center justify-center overflow-hidden border border-white/15 bg-gradient-to-br from-white/15 to-white/5 px-2 py-3 text-center shadow-xl backdrop-blur-md transition duration-300 hover:-translate-y-2 hover:border-[#5cb8f5] hover:shadow-[0_18px_40px_-12px_rgba(42,160,240,0.7)] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-full sm:p-4 sm:text-left"
                         >
                             <span
                                 class="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-[#5cb8f5] transition duration-500 group-hover:scale-x-100"
@@ -919,7 +919,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             v-reveal="(i % 3) * 120"
                         >
                             <article
-                                class="group relative flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
+                                class="group relative flex h-full flex-col overflow-hidden border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
                             >
                                 <!-- Image slider -->
                                 <div
@@ -1021,7 +1021,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     <!-- Meta title tag -->
                                     <p
                                         v-if="s.meta_title"
-                                        class="mt-3 flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-[11px] font-medium leading-5 text-[#02101c] sm:text-xs"
+                                        class="mt-3 flex items-start gap-2 bg-sky-50 px-3 py-2 text-[11px] font-medium leading-5 text-[#02101c] sm:text-xs"
                                     >
                                         <svg
                                             class="mt-0.5 h-4 w-4 shrink-0 text-[#0870bd]"
@@ -1185,7 +1185,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <!-- Empty state -->
                     <p
                         v-if="!filteredVehicles.length"
-                        class="mt-10 rounded-md border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500 sm:text-base"
+                        class="mt-10 border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500 sm:text-base"
                     >
                         No vehicles available right now.
                     </p>
@@ -1198,11 +1198,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <article
                             v-for="v in filteredVehicles"
                             :key="v.id"
-                            class="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
+                            class="group flex h-full flex-col overflow-hidden border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
                         >
                             <!-- Image slider -->
                             <div
-                                class="relative h-56 shrink-0 overflow-hidden border-b border-slate-100 bg-slate-50"
+                                class="relative h-56 shrink-0 p-2 overflow-hidden border-b border-slate-100 bg-slate-50"
                             >
                                 <img
                                     :src="vImage(v)"
@@ -1468,7 +1468,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 class="w-[320px] shrink-0 px-3 sm:w-[360px]"
                             >
                                 <article
-                                    class="client-card group relative h-full rounded-2xl p-[2px]"
+                                    class="client-card group relative h-full  p-[2px]"
                                     @mousemove="
                                         (e) => {
                                             const el = e.currentTarget;
@@ -1593,7 +1593,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <!-- Person -->
                                         <footer
                                             v-if="c.person_name"
-                                            class="relative mt-auto flex items-center gap-3 rounded-xl bg-sky-50 p-3 transition-colors duration-500 group-hover:bg-[#02101c]"
+                                            class="relative mt-auto flex items-center gap-3 bg-sky-50 p-3 transition-colors duration-500 group-hover:bg-[#02101c]"
                                         >
                                             <span
                                                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0870bd] to-[#02101c] text-sm font-bold text-white ring-2 ring-white transition duration-500 group-hover:rotate-[360deg]"
@@ -1757,10 +1757,10 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         "
                                     >
                                         <span
-                                            class="gx-inner block rounded-[22px] p-[3px]"
+                                            class="gx-inner block p-[3px]"
                                         >
                                             <span
-                                                class="relative block overflow-hidden rounded-[19px] bg-white"
+                                                class="relative block overflow-hidden bg-white"
                                             >
                                                 <!-- image area -->
                                                 <span
@@ -1890,7 +1890,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <div
                             v-for="(f, i) in faqs"
                             :key="f.q"
-                            class="relative overflow-hidden rounded-md border bg-white transition-all duration-300 motion-reduce:transition-none"
+                            class="relative overflow-hidden border bg-white transition-all duration-300 motion-reduce:transition-none"
                             :class="
                                 openFaq === i
                                     ? 'border-[#0870bd]/30 shadow-xl shadow-[#0870bd]/10'
@@ -2136,7 +2136,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                             <!-- NEW: MAP below opening hours, stretches to match the form card height -->
                             <div
-                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
+                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
                             >
                                 <iframe
                                     title="Royal Sparks location map"
@@ -2154,7 +2154,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <!-- CHANGED: removed lg:sticky lg:top-28 -->
                         <div
                             v-reveal
-                            class="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
+                            class="overflow-hidden border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
                         >
                             <!-- moving gradient bar -->
                             <div

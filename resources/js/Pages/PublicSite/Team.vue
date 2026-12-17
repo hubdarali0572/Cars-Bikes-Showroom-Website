@@ -263,10 +263,10 @@ onBeforeUnmount(() => {
                 <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
                     <!-- Owner card -->
                     <article
-                        class="grid gap-2 rounded-md bg-gradient-to-br from-[#0b2a47] to-[#02101c] p-3 text-white shadow-2xl shadow-[#02101c]/20 lg:grid-cols-[5fr_7fr]"
+                        class="grid gap-2 bg-gradient-to-br from-[#0b2a47] to-[#02101c] p-3 text-white shadow-2xl shadow-[#02101c]/20 lg:grid-cols-[5fr_7fr]"
                     >
                         <div
-                            class="relative min-h-[260px] overflow-hidden rounded-md sm:min-h-[300px] lg:min-h-[400px]"
+                            class="relative min-h-[260px] overflow-hidden sm:min-h-[300px] lg:min-h-[400px]"
                         >
                             <img
                                 :src="owner.photo"
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
                                 @error="owner.photo = '/images/profile.jpeg'"
                             />
                             <div
-                                class="absolute inset-x-3 bottom-3 rounded-md border border-white/20 bg-[#02101c]/60 p-3 backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:p-4"
+                                class="absolute inset-x-3 bottom-3 border border-white/20 bg-[#02101c]/60 p-3 backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:p-4"
                             >
                                 <p class="text-base font-bold sm:text-lg">
                                     {{ owner.name }}
@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
                             class="w-full max-w-xs sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
                         >
                             <article
-                                class="group relative flex h-full flex-col overflow-hidden rounded-lg border border-sky-100 bg-gradient-to-br from-white via-[#eef8ff] to-[#cfe9ff] bg-[length:200%_200%] bg-left-top text-center text-[#02101c] shadow-lg shadow-slate-200/70 transition-all duration-500 hover:-translate-y-2 hover:border-[#0a7fc4]/40 hover:bg-right-bottom hover:shadow-2xl hover:shadow-[#0a7fc4]/20 motion-reduce:transform-none motion-reduce:transition-none"
+                                class="group relative flex h-full flex-col overflow-hidden border border-sky-100 bg-gradient-to-br from-white via-[#eef8ff] to-[#cfe9ff] bg-[length:200%_200%] bg-left-top text-center text-[#02101c] shadow-lg shadow-slate-200/70 transition-all duration-500 hover:-translate-y-2 hover:border-[#0a7fc4]/40 hover:bg-right-bottom hover:shadow-2xl hover:shadow-[#0a7fc4]/20 motion-reduce:transform-none motion-reduce:transition-none"
                             >
                                 <!-- Light sweep on hover -->
                                 <span
@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
                                                 :href="`https://wa.me/${member.phone}`"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="min-w-0 flex-1 rounded-full bg-gradient-to-r from-[#05324d] to-[#0a7fc4] py-2.5 !text-white transition hover:brightness-110"
+                                                class="min-w-0 flex-1 rounded-full bg-gradient-to-r from-[#25d366] to-[#128c7e] py-2.5 !text-white transition hover:brightness-110"
                                                 >WhatsApp</a
                                             >
                                             <a

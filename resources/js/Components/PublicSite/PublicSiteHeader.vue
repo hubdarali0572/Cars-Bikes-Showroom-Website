@@ -124,12 +124,7 @@ onUnmounted(() => {
                         "
                         @click="isMobileMenuOpen = !isMobileMenuOpen"
                     >
-                        <svg
-                            class="h-5 w-5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
@@ -178,15 +173,16 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Palette: black, white and the dashboard blue only.
-   --h-blue-deep is the same blue mixed toward black, used for gradients. */
+/* Same light background as the footer, with the dashboard blue as accent */
 .ps-chrome {
-    --h-black: #000000;
+    --h-bg: #f6f6f6;
     --h-white: #ffffff;
+    --h-text: #333333;
+    --h-muted: #555555;
+    --h-line: #e5e7eb;
     --h-blue: #0a7fc2;
-    --h-blue-deep: #064c74;
-    --h-grad: linear-gradient(135deg, var(--h-blue) 0%, var(--h-blue-deep) 100%);
-    background: var(--h-black) !important;
+    --h-grad: linear-gradient(90deg, #000000 0%, var(--h-blue) 100%);
+    background: var(--h-bg) !important;
 }
 
 /* ---------- Header bar ---------- */
@@ -194,11 +190,11 @@ onUnmounted(() => {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: linear-gradient(90deg, #000000 0%, #000000 38%, var(--h-blue-deep) 82%, var(--h-blue) 100%) !important;
+    background: var(--h-bg) !important;
     border: 0 !important;
-    border-bottom: 2px solid var(--h-blue) !important;
+    border-bottom: 1px solid var(--h-line) !important;
     border-radius: 0 !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
 }
 
 .ps-chrome .ps-header::before,
@@ -238,7 +234,6 @@ onUnmounted(() => {
 }
 
 /* ---------- Desktop nav ---------- */
-/* one glass-style group; links inside are pill buttons */
 .ps-nav {
     display: flex;
     align-items: center;
@@ -246,39 +241,25 @@ onUnmounted(() => {
     flex: 0 0 auto;
     gap: 0.2rem;
     padding: 6px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--h-white);
+    border: 1px solid var(--h-line);
     border-radius: 999px;
-    backdrop-filter: blur(8px);
 }
 
 .ps-nav :deep(a) {
     position: relative;
     display: inline-flex;
     align-items: center;
-    overflow: hidden;
     padding: 0.6rem 1.2rem;
     font-size: 0.95rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
     white-space: nowrap;
-    color: rgba(255, 255, 255, 0.88);
+    color: var(--h-muted);
     background: transparent !important;
     border: 0;
     border-radius: 999px;
     text-decoration: none;
-    transition: color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease,
-        transform 0.25s ease;
-}
-
-/* light sweep across the button on hover */
-.ps-nav :deep(a)::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
-    transform: translateX(-130%);
+    transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
 }
 
 /* underline that grows from the centre */
@@ -289,50 +270,42 @@ onUnmounted(() => {
     bottom: 5px;
     width: 18px;
     height: 2px;
-    background: var(--h-white);
+    background: var(--h-blue);
     border-radius: 2px;
     transform: translateX(-50%) scaleX(0);
     transition: transform 0.25s ease;
 }
 
 .ps-nav :deep(a:hover) {
-    color: var(--h-white);
-    background: rgba(255, 255, 255, 0.12) !important;
+    color: var(--h-blue);
+    background: rgba(10, 127, 194, 0.08) !important;
     transform: translateY(-2px);
-}
-
-.ps-nav :deep(a:hover)::before {
-    transform: translateX(130%);
-    transition: transform 0.7s ease;
 }
 
 .ps-nav :deep(a:hover)::after {
     transform: translateX(-50%) scaleX(1);
 }
 
-.ps-nav :deep(a:active) {
-    transform: translateY(0) scale(0.97);
-}
-
-/* open (active) page: blue gradient pill, bold white text, underline */
+/* active page */
 .ps-nav :deep(a[aria-current="page"]),
 .ps-nav :deep(a.active),
 .ps-nav :deep(a.is-active) {
     color: var(--h-white);
     font-weight: 700;
     background: var(--h-grad) !important;
-    box-shadow: 0 6px 18px rgba(10, 127, 194, 0.5);
+    box-shadow: 0 6px 16px rgba(10, 127, 194, 0.3);
 }
 
 .ps-nav :deep(a[aria-current="page"])::after,
 .ps-nav :deep(a.active)::after,
 .ps-nav :deep(a.is-active)::after {
+    background: var(--h-white);
     transform: translateX(-50%) scaleX(1);
 }
 
 .ps-nav :deep(a:focus-visible),
 .ps-menu-btn:focus-visible {
-    outline: 2px solid var(--h-white);
+    outline: 2px solid var(--h-blue);
     outline-offset: 2px;
 }
 
@@ -345,15 +318,15 @@ onUnmounted(() => {
     flex: 1 1 0;
 }
 
-/* language switcher on the dark bar */
+/* ---------- Language switcher ---------- */
 .ps-lang :deep(*) {
     font-family: inherit;
 }
 
 .ps-lang :deep(> div),
 .ps-lang :deep(> nav) {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    background: var(--h-white) !important;
+    border: 1px solid var(--h-line) !important;
     border-radius: 999px !important;
     padding: 3px !important;
     box-shadow: none !important;
@@ -362,19 +335,18 @@ onUnmounted(() => {
 .ps-lang :deep(button),
 .ps-lang :deep(a) {
     background: transparent !important;
-    color: rgba(255, 255, 255, 0.9) !important;
+    color: var(--h-text) !important;
     font-size: 0.78rem !important;
     font-weight: 600 !important;
     border-radius: 999px !important;
     box-shadow: none !important;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .ps-lang :deep(button:hover),
 .ps-lang :deep(a:hover) {
-    color: var(--h-white) !important;
-    background: rgba(255, 255, 255, 0.16) !important;
-    transform: translateY(-1px);
+    color: var(--h-blue) !important;
+    background: rgba(10, 127, 194, 0.08) !important;
 }
 
 .ps-lang :deep(button[aria-pressed="true"]),
@@ -383,41 +355,43 @@ onUnmounted(() => {
 .ps-lang :deep(a.active) {
     background: var(--h-grad) !important;
     color: var(--h-white) !important;
-    box-shadow: 0 4px 12px rgba(10, 127, 194, 0.5) !important;
 }
 
+/* icons follow the text color of their button */
 .ps-lang :deep(svg) {
-    color: var(--h-white) !important;
+    color: currentColor !important;
 }
 
+/* ---------- Menu button ---------- */
 .ps-menu-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 42px;
     height: 42px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--h-line);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--h-white);
+    background: var(--h-white);
+    color: var(--h-text);
     cursor: pointer;
-    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    transition: transform 0.25s ease;
 }
 
 .ps-menu-btn:hover,
 .ps-menu-btn[aria-expanded="true"] {
     background: var(--h-grad);
     border-color: var(--h-blue);
+    color: var(--h-white);
     transform: scale(1.06);
 }
 
 /* ---------- Mobile / tablet panel ---------- */
 .ps-mobile-panel {
-    background: linear-gradient(180deg, #000000 0%, var(--h-blue-deep) 100%);
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--h-bg);
+    border-top: 1px solid var(--h-line);
     max-height: calc(100vh - 70px);
     overflow-y: auto;
-    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
 }
 
 .ps-mobile-inner {
@@ -434,19 +408,17 @@ onUnmounted(() => {
     padding: 0.85rem 1.1rem;
     font-size: 1rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--h-muted);
+    background: var(--h-white);
+    border: 1px solid var(--h-line);
     border-radius: 999px;
     text-decoration: none;
-    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease,
-        padding-left 0.2s ease;
+    transition: color 0.2s ease, border-color 0.2s ease, padding-left 0.2s ease;
 }
 
 .ps-mobile-panel :deep(a:hover) {
-    color: var(--h-white);
-    background: rgba(255, 255, 255, 0.14);
-    border-color: var(--h-white);
+    color: var(--h-blue);
+    border-color: var(--h-blue);
     padding-left: 1.4rem;
 }
 
@@ -457,7 +429,6 @@ onUnmounted(() => {
     font-weight: 700;
     background: var(--h-grad);
     border-color: var(--h-blue);
-    box-shadow: 0 6px 18px rgba(10, 127, 194, 0.45);
 }
 
 .ps-mobile-control-row {
@@ -467,7 +438,7 @@ onUnmounted(() => {
 .ps-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.4);
     z-index: 40;
 }
 
@@ -498,7 +469,6 @@ onUnmounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
     .ps-nav :deep(a),
-    .ps-nav :deep(a)::before,
     .ps-nav :deep(a)::after,
     .ps-menu-btn,
     .ps-lang :deep(button),

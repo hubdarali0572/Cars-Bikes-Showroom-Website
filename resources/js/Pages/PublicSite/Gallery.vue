@@ -492,9 +492,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 }
                             "
                         >
-                            <span class="gx-inner block rounded-[22px] p-[3px]">
+                            <span class="gx-inner block p-[3px]">
                                 <span
-                                    class="relative block overflow-hidden rounded-[19px] bg-white"
+                                    class="relative block overflow-hidden bg-white"
                                 >
                                     <!-- image area -->
                                     <span
@@ -697,7 +697,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                             <!-- NEW: MAP below opening hours, stretches to match the form card height -->
                             <div
-                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
+                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
                             >
                                 <iframe
                                     title="Royal Sparks location map"
@@ -715,7 +715,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <!-- CHANGED: removed lg:sticky lg:top-28 -->
                         <div
                             v-reveal
-                            class="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
+                            class="overflow-hidden border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
                         >
                             <!-- moving gradient bar -->
                             <div

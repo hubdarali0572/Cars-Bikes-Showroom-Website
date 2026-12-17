@@ -600,11 +600,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <article
                             v-for="v in filteredVehicles"
                             :key="v.id"
-                            class="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
+                            class="group flex h-full flex-col overflow-hidden border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd] hover:shadow-[0_30px_55px_-22px_rgba(8,112,189,0.65)]"
                         >
                             <!-- Image slider -->
                             <div
-                                class="relative h-56 shrink-0 overflow-hidden border-b border-slate-100 bg-slate-50"
+                                class="relative h-56 shrink-0 p-2 overflow-hidden border-b border-slate-100 bg-slate-50"
                             >
                                 <img
                                     :src="vImage(v)"
@@ -966,7 +966,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
                             <!-- MAP below opening hours, stretches to match the form card height -->
                             <div
-                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
+                                class="relative mt-6 min-h-[260px] flex-1 overflow-hidden border border-slate-200 bg-slate-100 shadow-lg shadow-slate-900/5"
                             >
                                 <iframe
                                     title="Royal Sparks location map"
@@ -983,7 +983,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <!-- ============ RIGHT: FORM ============ -->
                         <div
                             v-reveal
-                            class="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
+                            class="overflow-hidden border border-slate-200 bg-white shadow-2xl shadow-slate-900/10"
                         >
                             <!-- moving gradient bar -->
                             <div

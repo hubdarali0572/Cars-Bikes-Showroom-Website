@@ -228,7 +228,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                             >
                                 {{ i + 1 }}
                             </span>
-                            <div class="card relative overflow-hidden rounded-md bg-white p-4 shadow-sm sm:p-5 lg:p-6">
+                            <div class="card relative overflow-hidden bg-white p-4 shadow-sm sm:p-5 lg:p-6">
                                 <h3 class="text-base font-bold text-slate-950 transition-colors duration-300 group-hover:text-[#0870bd] sm:text-lg lg:text-xl">
                                     {{ s.title }}
                                 </h3>

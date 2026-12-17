@@ -263,7 +263,7 @@ const useFallback = (event, s) => {
 
                     <div class="mt-8 grid gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                         <div v-for="(s, i) in filteredServices" :key="s.key" v-reveal="(i % 3) * 120">
-                            <article class="group relative flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd]">
+                            <article class="group relative flex h-full flex-col overflow-hidden border border-slate-200 bg-white shadow-[0_12px_32px_-18px_rgba(2,16,28,0.4)] transition duration-500 hover:-translate-y-2 hover:border-[#0870bd]">
                                 <div class="relative aspect-video w-full shrink-0 overflow-hidden bg-slate-50">
                                     <img
                                         :src="currentImage(s)"
@@ -299,7 +299,7 @@ const useFallback = (event, s) => {
 
                                     <p v-if="s.text" class="mt-3 line-clamp-3 text-[13px] leading-6 text-slate-600 sm:text-sm">{{ s.text }}</p>
 
-                                    <p v-if="s.meta_title" class="mt-3 rounded-md bg-sky-50 px-3 py-2 text-xs font-medium leading-5 text-[#02101c]">
+                                    <p v-if="s.meta_title" class="mt-3 bg-sky-50 px-3 py-2 text-xs font-medium leading-5 text-[#02101c]">
                                         ✓ {{ s.meta_title }}
                                     </p>
 

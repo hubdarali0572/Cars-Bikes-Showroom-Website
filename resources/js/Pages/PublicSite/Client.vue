@@ -368,7 +368,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 class="w-[calc(100vw_-_3rem)] max-w-[320px] shrink-0 px-3 sm:w-[360px] sm:max-w-none"
                             >
                                 <article
-                                    class="client-card group relative h-full rounded-2xl p-[2px]"
+                                    class="client-card group relative h-full p-[2px]"
                                     @mousemove="
                                         (e) => {
                                             const el = e.currentTarget;
@@ -392,7 +392,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     ></span>
 
                                     <div
-                                        class="relative flex h-full flex-col overflow-hidden rounded-[14px] bg-white p-5"
+                                        class="relative flex h-full flex-col overflow-hidden bg-white p-5"
                                     >
                                         <!-- Cursor glow and shine -->
                                         <span
@@ -571,7 +571,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                 <div
                     v-for="(f, i) in faqs"
                     :key="f.q"
-                    class="faq-item rounded-2xl p-[2px]"
+                    class="faq-item p-[2px]"
                     :class="{ 'is-open': openFaq === i }"
                     @mousemove="
                         (e) => {
@@ -599,7 +599,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 @click="openFaq = openFaq === i ? null : i"
                             >
                                 <span
-                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition-all duration-500 motion-reduce:transition-none"
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all duration-500 motion-reduce:transition-none"
                                     :class="
                                         openFaq === i
                                             ? 'rotate-[360deg] bg-gradient-to-br from-[#0870bd] to-[#02101c] text-white shadow-lg shadow-[#0870bd]/40'

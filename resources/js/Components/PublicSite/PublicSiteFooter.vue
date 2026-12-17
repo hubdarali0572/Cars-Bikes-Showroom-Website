@@ -274,15 +274,6 @@ onUnmounted(() => {
                     </ul>
                 </div>
             </div>
-
-            <div class="pf-bottom pf-reveal" style="--i: 3">
-                <p>{{ rights }}</p>
-                <div class="pf-legal">
-                    <button type="button" @click="legal = 'privacy'">{{ legalCopy.privacy.title }}</button>
-                    <button type="button" @click="legal = 'terms'">{{ legalCopy.terms.title }}</button>
-                    <button type="button" @click="legal = 'accessibility'">{{ legalCopy.accessibility.title }}</button>
-                </div>
-            </div>
         </div>
 
         <!-- Floating WhatsApp button -->
@@ -313,60 +304,25 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Palette: black, white and the dashboard blue only */
+/* Light grey background (from the reference image), dark text, blue accent */
 .pf-footer {
-    --f-black: #000000;
+    --f-bg: #f6f6f6;
+    --f-title: #333333;
+    --f-text: #666666;
+    --f-line: #e2e2e2;
     --f-white: #ffffff;
     --f-blue: #0a7fc2;
-    --f-blue-deep: #064c74;
-    --f-grad: linear-gradient(135deg, var(--f-blue) 0%, var(--f-blue-deep) 100%);
+    --f-icon: linear-gradient(90deg, #000000 0%, #0a7fc2 100%);
 
     position: relative;
     overflow: hidden;
     padding: 4.5rem 0 0;
-    color: var(--f-white);
-    background: linear-gradient(135deg, #000000 0%, #000000 42%, var(--f-blue-deep) 100%);
-}
-
-/* animated light line along the top edge */
-.pf-footer::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, #000000, var(--f-blue), var(--f-white), var(--f-blue), #000000);
-    background-size: 200% 100%;
-    animation: pf-line 6s linear infinite;
-}
-
-/* soft blue glow drifting in the corner */
-.pf-footer::after {
-    content: "";
-    position: absolute;
-    right: -10%;
-    bottom: -35%;
-    width: 520px;
-    height: 520px;
-    pointer-events: none;
-    background: radial-gradient(circle, rgba(10, 127, 194, 0.35), transparent 70%);
-    animation: pf-float 9s ease-in-out infinite alternate;
-}
-
-@keyframes pf-line {
-    from { background-position: 0% 0; }
-    to { background-position: 200% 0; }
-}
-
-@keyframes pf-float {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(-40px, -30px) scale(1.12); }
+    color: var(--f-text);
+    background: var(--f-bg);
+    border-top: 1px solid var(--f-line);
 }
 
 .pf-container {
-    position: relative;
-    z-index: 1;
     max-width: 1440px;
     margin: 0 auto;
     padding: 0 2rem;
@@ -418,7 +374,7 @@ onUnmounted(() => {
     width: auto;
 }
 
- .pf-desc {
+.pf-desc {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -426,14 +382,14 @@ onUnmounted(() => {
     margin: 1.1rem 0 0;
     font-size: 0.93rem;
     line-height: 1.55;
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--f-text);
 }
 
 .pf-follow {
     margin: 1.4rem 0 0.75rem;
     font-size: 0.95rem;
     font-weight: 600;
-    color: var(--f-white);
+    color: var(--f-title);
 }
 
 .pf-social {
@@ -443,17 +399,16 @@ onUnmounted(() => {
 }
 
 .pf-social-btn {
-    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    color: var(--f-white);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: var(--f-title);
+    background: var(--f-white);
+    border: 1px solid var(--f-line);
     border-radius: 50%;
-    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease,
+    transition: color 0.25s ease, border-color 0.25s ease, transform 0.25s ease,
         box-shadow 0.25s ease;
 }
 
@@ -464,10 +419,11 @@ onUnmounted(() => {
 }
 
 .pf-social-btn:hover {
-    background: var(--f-grad);
+    color: var(--f-white);
+    background: var(--f-icon);
     border-color: var(--f-blue);
     transform: translateY(-5px);
-    box-shadow: 0 10px 22px rgba(10, 127, 194, 0.5);
+    box-shadow: 0 10px 22px rgba(10, 127, 194, 0.3);
 }
 
 .pf-social-btn:hover svg {
@@ -484,7 +440,7 @@ onUnmounted(() => {
     font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: 0.01em;
-    color: var(--f-white);
+    color: var(--f-title);
 }
 
 .pf-heading span {
@@ -501,12 +457,6 @@ onUnmounted(() => {
 }
 
 /* ---------- Links ---------- */
-.pf-link-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem 1.25rem;
-}
-
 .pf-list {
     display: flex;
     flex-direction: column;
@@ -519,11 +469,11 @@ onUnmounted(() => {
 .pf-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.65rem;
     padding: 0.35rem 0;
     font-size: 0.95rem;
     line-height: 1.4;
-    color: rgba(255, 255, 255, 0.82);
+    color: var(--f-text);
     text-decoration: none;
     transition: color 0.25s ease, transform 0.25s ease;
 }
@@ -531,21 +481,20 @@ onUnmounted(() => {
 .pf-link-arrow {
     display: inline-flex;
     align-self: flex-start;
-    margin-top: 0.1rem;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     color: var(--f-white);
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--f-icon);
     border-radius: 50%;
     flex-shrink: 0;
-    transition: background 0.25s ease, transform 0.25s ease;
+    transition: transform 0.25s ease;
 }
 
 .pf-link-arrow svg {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
 }
 
 .pf-link-text {
@@ -561,7 +510,7 @@ onUnmounted(() => {
     right: 0;
     bottom: -3px;
     height: 2px;
-    background: var(--f-white);
+    background: var(--f-blue);
     border-radius: 2px;
     transform: scaleX(0);
     transform-origin: left;
@@ -569,12 +518,11 @@ onUnmounted(() => {
 }
 
 .pf-link:hover {
-    color: var(--f-white);
+    color: var(--f-blue);
     transform: translateX(6px);
 }
 
 .pf-link:hover .pf-link-arrow {
-    background: var(--f-blue);
     transform: scale(1.12);
 }
 
@@ -595,17 +543,16 @@ onUnmounted(() => {
     animation: pf-wa-in 0.7s cubic-bezier(0.2, 1.2, 0.3, 1) 0.8s both;
 }
 
-/* label that slides out on hover */
 .pf-wa-tip {
     padding: 0.55rem 1.05rem;
     font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
-    color: var(--f-white);
-    background: var(--f-black);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: var(--f-title);
+    background: var(--f-white);
+    border: 1px solid var(--f-line);
     border-radius: 999px;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
     opacity: 0;
     transform: translateX(14px);
     pointer-events: none;
@@ -625,26 +572,20 @@ onUnmounted(() => {
     width: 60px;
     height: 60px;
     color: var(--f-white);
-    background: var(--f-grad);
+    background: #25d366;
     border: 2px solid var(--f-white);
     border-radius: 50%;
-    box-shadow: 0 10px 26px rgba(10, 127, 194, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    box-shadow: 0 10px 26px rgba(37, 211, 102, 0.45);
+    transition: transform 0.25s ease;
 }
 
 .pf-wa-btn svg {
     width: 30px;
     height: 30px;
-    transition: transform 0.25s ease;
 }
 
 .pf-wa:hover .pf-wa-btn {
     transform: translateY(-4px) scale(1.06);
-    box-shadow: 0 16px 32px rgba(10, 127, 194, 0.65), 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-.pf-wa:hover .pf-wa-btn svg {
-    transform: rotate(-8deg) scale(1.08);
 }
 
 .pf-wa:active .pf-wa-btn {
@@ -656,15 +597,14 @@ onUnmounted(() => {
 }
 
 .pf-wa:focus-visible .pf-wa-btn {
-    outline: 3px solid var(--f-white);
+    outline: 3px solid var(--f-blue);
     outline-offset: 3px;
 }
 
-/* attention ring */
 .pf-wa-ring {
     position: absolute;
     inset: -2px;
-    border: 2px solid var(--f-blue);
+    border: 2px solid #25d366;
     border-radius: 50%;
     pointer-events: none;
     animation: pf-wa-ping 2.4s ease-out infinite;
@@ -680,65 +620,9 @@ onUnmounted(() => {
     to { opacity: 1; transform: none; }
 }
 
-/* ---------- Bottom bar ---------- */
-.pf-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    padding: 1.25rem 0 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.pf-bottom p {
-    margin: 0;
-    font-size: 0.88rem;
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.pf-legal {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-}
-
-.pf-legal button {
-    position: relative;
-    padding: 0.2rem 0;
-    font-size: 0.88rem;
-    color: rgba(255, 255, 255, 0.85);
-    background: none;
-    border: 0;
-    cursor: pointer;
-    transition: color 0.25s ease;
-}
-
-.pf-legal button::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    height: 2px;
-    background: var(--f-blue);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.3s ease;
-}
-
-.pf-legal button:hover {
-    color: var(--f-white);
-}
-
-.pf-legal button:hover::after {
-    transform: scaleX(1);
-}
-
 .pf-social-btn:focus-visible,
-.pf-link:focus-visible,
-.pf-legal button:focus-visible {
-    outline: 2px solid var(--f-white);
+.pf-link:focus-visible {
+    outline: 2px solid var(--f-blue);
     outline-offset: 3px;
 }
 
@@ -776,20 +660,9 @@ onUnmounted(() => {
         grid-template-columns: 1fr;
         gap: 2.25rem;
     }
-
-    .pf-bottom {
-        flex-direction: column;
-        align-items: flex-start;
-    }
 }
 
-
 @media (prefers-reduced-motion: reduce) {
-    .pf-footer::before,
-    .pf-footer::after {
-        animation: none;
-    }
-
     .pf-reveal {
         opacity: 1;
         transform: none;
