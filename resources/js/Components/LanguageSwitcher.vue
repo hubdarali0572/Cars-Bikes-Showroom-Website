@@ -40,9 +40,6 @@ const switchLocale = (code) => {
         {
             preserveScroll: true,
             preserveState: false,
-            // Reload once the locale cookie/session is saved so every page
-            // component and server-rendered translation uses the new locale.
-            onSuccess: () => window.location.reload(),
         },
     );
 };

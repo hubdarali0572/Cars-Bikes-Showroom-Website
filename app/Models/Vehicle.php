@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TranslatesDatabaseContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,28 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class Vehicle extends Model implements HasMedia
 {
-    use HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasFactory, InteractsWithMedia, SoftDeletes, TranslatesDatabaseContent;
+
+    protected function translatedContentAttributes(): array
+    {
+        return [
+            'title',
+            'description',
+            'features',
+            'fuel_type',
+            'transmission',
+            'condition',
+            'color',
+            'body_type',
+            'location',
+            'city',
+            'registration_city',
+            'owner_type',
+            'assembly',
+            'document_status',
+            'price_note',
+        ];
+    }
 
     protected $guarded = [];
 

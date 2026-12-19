@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TranslatesDatabaseContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,7 +13,12 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Gallery extends Model implements HasMedia
 {
-    use HasFactory, InteractsWithMedia, LogsActivity, SoftDeletes;
+    use HasFactory, InteractsWithMedia, LogsActivity, SoftDeletes, TranslatesDatabaseContent;
+
+    protected function translatedContentAttributes(): array
+    {
+        return ['title', 'album', 'caption'];
+    }
 
     public const YOUTUBE_PATTERN = '~(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/))([\w-]{11})~i';
 

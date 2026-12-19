@@ -1,7 +1,10 @@
 <script setup>
-import { Head, Link } from "@inertiajs/vue3";
+import { Head } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
     teams: { type: Array, default: () => [] },
@@ -102,26 +105,26 @@ const vReveal = {
     },
 };
 /* ============================ HERO ============================= */
-const taglines = [
-    "Building Trust. Creating Relationships.",
-    "Every Customer Has a Story.",
-    "Your Satisfaction Is Our Success.",
-    "Trusted by Customers, Driven by Excellence.",
-    "Turning Dreams into Driving Experiences.",
-    "Relationships That Go Beyond the Road.",
-];
-const rotating = [
-    "Happy Customers",
-    "Trusted Relationships",
-    "Success Stories",
-    "Happy Experiences",
-    "Lasting Connections",
-    "Customer Satisfaction",
-    "Trusted Partnerships",
-    "Memorable Journeys",
-    "Real Experiences",
-    "Smiling Faces",
-];
+const taglines = computed(() => [
+    t('site.common.kv_building_trust_creating_relationships'),
+    t('site.common.kv_every_customer_has_a_story'),
+    t('site.common.kv_your_satisfaction_is_our_success'),
+    t('site.common.kv_trusted_by_customers_driven_by_excellence'),
+    t('site.common.kv_turning_dreams_into_driving_experiences'),
+    t('site.common.kv_relationships_that_go_beyond_the_road'),
+]);
+const rotating = computed(() => [
+    t('site.common.kv_happy_customers'),
+    t('site.common.kv_trusted_relationships'),
+    t('site.common.kv_success_stories'),
+    t('site.common.kv_happy_experiences'),
+    t('site.common.kv_lasting_connections'),
+    t('site.common.kv_customer_satisfaction'),
+    t('site.common.kv_trusted_partnerships'),
+    t('site.common.kv_memorable_journeys'),
+    t('site.common.kv_real_experiences'),
+    t('site.common.kv_smiling_faces'),
+]);
 const heroStats = [
     { value: 1200, suffix: "+", label: "Vehicles sold" },
     { value: 850, suffix: "+", label: "Happy clients" },
@@ -136,23 +139,23 @@ const heroImages = [
 const tagIndex = ref(0);
 const rotIndex = ref(0);
 const imageIndex = ref(0);
-const counters = reactive(heroStats.map(() => 0));
+const counters = reactive(heroStats.value.map(() => 0));
 
 let slideTimer, wordTimer, frame;
 
 onMounted(() => {
     slideTimer = setInterval(() => {
         imageIndex.value = (imageIndex.value + 1) % heroImages.length;
-        tagIndex.value = (tagIndex.value + 1) % taglines.length;
+        tagIndex.value = (tagIndex.value + 1) % taglines.value.length;
     }, 5000);
     wordTimer = setInterval(() => {
-        rotIndex.value = (rotIndex.value + 1) % rotating.length;
+        rotIndex.value = (rotIndex.value + 1) % rotating.value.length;
     }, 2500);
 
     const start = performance.now();
     const count = (now) => {
         const t = Math.min(Math.max((now - start) / 1800, 0), 1);
-        heroStats.forEach((stat, i) => {
+        heroStats.value.forEach((stat, i) => {
             counters[i] = Math.round(stat.value * (1 - (1 - t) ** 3));
         });
         if (t < 1) frame = requestAnimationFrame(count);
@@ -169,7 +172,7 @@ onBeforeUnmount(() => {
 
 <template>
     <PublicSiteLayout>
-        <Head title="Our Team | Royal Sparks" />
+        <Head :title="t('site.teams.page_title')" />
 
         <div class="bg-white text-slate-900">
             <!-- ============================== HERO ============================== -->
@@ -202,24 +205,23 @@ onBeforeUnmount(() => {
                         <span
                             class="h-1.5 w-1.5 rounded-full bg-[#2aa0f0]"
                         ></span>
-                        Meet Our Team
+                        {{ t('site.teams.kicker') }}
                     </p>
                     <h1
                         class="mt-5 max-w-3xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl lg:text-5xl"
                     >
-                        Meet the People Who
+                        {{ t('site.teams.title_1') }}
                         <span class="text-[#5cb8f5]"
-                            >Drive Royal Sparks Forward.</span
+                            >
+{{ t('site.common.drive_forward') }}
+</span
                         >
                     </h1>
                     <p
                         class="mt-5 max-w-2xl text-sm leading-7 text-white/85 sm:text-base sm:leading-8"
                     >
-                        More than a showroom team, we're your trusted partners
-                        on the road to finding the perfect ride. Bringing
-                        passion, knowledge, and dedication together to make
-                        every vehicle journey exceptional.
-                    </p>
+{{ t('site.common.more_than_showroom_team') }}
+</p>
 
                     <div class="mt-5 min-h-[4.5rem]">
                         <Transition name="swap" mode="out-in">
@@ -292,9 +294,11 @@ onBeforeUnmount(() => {
                             <h2
                                 class="text-2xl font-extrabold leading-tight tracking-tight [text-wrap:balance] sm:text-3xl lg:text-4xl"
                             >
-                                A Personal Commitment
-                                <span class="text-[#e0b45a]"
-                                    >to Every Customer.</span
+{{ t('site.common.personal_commitment') }}
+<span class="text-[#e0b45a]"
+                                    >
+{{ t('site.common.every_customer') }}
+</span
                                 >
                             </h2>
 
@@ -355,17 +359,16 @@ onBeforeUnmount(() => {
                         <h2
                             class="text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl"
                         >
-                            Meet the People
-                            <span class="text-[#0870bd]"
-                                >Behind Royal Sparks</span
+{{ t('site.common.meet_people') }}
+<span class="text-[#0870bd]"
+                                >
+{{ t('site.common.behind_royal_sparks') }}
+</span
                             >
                         </h2>
                         <p class="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg">
-                            Get to know the passionate professionals behind our
-                            showroom. From expert vehicle guidance to
-                            personalized customer care, our team is here to make
-                            every experience exceptional.
-                        </p>
+{{ t('site.common.get_to_know') }}
+</p>
                     </div>
                     <div
                         v-if="teamList.length"
@@ -476,7 +479,9 @@ onBeforeUnmount(() => {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 class="min-w-0 flex-1 rounded-full bg-gradient-to-r from-[#25d366] to-[#128c7e] py-2.5 !text-white transition hover:brightness-110"
-                                                >WhatsApp</a
+                                                >
+{{ t('site.common.whatsapp') }}
+</a
                                             >
                                             <a
                                                 v-if="member.phone"
@@ -488,7 +493,9 @@ onBeforeUnmount(() => {
                                                 v-if="member.email"
                                                 :href="`mailto:${member.email}`"
                                                 class="min-w-0 flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
-                                                >Email</a
+                                                >
+{{ t('site.common.email') }}
+</a
                                             >
                                             <a
                                                 v-if="member.linkedin"
@@ -496,7 +503,9 @@ onBeforeUnmount(() => {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 class="min-w-0 flex-1 rounded-full border border-[#0a7fc4]/40 bg-white py-2.5 !text-[#02101c] transition hover:bg-sky-50"
-                                                >LinkedIn</a
+                                                >
+{{ t('site.common.linkedin') }}
+</a
                                             >
                                         </div>
                                     </div>

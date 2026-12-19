@@ -2,6 +2,9 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 /* =========================== HELPERS =========================== */
 const u = (id) =>
@@ -48,33 +51,33 @@ const icons = {
 
 /* ============================ HERO ============================= */
 
-const taglines = [
-    "We're Just a Message Away",
-    "Your Questions, Our Priority",
-    "Here to Help Every Step",
-    "Let's Make Things Happen",
-    "Your Trusted Automotive Partner",
-];
+const taglines = computed(() => [
+    t('site.contact.tag_1'),
+    t('site.contact.tag_2'),
+    t('site.contact.tag_3'),
+    t('site.contact.tag_4'),
+    t('site.contact.tag_5'),
+]);
 
 const tagIndex = ref(0);
 
-const rotating = [
-    "Connect With Us",
-    "Get Expert Advice",
-    "Ask Your Questions",
-    "Explore Your Options",
-    "Find the Right Support",
-    "Talk to Our Team",
-];
+const rotating = computed(() => [
+    t('site.contact.rot_1'),
+    t('site.contact.rot_2'),
+    t('site.contact.rot_3'),
+    t('site.contact.rot_4'),
+    t('site.contact.rot_5'),
+    t('site.contact.rot_6'),
+]);
 
 const rotIndex = ref(0);
 
-const heroStats = [
-    { value: 1200, suffix: "+", label: "Vehicles sold" },
-    { value: 850, suffix: "+", label: "Happy clients" },
-    { value: 15, suffix: "+", label: "Years of trust" },
-];
-const counters = reactive(heroStats.map(() => 0));
+const heroStats = computed(() => [
+    { value: 1200, suffix: "+", label: t('site.home.stat_vehicles_sold') },
+    { value: 850, suffix: "+", label: t('site.home.stat_happy_clients') },
+    { value: 15, suffix: "+", label: t('site.home.stat_years_trust') },
+]);
+const counters = reactive([0,0,0]);
 
 const heroImages = ["/images/contact1.jpeg", "/images/contact2.jpeg"];
 
@@ -96,18 +99,18 @@ onUnmounted(() => {
 /* =========================== CONTACT =========================== */
 const form = reactive({ name: "", email: "", phone: "", message: "" });
 const sent = ref(false);
-const contactInfo = [
+const contactInfo = computed(() => [
     {
         icon: "pin",
-        label: "Visit us",
-        value: "123 Business Avenue, Suite 100, Dallas, TX, USA",
+        label: t('site.contact.visit_us'),
+        value: t('site.contact.visit_us_value'),
     },
     {
         icon: "clock",
-        label: "Opening hours",
-        value: "Mon to Sat, 9:00 AM to 7:00 PM",
+        label: t('site.contact.opening_hours'),
+        value: t('site.contact.opening_hours_value'),
     },
-];
+]);
 
 /* ====================== TIMERS / LIFECYCLE ===================== */
 let timers = [];
@@ -115,22 +118,22 @@ let timers = [];
 onMounted(() => {
     timers = [
         setInterval(
-            () => (tagIndex.value = (tagIndex.value + 1) % taglines.length),
+            () => (tagIndex.value = (tagIndex.value + 1) % taglines.value.length),
             3500,
         ),
         setInterval(
-            () => (rotIndex.value = (rotIndex.value + 1) % rotating.length),
+            () => (rotIndex.value = (rotIndex.value + 1) % rotating.value.length),
             2400,
         ),
-        setInterval(nextVideo, 30000),
+        // image slider handled above
     ];
 
     const start = performance.now();
     const tick = (now) => {
         const p = Math.min((now - start) / 1600, 1);
         const eased = 1 - Math.pow(1 - p, 3);
-        heroStats.forEach(
-            (s, i) => (counters[i] = Math.round(s.value * eased)),
+        heroStats.value.forEach(
+            (stat, i) => (counters[i] = Math.round(stat.value * eased)),
         );
         if (p < 1) requestAnimationFrame(tick);
     };
@@ -140,30 +143,30 @@ onMounted(() => {
 onUnmounted(() => timers.forEach(clearInterval));
 
 // Replace the sample phone, email, fax and hours with your real details
-const cards = [
+const cards = computed(() => [
     {
-        title: "Address",
+        title: t('site.contact.address'),
         icon: "pin",
-        lines: ["123 Business Avenue,", "Dallas, TX, USA"],
+        lines: [t('site.contact.address_line1'), t('site.contact.address_line2')],
     },
     {
-        title: "Phone",
+        title: t('site.contact.phone_label'),
         icon: "phone",
         lines: ["(214) 555-0100", "(214) 555-0101"],
     },
     {
-        title: "Email",
+        title: t('site.contact.email_label'),
         icon: "mail",
         lines: ["info@royalsparks.example", "sales@royalsparks.example"],
     },
-    { title: "Fax", icon: "fax", lines: ["(214) 555-0102"] },
-];
+    { title: t('site.contact.fax'), icon: "fax", lines: ["(214) 555-0102"] },
+]);
 
-const hours = [
-    { day: "Sunday", time: "OPEN", highlight: true },
-    { day: "Monday-Thursday", time: "9:00 AM to 6:00 PM" },
-    { day: "Lunch / Prayer", time: "1:00 PM to 2:00 PM" },
-];
+const hours = computed(() => [
+    { day: t('site.contact.sun'), time: t('site.contact.open'), highlight: true },
+    { day: t('site.contact.mon_thu'), time: t('site.contact.mon_thu_time') },
+    { day: t('site.contact.lunch_prayer'), time: t('site.contact.lunch_prayer_time') },
+]);
 
 const mapSrc =
     "https://www.google.com/maps?q=123+Business+Avenue,+Dallas,+TX,+USA&output=embed";
@@ -177,9 +180,7 @@ function submitForm() {
 
 <template>
     <PublicSiteLayout>
-        <Head
-            title="Royal Sparks | Your Destination for Quality Cars & Bikes"
-        />
+        <Head :title="t('site.contact.page_title')" />
 
         <div class="bg-white text-slate-900">
             <!-- ============================== HERO ============================== -->
@@ -218,11 +219,11 @@ function submitForm() {
                         <span class="grid">
                             <!-- Hidden copies keep the badge width fixed -->
                             <span
-                                v-for="t in taglines"
-                                :key="t"
+                                v-for="line in taglines"
+                                :key="line"
                                 class="invisible [grid-area:1/1]"
                                 aria-hidden="true"
-                                >{{ t }}</span
+                                >{{ line }}</span
                             >
 
                             <Transition
@@ -242,7 +243,7 @@ function submitForm() {
                         class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                         style="animation-delay: 0.2s"
                     >
-                        <span class="block">We're Here to</span>
+                        <span class="block">{{ t('site.contact.hero_title_1') }}</span>
 
                         <span
                             class="block h-[1.2em] overflow-hidden text-[#5cb8f5]"
@@ -254,18 +255,16 @@ function submitForm() {
                             </Transition>
                         </span>
 
-                        <span class="block">Make Your Journey Easier.</span>
+                        <span class="block">{{ t('site.contact.hero_title_2') }}</span>
                     </h1>
 
                     <p
                         class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg"
                         style="animation-delay: 0.3s"
                     >
-                        Have questions or need assistance? Our friendly team is
-                        ready to help you with vehicle inquiries, showroom
-                        visits, pricing, and more. Reach out today and let
-                        <strong class="text-[#5cb8f5]">Royal Sparks</strong>
-                        make your experience smooth and hassle-free.
+{{ t('site.common.questions_assistance') }}
+<strong class="text-[#5cb8f5]">Royal Sparks</strong>
+                        {{ t('site.contact.make_smooth') }}
                     </p>
                 </div>
             </section>
@@ -277,13 +276,13 @@ function submitForm() {
                 <div class="mx-auto max-w-[1170px] px-4">
                     <div class="text-center">
                         <p class="text-sm text-[#999]">
-                            We’d Love to Hear From You
-                        </p>
+{{ t('site.common.wed_love') }}
+</p>
                         <h2
                             class="mt-2 text-2xl font-semibold uppercase text-[#333] sm:text-4xl"
                         >
-                            Let’s get in touch!
-                        </h2>
+{{ t('site.common.lets_get_in_touch') }}
+</h2>
                         <div
                             aria-hidden="true"
                             class="mt-4 flex flex-col items-center gap-2"
@@ -366,8 +365,8 @@ function submitForm() {
                                 type="text"
                                 required
                                 autocomplete="name"
-                                placeholder="Full Name*"
-                                aria-label="Full name"
+                                :placeholder="`${t('site.contact.name_ph')}*`"
+                                :aria-label="t('site.contact.name')"
                                 class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[46px]"
                             />
                             <input
@@ -375,8 +374,8 @@ function submitForm() {
                                 type="email"
                                 required
                                 autocomplete="email"
-                                placeholder="Email*"
-                                aria-label="Email"
+                                :placeholder="`${t('site.contact.email_label')}*`"
+                                :aria-label="t('site.contact.email_label')"
                                 class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[46px]"
                             />
                             <input
@@ -384,38 +383,38 @@ function submitForm() {
                                 type="tel"
                                 required
                                 autocomplete="tel"
-                                placeholder="Phone*"
-                                aria-label="Phone"
+                                :placeholder="`${t('site.contact.phone_label')}*`"
+                                :aria-label="t('site.contact.phone_label')"
                                 class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[46px]"
                             />
                             <textarea
                                 v-model="form.message"
                                 required
-                                placeholder="Comment*"
-                                aria-label="Comment"
+                                :placeholder="`${t('site.contact.message_ph')}*`"
+                                :aria-label="t('site.contact.message')"
                                 class="w-full rounded-lg !border !border-solid !border-slate-400 !bg-white !px-4 text-sm text-slate-900 outline-none focus:!border-[#0a7fc4] focus:ring-4 focus:ring-[#0a7fc4]/20 h-[158px] resize-y py-4 sm:col-span-3"
                             ></textarea>
                             <button
                                 type="submit"
                                 class="-mt-1 h-10 rounded-lg bg-[linear-gradient(90deg,#000000,#05476f,#0a7fc4)] text-sm font-semibold text-white transition hover:brightness-125 focus-visible:ring-4 focus-visible:ring-[#0a7fc4]/40 sm:col-span-3"
                             >
-                                Send Your Message
-                            </button>
+{{ t('site.common.send_your_message') }}
+</button>
                             <p
                                 v-if="sent"
                                 role="status"
                                 class="text-center text-sm text-emerald-700 sm:col-span-3"
                             >
-                                Message sent. We will contact you shortly.
-                            </p>
+{{ t('site.common.message_sent_shortly') }}
+</p>
                         </form>
 
                         <aside class="bg-[#f6f6f6] px-6 py-7">
                             <h3
                                 class="text-base font-semibold uppercase text-[#333]"
                             >
-                                Opening Hours
-                            </h3>
+{{ t('site.common.opening_hours') }}
+</h3>
                             <span
                                 aria-hidden="true"
                                 class="mt-3 block h-0.5 w-8 bg-[linear-gradient(90deg,#000000,#05476f,#0a7fc4)]"
@@ -441,8 +440,8 @@ function submitForm() {
                                 </div>
                             </dl>
                             <p class="mt-3 text-sm text-[#999]">
-                                OPEN 7 Days a Week
-                            </p>
+{{ t('site.common.open_7_days') }}
+</p>
                         </aside>
                     </div>
                 </div>

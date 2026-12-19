@@ -122,13 +122,13 @@ const safeRoute = (routeName) => {
     }
 };
 
-const linkItems = [
+const linkItems = computed(() => [
     { key: "vehicles", label: label("site.footer.vehicles", "Vehicles"), href: safeRoute("publicSite.vehicles") },
     { key: "clients", label: label("site.footer.clients", "Clients"), href: safeRoute("publicSite.clients") },
     { key: "services", label: label("site.footer.services", "Services"), href: safeRoute("publicSite.Services") },
     { key: "about", label: label("site.footer.about", "About"), href: safeRoute("publicSite.about") },
     { key: "gallery", label: label("site.footer.gallery", "Gallery"), href: safeRoute("publicSite.gallery") },
-];
+]);
 
 // Reveal the footer sections when the footer scrolls into view
 const footerEl = ref(null);

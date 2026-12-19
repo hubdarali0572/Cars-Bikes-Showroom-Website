@@ -5,36 +5,36 @@ import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
 
 const props = defineProps({ stats: { type: Array, default: () => [] } });
 
-const taglines = [
-    "Driven by Trust, Powered by Quality",
-    "Your Trusted Automotive Partner",
-    "Committed to Quality & Excellence",
-    "Building Relationships Through Trust",
-    "Passion for Cars, Bikes & More",
-    "Your Journey, Our Commitment",
-];
+const taglines = computed(() => [
+    t('site.about.hero_tag_1'),
+    t('site.about.hero_tag_2'),
+    t('site.about.hero_tag_3'),
+    t('site.about.hero_tag_4'),
+    t('site.about.hero_tag_5'),
+    t('site.about.hero_tag_6'),
+]);
 
-const rotating = [
-    "Our Story",
-    "Our Journey",
-    "Our Commitment",
-    "Trusted Service",
-    "Quality Standards",
-    "Customer First",
-    "Automotive Excellence",
-    "Our Experience",
-    "Our Passion",
-    "Your Trusted Partner",
-];
+const rotating = computed(() => [
+    t('site.about.rot_1'),
+    t('site.about.rot_2'),
+    t('site.about.rot_3'),
+    t('site.about.rot_4'),
+    t('site.about.rot_5'),
+    t('site.about.rot_6'),
+    t('site.about.rot_7'),
+    t('site.about.rot_8'),
+    t('site.about.rot_9'),
+    t('site.about.rot_10'),
+]);
 
-const defaultStats = [
-    { value: 1200, suffix: "+", label: "Vehicles sold" },
-    { value: 850, suffix: "+", label: "Happy clients" },
-    { value: 15, suffix: "+", label: "Years of trust" },
-];
+const defaultStats = computed(() => [
+    { value: 1200, suffix: "+", label: t('site.home.stat_vehicles_sold') },
+    { value: 850, suffix: "+", label: t('site.home.stat_happy_clients') },
+    { value: 15, suffix: "+", label: t('site.home.stat_years_trust') },
+]);
 // Uses the stats from the controller if sent, otherwise the defaults
 const shownStats = computed(() =>
-    props.stats.length ? props.stats : defaultStats,
+    props.stats.length ? props.stats : defaultStats.value,
 );
 
 const steps = [
@@ -132,8 +132,8 @@ onMounted(() => {
 
     timers = [
         cycle(sideIndex, sideImages.length, 4500),
-        cycle(tagIndex, taglines.length, 3500),
-        cycle(rotIndex, rotating.length, 2400),
+        cycle(tagIndex, taglines.value.length, 3500),
+        cycle(rotIndex, rotating.value.length, 2400),
         cycle(imageIndex, heroImages.length, 5000),
     ];
 });
@@ -143,7 +143,7 @@ onUnmounted(() => timers.forEach(clearInterval));
 
 <template>
     <PublicSiteLayout>
-        <Head title="Royal Sparks | Your Destination for Quality Cars & Bikes" />
+        <Head :title="t('site.about.page_title')" />
 
         <div class="bg-white text-slate-900">
             <!-- ===================== HERO ===================== -->
@@ -172,19 +172,17 @@ onUnmounted(() => timers.forEach(clearInterval));
                     <h1
                         class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                     >
-                        <span class="block">More Than Vehicles,</span>
+                        <span class="block">{{ t('site.about.hero_title_1') }}</span>
                         <span class="block h-[1.2em] overflow-hidden text-[#5cb8f5]">
                             <Transition name="word" mode="out-in">
                                 <span :key="rotIndex" class="block">{{ rotating[rotIndex] }}</span>
                             </Transition>
                         </span>
-                        <span class="block">A Legacy of Trust.</span>
+                        <span class="block">{{ t('site.about.hero_title_2') }}</span>
                     </h1>
 
                     <p class="hero-in mt-3 max-w-2xl text-sm leading-7 text-white/90 sm:mt-6 sm:text-base sm:leading-8 lg:text-lg">
-                        At <strong class="text-[#5cb8f5]">Royal Sparks</strong>, we bring quality
-                        vehicles, trusted service, and exceptional experiences together. Driven by
-                        passion, built on trust, and committed to your satisfaction.
+                        {{ t('site.about.hero_desc') }}
                     </p>
                 </div>
             </section>
@@ -194,25 +192,23 @@ onUnmounted(() => timers.forEach(clearInterval));
                 <div class="mx-auto grid max-w-7xl gap-8 px-5 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
                     <div class="self-start lg:sticky lg:top-28 lg:col-span-4">
                         <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs">
-                            The Royal Sparks Experience
+                            {{ t('site.about.visit_kicker') }}
                         </span>
 
                         <h2 class="mt-4 text-xl font-extrabold leading-[1.1] tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
-                            More Than a Showroom.
-                            <span class="text-[#0870bd]">A Better Way to Drive.</span>
+                            {{ t('site.about.visit_title_1') }}
+                            <span class="text-[#0870bd]">{{ t('site.about.visit_title_2') }}</span>
                         </h2>
 
                         <p class="mt-4 max-w-md text-sm leading-7 text-slate-600 sm:mt-5 sm:text-base sm:leading-8 lg:text-lg">
-                            From discovering your dream vehicle to driving it home,
-                            experience a journey built around quality, honest deals,
-                            personalized service, and complete customer confidence.
+                            {{ t('site.about.visit_desc') }}
                         </p>
 
                         <a
                             href="#contact"
                             class="mt-6 inline-block rounded-lg bg-[#0870bd] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#065f9f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5cb8f5]/60 sm:mt-8 sm:px-8 sm:py-4 sm:text-sm"
                         >
-                            Visit Royal Sparks
+                            {{ t('site.about.visit_cta') }}
                         </a>
                     </div>
 

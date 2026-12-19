@@ -29,7 +29,7 @@ const safeRoute = (routeName) => {
     }
 };
 
-const navItems = [
+const navItems = computed(() => [
     { label: label("site.header.home", "Home"), href: safeRoute("publicSite.home"), routeName: "publicSite.home" },
     { label: label("site.header.vehicles", "Vehicles"), href: safeRoute("publicSite.vehicles"), routeName: "publicSite.vehicles" },
     { label: label("site.header.clients", "Clients"), href: safeRoute("publicSite.clients"), routeName: "publicSite.clients" },
@@ -38,7 +38,7 @@ const navItems = [
     { label: label("site.header.gallery", "Gallery"), href: safeRoute("publicSite.gallery"), routeName: "publicSite.gallery" },
     { label: label("site.header.about", "About"), href: safeRoute("publicSite.about"), routeName: "publicSite.about" },
     { label: label("site.header.contact_us", "Contact Us"), href: safeRoute("publicSite.contact"), routeName: "publicSite.contact" },
-];
+]);
 
 const isActive = (item) =>
     (Array.isArray(item.routeName) ? item.routeName : [item.routeName]).some(

@@ -2,6 +2,9 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 /* ============================ PROPS ============================ */
 const props = defineProps({
@@ -35,29 +38,29 @@ const icons = {
 };
 
 /* ============================ HERO ============================= */
-const taglines = [
-    "Building Trust. Creating Relationships.",
-    "Every Customer Has a Story.",
-    "Your Satisfaction Is Our Success.",
-    "Trusted by Customers, Driven by Excellence.",
-    "Turning Dreams into Driving Experiences.",
-    "Relationships That Go Beyond the Road.",
-];
+const taglines = computed(() => [
+    t('site.common.kv_building_trust_creating_relationships'),
+    t('site.common.kv_every_customer_has_a_story'),
+    t('site.common.kv_your_satisfaction_is_our_success'),
+    t('site.common.kv_trusted_by_customers_driven_by_excellence'),
+    t('site.common.kv_turning_dreams_into_driving_experiences'),
+    t('site.common.kv_relationships_that_go_beyond_the_road'),
+]);
 
 const tagIndex = ref(0);
 
-const rotating = [
-    "Happy Customers",
-    "Trusted Relationships",
-    "Success Stories",
-    "Happy Experiences",
-    "Lasting Connections",
-    "Customer Satisfaction",
-    "Trusted Partnerships",
-    "Memorable Journeys",
-    "Real Experiences",
-    "Smiling Faces",
-];
+const rotating = computed(() => [
+    t('site.common.kv_happy_customers'),
+    t('site.common.kv_trusted_relationships'),
+    t('site.common.kv_success_stories'),
+    t('site.common.kv_happy_experiences'),
+    t('site.common.kv_lasting_connections'),
+    t('site.common.kv_customer_satisfaction'),
+    t('site.common.kv_trusted_partnerships'),
+    t('site.common.kv_memorable_journeys'),
+    t('site.common.kv_real_experiences'),
+    t('site.common.kv_smiling_faces'),
+]);
 
 const rotIndex = ref(0);
 
@@ -66,7 +69,7 @@ const heroStats = [
     { value: 850, suffix: "+", label: "Happy clients" },
     { value: 15, suffix: "+", label: "Years of trust" },
 ];
-const counters = reactive(heroStats.map(() => 0));
+const counters = reactive(heroStats.value.map(() => 0));
 
 /* ---- Hero image slideshow (fades, changes every 5 seconds) ---- */
 const heroImages = [
@@ -154,32 +157,32 @@ const marqueeClients = computed(() => {
 });
 
 /* ============================= FAQ ============================= */
-const faqs = [
+const faqs = computed(() => [
     {
-        q: "Are all vehicles inspected before sale?",
-        a: "Yes. Every car and bike goes through a multi-point mechanical and safety inspection, and we share the report with you.",
+        q: t('site.common.kv_are_all_vehicles_inspected_before_sale'),
+        a: t('site.common.kv_yes_every_car_and_bike_goes_through_a_multi_point_mechanical'),
     },
     {
-        q: "Can I trade in my current vehicle?",
-        a: "Absolutely. Bring it in or send us photos, and we will value it and apply the amount to your next purchase.",
+        q: t('site.common.kv_can_i_trade_in_my_current_vehicle'),
+        a: t('site.common.kv_absolutely_bring_it_in_or_send_us_photos_and_we_will_value_i'),
     },
     {
-        q: "Do you offer financing?",
-        a: "We work with several lenders to offer flexible plans. Approvals are usually quick, and you can pay a down payment that suits you.",
+        q: t('site.common.kv_do_you_offer_financing'),
+        a: t('site.common.kv_we_work_with_several_lenders_to_offer_flexible_plans_approva'),
     },
     {
-        q: "How long does the paperwork take?",
-        a: "Most transfers and registrations are completed the same day. We handle the forms so you do not have to.",
+        q: t('site.common.kv_how_long_does_the_paperwork_take'),
+        a: t('site.common.kv_most_transfers_and_registrations_are_completed_the_same_day_'),
     },
     {
-        q: "Can you deliver the vehicle to me?",
-        a: "Yes. We deliver across Dallas and nearby areas, and can arrange transport further away on request.",
+        q: t('site.common.kv_can_you_deliver_the_vehicle_to_me'),
+        a: t('site.common.kv_yes_we_deliver_across_dallas_and_nearby_areas_and_can_arrang'),
     },
     {
-        q: "Is there a warranty?",
-        a: "Select vehicles include a warranty, and extended coverage is available on all others. Ask our team for the details.",
+        q: t('site.common.kv_is_there_a_warranty'),
+        a: t('site.common.kv_select_vehicles_include_a_warranty_and_extended_coverage_is_'),
     },
-];
+]);
 const openFaq = ref(0);
 
 /* ====================== TIMERS / LIFECYCLE ===================== */
@@ -194,11 +197,11 @@ onMounted(() => {
 
     timers = [
         setInterval(
-            () => (tagIndex.value = (tagIndex.value + 1) % taglines.length),
+            () => (tagIndex.value = (tagIndex.value + 1) % taglines.value.length),
             3500,
         ),
         setInterval(
-            () => (rotIndex.value = (rotIndex.value + 1) % rotating.length),
+            () => (rotIndex.value = (rotIndex.value + 1) % rotating.value.length),
             2400,
         ),
         setInterval(nextImage, 5000), // hero image changes every 5 seconds
@@ -208,7 +211,7 @@ onMounted(() => {
     const tick = (now) => {
         const p = Math.min((now - start) / 1600, 1);
         const eased = 1 - Math.pow(1 - p, 3);
-        heroStats.forEach(
+        heroStats.value.forEach(
             (s, i) => (counters[i] = Math.round(s.value * eased)),
         );
         if (p < 1) requestAnimationFrame(tick);
@@ -284,7 +287,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                         style="animation-delay: 0.2s"
                     >
-                        <span class="block">More Than Customers,</span>
+                        <span class="block">
+{{ t('site.common.more_than_customers') }}
+</span>
 
                         <span
                             class="block h-[1.2em] overflow-hidden text-[#5cb8f5]"
@@ -296,25 +301,22 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </Transition>
                         </span>
 
-                        <span class="block">We're Family.</span>
+                        <span class="block">
+{{ t('site.common.were_family') }}
+</span>
                     </h1>
 
                     <p
                         class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg"
                         style="animation-delay: 0.3s"
                     >
-                        Behind every vehicle is a story, a dream, and a customer
-                        who trusts us to make it special. At Royal Sparks, we
-                        believe in building lasting relationships through
-                        exceptional service, honest deals, and unforgettable
-                        experiences.
-
-                        <br class="hidden sm:block" />
-
-                        Your trust drives us forward. Your happiness is our
-                        greatest achievement.
-                        <strong class="text-[#5cb8f5]"
-                            >Welcome to Royal Sparks!</strong
+{{ t('site.common.behind_every_vehicle') }}
+<br class="hidden sm:block" />
+{{ t('site.common.trust_drives') }}
+<strong class="text-[#5cb8f5]"
+                            >
+{{ t('site.common.welcome') }}
+</strong
                         >
                     </p>
                 </div>
@@ -333,15 +335,17 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                            Voices of Trust
-                        </span>
+{{ t('site.common.voices_trust') }}
+</span>
 
                         <h2
                             class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            Every Journey Begins with Trust.
-                            <span class="text-[#0870bd]"
-                                >Every Smile Tells Our Story</span
+{{ t('site.common.every_journey_begins') }}
+<span class="text-[#0870bd]"
+                                >
+{{ t('site.common.every_smile_tells') }}
+</span
                             >
                         </h2>
 
@@ -352,13 +356,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <p
                             class="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Nothing speaks louder than a happy customer.
-                            Discover the experiences of people who trusted Royal
-                            Sparks to find their perfect vehicle. From
-                            personalized guidance to smooth purchases, every
-                            story reflects our commitment to quality,
-                            transparency, and exceptional customer care.
-                        </p>
+{{ t('site.common.client_desc_long') }}
+</p>
                     </div>
                     <div class="clients-marquee mt-6 py-4">
                         <div class="clients-track">
@@ -546,12 +545,14 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <span class="absolute h-full w-full rounded-full bg-[#0870bd] opacity-60 motion-safe:animate-ping"></span>
                         <span class="relative h-2 w-2 rounded-full bg-[#0870bd]"></span>
                     </span>
-                    FAQs
-                </span>
+{{ t('site.common.faqs') }}
+</span>
 
                 <h2 class="mt-4 text-balance text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
-                    Frequently Asked
-                    <span class="title-shimmer">Questions</span>
+{{ t('site.common.frequently_asked') }}
+<span class="title-shimmer">
+{{ t('site.common.questions') }}
+</span>
                 </h2>
 
                 <span
@@ -560,9 +561,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                 ></span>
 
                 <p class="mt-5 max-w-xl text-pretty text-sm leading-7 text-slate-600 sm:text-base lg:text-lg">
-                    Everything you need to know about buying, selling, and choosing your next
-                    vehicle with confidence at
-                    <strong class="font-bold text-[#0870bd]">Royal Sparks</strong>.
+{{ t('site.common.everything_you_need') }}
+<strong class="font-bold text-[#0870bd]">Royal Sparks</strong>.
                 </p>
             </div>
 

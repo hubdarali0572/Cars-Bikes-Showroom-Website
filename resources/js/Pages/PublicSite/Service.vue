@@ -2,6 +2,9 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -27,21 +30,28 @@ const vReveal = {
 };
 
 /* ============================ HERO ============================= */
-const taglines = [
-    "Where Your Dream Drive Begins",
-    "Discover More. Drive Better. Live Bigger.",
-    "Exceptional Vehicles. Extraordinary Experiences.",
-    "Your Destination for Premium Automotive Excellence",
-    "Driven by Passion. Defined by Trust.",
-    "The Right Vehicle. The Right Deal. Every Time.",
-    "Turning Your Automotive Dreams Into Reality",
-    "Experience the Difference of Driving Excellence",
-];
-const rotating = [
-    "Dream Cars", "Luxury Motorcycles", "Premium SUVs", "Exceptional Deals",
-    "Verified Vehicles", "Expert Guidance", "Professional Inspections",
-    "Hassle-Free Purchases", "Transparent Pricing", "Trusted After-Sale Care",
-];
+const taglines = computed(() => [
+    t('site.common.kv_where_your_dream_drive_begins'),
+    t('site.common.kv_discover_more_drive_better_live_bigger'),
+    t('site.common.kv_exceptional_vehicles_extraordinary_experiences'),
+    t('site.common.kv_your_destination_for_premium_automotive_excellence'),
+    t('site.common.kv_driven_by_passion_defined_by_trust'),
+    t('site.common.kv_the_right_vehicle_the_right_deal_every_time'),
+    t('site.common.kv_turning_your_automotive_dreams_into_reality'),
+    t('site.common.kv_experience_the_difference_of_driving_excellence'),
+]);
+const rotating = computed(() => [
+    t('site.common.kv_dream_cars'),
+    t('site.common.kv_luxury_motorcycles'),
+    t('site.common.kv_premium_suvs'),
+    t('site.common.kv_exceptional_deals'),
+    t('site.common.kv_verified_vehicles'),
+    t('site.common.kv_expert_guidance'),
+    t('site.common.kv_professional_inspections'),
+    t('site.common.kv_hassle_free_purchases'),
+    t('site.common.kv_transparent_pricing'),
+    t('site.common.kv_trusted_after_sale_care'),
+]);
 const heroVideos = ["/images/services.mp4", "/images/car1.mp4"];
 
 const tagIndex = ref(0);
@@ -68,8 +78,8 @@ const nextVideo = () => {
 let timers = [];
 onMounted(() => {
     timers = [
-        setInterval(() => (tagIndex.value = (tagIndex.value + 1) % taglines.length), 4000),
-        setInterval(() => (rotIndex.value = (rotIndex.value + 1) % rotating.length), 2500),
+        setInterval(() => (tagIndex.value = (tagIndex.value + 1) % taglines.value.length), 4000),
+        setInterval(() => (rotIndex.value = (rotIndex.value + 1) % rotating.value.length), 2500),
         setInterval(nextVideo, 8000),
     ];
 });
@@ -208,20 +218,24 @@ const useFallback = (event, s) => {
                     </p>
 
                     <h1 class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl" style="animation-delay: 0.2s">
-                        <span class="block">Find Your Perfect</span>
+                        <span class="block">
+{{ t('site.common.find_perfect') }}
+</span>
                         <span class="block h-[1.2em] overflow-hidden text-[#5cb8f5]">
                             <Transition name="word" mode="out-in">
                                 <span :key="rotIndex" class="block">{{ rotating[rotIndex] }}</span>
                             </Transition>
                         </span>
-                        <span class="block">Drive with Confidence.</span>
+                        <span class="block">
+{{ t('site.common.drive_confidence') }}
+</span>
                     </h1>
 
                     <p class="hero-in mt-3 max-w-2xl text-sm leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg" style="animation-delay: 0.3s">
-                        Discover premium cars, luxury bikes, and quality SUVs with trusted deals, transparent pricing, and expert guidance.
-                        <br class="hidden sm:block" />
-                        Your dream ride starts here with
-                        <strong class="text-[#5cb8f5]">Royal Sparks.</strong>
+{{ t('site.common.service_hero_desc') }}
+<br class="hidden sm:block" />
+{{ t('site.common.dream_ride_starts') }}
+<strong class="text-[#5cb8f5]">Royal Sparks.</strong>
                     </p>
                 </div>
             </section>
@@ -232,16 +246,18 @@ const useFallback = (event, s) => {
                     <div v-reveal class="mx-auto max-w-2xl text-center">
                         <span class="mb-2 inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
-                            Services We Offer
-                        </span>
+{{ t('site.common.services_we_offer') }}
+</span>
                         <h2 class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
-                            Beyond Buying & Selling
-                            <span class="text-[#0870bd]">We Make Every Move Easier</span>
+{{ t('site.common.beyond_buying_selling') }}
+<span class="text-[#0870bd]">
+{{ t('site.common.we_make_every_move_easier') }}
+</span>
                         </h2>
                         <span class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"></span>
                         <p class="mt-4 text-sm leading-7 text-slate-600 sm:text-base lg:text-lg">
-                            Explore professional vehicle services designed around your needs. From inspection and verification to financing and documentation, we take care of every detail so you can enjoy a smooth, secure, and worry-free experience.
-                        </p>
+{{ t('site.common.explore_professional_services') }}
+</p>
                     </div>
 
                     <!-- Category buttons -->
@@ -306,7 +322,8 @@ const useFallback = (event, s) => {
                                     <div class="mt-auto pt-5">
                                         <!-- The overlay keeps the whole card clickable -->
                                         <a href="#contact" class="flex items-center justify-center gap-2 rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-xs font-semibold !text-white after:absolute after:inset-0 sm:text-sm">
-                                            Ask about this <span aria-hidden="true">→</span>
+{{ t('site.common.ask_about_this') }}
+<span aria-hidden="true">→</span>
                                         </a>
                                     </div>
                                 </div>

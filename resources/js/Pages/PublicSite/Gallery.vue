@@ -2,6 +2,9 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 /* =========================== HELPERS =========================== */
 const u = (id) =>
@@ -49,29 +52,29 @@ const icons = {
 
 /* ============================ GALLERY HERO ============================= */
 
-const taglines = [
-    "Every Vehicle Has a Story to Tell",
-    "Explore the World of Royal Sparks",
-    "A Showcase of Style, Power & Excellence",
-    "Where Automotive Dreams Come to Life",
-    "Discover the Moments Behind Every Drive",
-    "Experience Our Showroom Through Every Frame",
-];
+const taglines = computed(() => [
+    t('site.common.kv_every_vehicle_has_a_story_to_tell'),
+    t('site.common.kv_explore_the_world_of_royal_sparks'),
+    t('site.common.kv_a_showcase_of_style_power_excellence'),
+    t('site.common.kv_where_automotive_dreams_come_to_life'),
+    t('site.common.kv_discover_the_moments_behind_every_drive'),
+    t('site.common.kv_experience_our_showroom_through_every_frame'),
+]);
 
 const tagIndex = ref(0);
 
-const rotating = [
-    "Luxury Cars",
-    "Premium Bikes",
-    "Dream Vehicles",
-    "Showroom Moments",
-    "Vehicle Showcases",
-    "Customer Deliveries",
-    "Automotive Excellence",
-    "Behind the Scenes",
-    "Unforgettable Experiences",
-    "Royal Sparks Stories",
-];
+const rotating = computed(() => [
+    t('site.common.kv_luxury_cars'),
+    t('site.common.kv_premium_bikes'),
+    t('site.common.kv_dream_vehicles'),
+    t('site.common.kv_showroom_moments'),
+    t('site.common.kv_vehicle_showcases'),
+    t('site.common.kv_customer_deliveries'),
+    t('site.common.kv_automotive_excellence'),
+    t('site.common.kv_behind_the_scenes'),
+    t('site.common.kv_unforgettable_experiences'),
+    t('site.common.kv_royal_sparks_stories'),
+]);
 
 const rotIndex = ref(0);
 
@@ -81,7 +84,7 @@ const heroStats = [
     { value: 850, suffix: "+", label: "Happy Customers" },
     { value: 15, suffix: "+", label: "Years of Excellence" },
 ];
-const counters = reactive(heroStats.map(() => 0));
+const counters = reactive(heroStats.value.map(() => 0));
 const heroImages = [
     "/images/galleryimage87 (1).jpeg",
     "/images/galleryimage87 (2).jpeg",
@@ -222,11 +225,11 @@ let timers = [];
 onMounted(() => {
     timers = [
         setInterval(
-            () => (tagIndex.value = (tagIndex.value + 1) % taglines.length),
+            () => (tagIndex.value = (tagIndex.value + 1) % taglines.value.length),
             3500,
         ),
         setInterval(
-            () => (rotIndex.value = (rotIndex.value + 1) % rotating.length),
+            () => (rotIndex.value = (rotIndex.value + 1) % rotating.value.length),
             2400,
         ),
         setInterval(nextVideo, 30000),
@@ -236,7 +239,7 @@ onMounted(() => {
     const tick = (now) => {
         const p = Math.min((now - start) / 1600, 1);
         const eased = 1 - Math.pow(1 - p, 3);
-        heroStats.forEach(
+        heroStats.value.forEach(
             (s, i) => (counters[i] = Math.round(s.value * eased)),
         );
         if (p < 1) requestAnimationFrame(tick);
@@ -311,7 +314,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                         style="animation-delay: 0.2s"
                     >
-                        <span class="block">Explore the World of</span>
+                        <span class="block">
+{{ t('site.common.explore_world_of') }}
+</span>
 
                         <span class="block h-[1.2em] overflow-hidden text-[#5cb8f5]">
                             <Transition name="word" mode="out-in">
@@ -321,21 +326,19 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </Transition>
                         </span>
 
-                        <span class="block">at Royal Sparks.</span>
+                        <span class="block">
+{{ t('site.common.at_royal_sparks') }}
+</span>
                     </h1>
 
                     <p
                         class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg"
                         style="animation-delay: 0.3s"
                     >
-                        Take a closer look at our premium vehicles, stunning showroom,
-                        and unforgettable customer moments. Explore the pictures and
-                        videos that capture our passion for automotive excellence.
-
-                        <br class="hidden sm:block" />
-
-                        Every picture tells a story. Every moment reflects
-                        <strong class="text-[#5cb8f5]">Royal Sparks.</strong>
+{{ t('site.common.closer_look_premium') }}
+<br class="hidden sm:block" />
+{{ t('site.common.every_picture_tells') }}
+<strong class="text-[#5cb8f5]">Royal Sparks.</strong>
                     </p>
 
                     <dl
@@ -416,17 +419,17 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                            Our Gallery
+                            {{ t('site.gallery.kicker') }}
                         </span>
                         <h2
                             class="mt-4 text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            A Closer Look at Our
-                            <span
+{{ t('site.common.closer_look_showroom') }}
+<span
                                 class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
                             >
-                                Showroom & Happy Moments
-                            </span>
+{{ t('site.common.happy_moments') }}
+</span>
                         </h2>
 
                         <span
@@ -437,11 +440,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <p
                             class="mt-5 text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Explore our showroom, discover our latest vehicle
-                            arrivals, and see the happy moments of customers
-                            driving away with their new rides. Every picture
-                            tells a story of trust and satisfaction.
-                        </p>
+{{ t('site.common.explore_showroom_happiness') }}
+</p>
                     </div>
 
                     <!-- Category filter -->
@@ -574,14 +574,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <h2
                             class="text-balance text-xl font-bold tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            Let's find your next vehicle
-                        </h2>
+{{ t('site.common.lets_find_next_vehicle') }}
+</h2>
                         <p
                             class="mx-auto mt-4 max-w-xl text-pretty text-sm text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Visit our Dallas showroom, call our team, or send a
-                            message. We reply within one business day.
-                        </p>
+{{ t('site.common.visit_dallas_showroom') }}
+</p>
                     </div>
                     <!-- CHANGED: items-start -> items-stretch so both columns share the same height -->
                     <div
@@ -593,15 +592,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <h3
                                 class="text-base font-bold text-slate-950 sm:text-lg lg:text-xl"
                             >
-                                Connect with Royal Sparks
-                            </h3>
+{{ t('site.common.connect_with_royal_sparks') }}
+</h3>
                             <p
                                 class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                             >
-                                Visit our showroom, speak with our team, or
-                                reach out online. We're always happy to help you
-                                find the right vehicle.
-                            </p>
+{{ t('site.common.visit_showroom_speak') }}
+</p>
 
                             <ul
                                 class="mt-2 divide-y divide-slate-200 border-y border-slate-200"
@@ -731,16 +728,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <h3
                                             class="text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl"
                                         >
-                                            Get in Touch with Our Team
-                                        </h3>
+{{ t('site.common.get_in_touch_team') }}
+</h3>
                                         <p
                                             class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                                         >
-                                            Ready to find your next vehicle or
-                                            have a question? Send us a message
-                                            and let our team assist you every
-                                            step of the way.
-                                        </p>
+{{ t('site.common.ready_find_vehicle_form') }}
+</p>
                                     </div>
                                     <span
                                         class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 sm:text-xs"
@@ -753,8 +747,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                                                 class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"
                                             ></span>
                                         </span>
-                                        Replies within 1 business day
-                                    </span>
+{{ t('site.common.replies_within') }}
+</span>
                                 </div>
 
                                 <form
@@ -774,7 +768,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-name"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Full name</label
+                                            >
+{{ t('site.common.full_name') }}
+</label
                                         >
                                     </div>
 
@@ -790,7 +786,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-phone"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Phone</label
+                                            >
+{{ t('site.common.phone') }}
+</label
                                         >
                                     </div>
 
@@ -807,7 +805,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-email"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Email address</label
+                                            >
+{{ t('site.common.email_address') }}
+</label
                                         >
                                     </div>
 
@@ -823,9 +823,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-message"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Which vehicle are you interested
-                                            in, or what would you like to
-                                            sell?</label
+                                            >
+{{ t('site.common.which_vehicle_interested') }}
+</label
                                         >
                                     </div>
 
@@ -838,7 +838,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             class="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[300%] motion-reduce:hidden"
                                         ></span>
                                         <span class="relative"
-                                            >Send message</span
+                                            >
+{{ t('site.common.send_message_common') }}
+</span
                                         >
                                         <svg
                                             class="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5 motion-reduce:transition-none"
@@ -876,9 +878,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                                                     d="m4.5 12.75 6 6 9-13.5"
                                                 />
                                             </svg>
-                                            Message sent. We will contact you
-                                            shortly.
-                                        </p>
+{{ t('site.common.message_sent_shortly') }}
+</p>
                                     </Transition>
                                 </form>
                             </div>

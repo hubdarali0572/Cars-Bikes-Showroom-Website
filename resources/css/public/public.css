@@ -1,3 +1,19 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+
+/* RTL support for Urdu/Sindhi */
+[dir="rtl"] .ps-site {
+  direction: rtl;
+}
+[dir="rtl"] .ps-site .text-left { text-align: right; }
+[dir="rtl"] .ps-site .text-right { text-align: left; }
+[dir="rtl"] .ps-site input,
+[dir="rtl"] .ps-site textarea,
+[dir="rtl"] .ps-site select {
+  text-align: right;
+}
+[dir="rtl"] .ps-site .ml-auto { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .ps-site .mr-auto { margin-right: 0; margin-left: auto; }
+[dir="rtl"] .ps-site .ps-brand-mark img { transform: none; }

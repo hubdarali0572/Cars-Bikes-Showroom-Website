@@ -319,7 +319,7 @@ const submit = () => {
         <!-- Footer link -->
         <div class="theme-border mt-4 border-t pt-4 text-center">
             <a
-                href="/home"
+                href="/"
                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-black px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:bg-gray-800 hover:shadow-lg active:scale-95"
             >
                 <i class="fas fa-globe"></i>

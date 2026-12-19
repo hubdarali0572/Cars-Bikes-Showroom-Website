@@ -60,13 +60,14 @@ return [
             'enabled' => true,
         ],
 
-        'si' => [
-            'code' => 'si',
-            'name' => 'سنڌي',
-            'short' => 'SI',
-            'dir' => 'rtl',
-            'enabled' => true,
-        ],
+        // Sindhi hidden from switcher for now (translations kept in lang files)
+        // 'si' => [
+        //     'code' => 'si',
+        //     'name' => 'سنڌي',
+        //     'short' => 'SI',
+        //     'dir' => 'rtl',
+        //     'enabled' => false,
+        // ],
 
     ],
 

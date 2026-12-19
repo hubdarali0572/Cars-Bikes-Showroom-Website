@@ -2,6 +2,11 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+import { useVehicleDisplay } from "@/composables/useVehicleDisplay";
+
+const { t } = useI18n();
+const { priceLabel, vehicleSpecs, localizedValue } = useVehicleDisplay();
 
 /* =========================== HELPERS =========================== */
 const u = (id) =>
@@ -47,36 +52,36 @@ const icons = {
 };
 
 /* ============================ HERO ============================= */
-const taglines = [
-    "Driven by Trust, Powered by Quality",
-    "Your Trusted Automotive Destination",
-    "Discover Quality. Experience Excellence.",
-    "Where Quality Meets the Open Road",
-    "Premium Cars & Bikes, Trusted Deals",
-    "Find Your Ride. Drive with Confidence.",
-];
+const taglines = computed(() => [
+    t('site.home.hero_tag_1'),
+    t('site.home.hero_tag_2'),
+    t('site.home.hero_tag_3'),
+    t('site.home.hero_tag_4'),
+    t('site.home.hero_tag_5'),
+    t('site.home.hero_tag_6'),
+]);
 const tagIndex = ref(0);
 
-const rotating = [
-    "Dream Cars",
-    "Luxury Bikes",
-    "Premium SUVs",
-    "Best Deals",
-    "Perfect Rides",
-    "Smart Choices",
-    "Quality Vehicles",
-    "Amazing Offers",
-    "Trusted Deals",
-    "Next Journey",
-];
+const rotating = computed(() => [
+    t('site.home.hero_rot_1'),
+    t('site.home.hero_rot_2'),
+    t('site.home.hero_rot_3'),
+    t('site.home.hero_rot_4'),
+    t('site.home.hero_rot_5'),
+    t('site.home.hero_rot_6'),
+    t('site.home.hero_rot_7'),
+    t('site.home.hero_rot_8'),
+    t('site.home.hero_rot_9'),
+    t('site.home.hero_rot_10'),
+]);
 const rotIndex = ref(0);
 
-const heroStats = [
-    { value: 1200, suffix: "+", label: "Vehicles sold" },
-    { value: 850, suffix: "+", label: "Happy clients" },
-    { value: 15, suffix: "+", label: "Years of trust" },
-];
-const counters = reactive(heroStats.map(() => 0));
+const heroStats = computed(() => [
+    { value: 1200, suffix: "+", label: t('site.home.stat_vehicles_sold') },
+    { value: 850, suffix: "+", label: t('site.home.stat_happy_clients') },
+    { value: 15, suffix: "+", label: t('site.home.stat_years_trust') },
+]);
+const counters = reactive([0,0,0]);
 
 const heroVideos = [
     "/images/_ ALL_SEQ_1-1.webm",
@@ -292,10 +297,10 @@ const normalizeVehicle = (v, i) => {
         price_note: v.price_note ?? null,
         city: v.city ?? v.registration_city ?? "",
         color: v.color ?? "",
-        status: v.status ?? "Available",
-        documents: v.documents ?? "Available",
+        status: v.status ?? "available",
+        documents: v.documents ?? "available",
         year: v.year ?? "",
-        condition: v.condition ?? "Used",
+        condition: v.condition ?? "used",
         report: v.report ?? v.inspection_pdf_url ?? null,
         images,
     };
@@ -348,7 +353,7 @@ const brandsForCategory = computed(() => {
             const b = brandInfo.get(id) || {};
             return {
                 id,
-                name: b.name || "Brand",
+                name: b.name || t("site.vehicles.brand"),
                 image: b.image || b.image_url || null,
                 count,
             };
@@ -366,7 +371,7 @@ const modelsForSelection = computed(() => {
     });
 });
 
-/* ---- "All" tab: max 6 vehicles per category ---- */
+/* ---- t('site.home.all') tab: max 6 vehicles per category ---- */
 const PER_CATEGORY_LIMIT = 6;
 
 const filteredVehicles = computed(() => {
@@ -380,7 +385,7 @@ const filteredVehicles = computed(() => {
         return out;
     }
 
-    // All tab: first 6 of each category, in category tab order
+    // {{ t('site.home.all') }} tab: first 6 of each category, in category tab order
     const groups = new Map();
     categoriesList.value.forEach((c) => groups.set(c.id, []));
     list.forEach((v) => {
@@ -409,34 +414,13 @@ const statusStyles = {
     sold: "bg-red-600",
 };
 
-const price = (p, note) => {
-    if (p !== null && p !== undefined && p !== "") {
-        const cleaned = String(p).replace(/,/g, "").trim();
-        const n = Number(cleaned);
-        if (Number.isFinite(n) && n > 0)
-            return `PKR ${n.toLocaleString("en-PK")}`;
-        if (cleaned !== "" && !Number.isFinite(n)) return String(p).trim();
-        if (Number.isFinite(n) && n === 0) {
-            if (note && String(note).trim()) return String(note).trim();
-            return "Ask for price";
-        }
-    }
-    if (note && String(note).trim()) return String(note).trim();
-    return "Ask for price";
-};
-
-const vehicleSpecs = (v) => [
-    { label: "Year", value: v.year },
-    { label: "Condition", value: v.condition },
-    { label: "Colour", value: v.color },
-    { label: "Registration city", value: v.city },
-];
+const price = priceLabel;
 
 /* ---- Title without a duplicated brand name ---- */
 const vehicleTitle = (v) => {
     const brand = (v.brand || "").trim();
     const model = (v.model || "").trim();
-    if (!brand) return model || "Vehicle";
+    if (!brand) return model || t("site.vehicles.vehicle");
     if (!model) return brand;
     return model.toLowerCase().includes(brand.toLowerCase())
         ? model
@@ -582,10 +566,10 @@ const galleryFilters = computed(() => {
     const cats = Array.from(
         new Set(galleryItems.value.map((g) => g.category).filter(Boolean)),
     );
-    return ["All", ...cats];
+    return [t('site.home.all'), ...cats];
 });
 
-const galleryFilter = ref("All");
+const galleryFilter = ref(t('site.home.all'));
 const PER_CATEGORY = 6;
 
 // max 6 images per category
@@ -598,7 +582,7 @@ const limitedGallery = computed(() => {
 });
 
 const filteredGallery = computed(() =>
-    galleryFilter.value === "All"
+    galleryFilter.value === t('site.home.all')
         ? limitedGallery.value
         : galleryItems.value
               .filter((g) => g.category === galleryFilter.value)
@@ -632,32 +616,32 @@ const galleryRows = computed(() => {
 const lightbox = ref(null);
 
 /* ============================= FAQ ============================= */
-const faqs = [
+const faqs = computed(() => [
     {
-        q: "Are all vehicles inspected before sale?",
-        a: "Yes. Every car and bike goes through a multi-point mechanical and safety inspection, and we share the report with you.",
+        q: t('site.common.kv_are_all_vehicles_inspected_before_sale'),
+        a: t('site.common.kv_yes_every_car_and_bike_goes_through_a_multi_point_mechanical'),
     },
     {
-        q: "Can I trade in my current vehicle?",
-        a: "Absolutely. Bring it in or send us photos, and we will value it and apply the amount to your next purchase.",
+        q: t('site.common.kv_can_i_trade_in_my_current_vehicle'),
+        a: t('site.common.kv_absolutely_bring_it_in_or_send_us_photos_and_we_will_value_i'),
     },
     {
-        q: "Do you offer financing?",
-        a: "We work with several lenders to offer flexible plans. Approvals are usually quick, and you can pay a down payment that suits you.",
+        q: t('site.common.kv_do_you_offer_financing'),
+        a: t('site.common.kv_we_work_with_several_lenders_to_offer_flexible_plans_approva'),
     },
     {
-        q: "How long does the paperwork take?",
-        a: "Most transfers and registrations are completed the same day. We handle the forms so you do not have to.",
+        q: t('site.common.kv_how_long_does_the_paperwork_take'),
+        a: t('site.common.kv_most_transfers_and_registrations_are_completed_the_same_day_'),
     },
     {
-        q: "Can you deliver the vehicle to me?",
-        a: "Yes. We deliver across Dallas and nearby areas, and can arrange transport further away on request.",
+        q: t('site.common.kv_can_you_deliver_the_vehicle_to_me'),
+        a: t('site.common.kv_yes_we_deliver_across_dallas_and_nearby_areas_and_can_arrang'),
     },
     {
-        q: "Is there a warranty?",
-        a: "Select vehicles include a warranty, and extended coverage is available on all others. Ask our team for the details.",
+        q: t('site.common.kv_is_there_a_warranty'),
+        a: t('site.common.kv_select_vehicles_include_a_warranty_and_extended_coverage_is_'),
     },
-];
+]);
 const openFaq = ref(0);
 
 /* =========================== CONTACT =========================== */
@@ -672,7 +656,7 @@ const submitForm = () => {
 const contactInfo = [
     {
         icon: "pin",
-        label: "Visit us",
+        label: t('site.home.visit_us'),
         value: "123 Business Avenue, Suite 100, Dallas, TX, USA",
     },
     {
@@ -688,11 +672,11 @@ let timers = [];
 onMounted(() => {
     timers = [
         setInterval(
-            () => (tagIndex.value = (tagIndex.value + 1) % taglines.length),
+            () => (tagIndex.value = (tagIndex.value + 1) % taglines.value.length),
             3500,
         ),
         setInterval(
-            () => (rotIndex.value = (rotIndex.value + 1) % rotating.length),
+            () => (rotIndex.value = (rotIndex.value + 1) % rotating.value.length),
             2400,
         ),
         setInterval(nextVideo, 30000),
@@ -702,8 +686,8 @@ onMounted(() => {
     const tick = (now) => {
         const p = Math.min((now - start) / 1600, 1);
         const eased = 1 - Math.pow(1 - p, 3);
-        heroStats.forEach(
-            (s, i) => (counters[i] = Math.round(s.value * eased)),
+        heroStats.value.forEach(
+            (stat, i) => (counters[i] = Math.round(stat.value * eased)),
         );
         if (p < 1) requestAnimationFrame(tick);
     };
@@ -805,7 +789,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
 <template>
     <PublicSiteLayout>
         <Head
-            title="Royal Sparks | Your Destination for Quality Cars & Bikes"
+            :title="t('site.home.page_title')"
         />
 
         <div class="bg-white text-slate-900">
@@ -878,7 +862,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                         style="animation-delay: 0.2s"
                     >
-                        <span class="block">Find Your Perfect</span>
+                        <span class="block">{{ t('site.home.hero_title_1') }} Perfect</span>
 
                         <span
                             class="block h-[1.2em] overflow-hidden text-[#5cb8f5]"
@@ -890,22 +874,21 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             </Transition>
                         </span>
 
-                        <span class="block">Drive with Confidence.</span>
+                        <span class="block">
+{{ t('site.common.drive_confidence') }}
+</span>
                     </h1>
 
                     <p
                         class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg"
                         style="animation-delay: 0.3s"
                     >
-                        Discover quality vehicles at exceptional value. Find the
-                        perfect match for your needs with trusted deals,
-                        transparent pricing, and a buying experience designed
-                        around you.
-                        <br class="hidden sm:block" />
-                        Ready for your next ride? Let
-                        <strong class="text-[#5cb8f5]">Royal Sparks</strong>
-                        help you make the right move!
-                    </p>
+{{ t('site.common.discover_quality_vehicles') }}
+<br class="hidden sm:block" />
+{{ t('site.common.ready_next_ride') }}
+<strong class="text-[#5cb8f5]">Royal Sparks</strong>
+{{ t('site.common.help_right_move') }}
+</p>
 
                     <dl
                         class="hero-in mt-[4vh] grid max-w-2xl grid-cols-3 gap-2 sm:gap-4"
@@ -975,14 +958,16 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                            Services We Offer
-                        </span>
+{{ t('site.common.services_we_offer') }}
+</span>
                         <h2
                             class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            Beyond Buying & Selling
-                            <span class="text-[#0870bd]"
-                                >We Make Every Move Easier</span
+{{ t('site.common.beyond_buying_selling') }}
+<span class="text-[#0870bd]"
+                                >
+{{ t('site.common.we_make_every_move_easier') }}
+</span
                             >
                         </h2>
                         <span
@@ -991,12 +976,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         <p
                             class="mt-4 text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Explore professional vehicle services designed
-                            around your needs. From inspection and verification
-                            to financing and documentation, we take care of
-                            every detail so you can enjoy a smooth, secure, and
-                            worry-free experience.
-                        </p>
+{{ t('site.common.explore_professional_services') }}
+</p>
                     </div>
 
                     <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -1038,7 +1019,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                     <template v-if="s.images.length > 1">
                                         <button
                                             type="button"
-                                            aria-label="Previous image"
+                                            :aria-label="t('site.vehicles.previous_image')"
                                             class="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
                                             @click.prevent.stop="prevImage(s)"
                                         >
@@ -1058,7 +1039,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         </button>
                                         <button
                                             type="button"
-                                            aria-label="Next image"
+                                            :aria-label="t('site.vehicles.next_image')"
                                             class="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
                                             @click.prevent.stop="nextImage(s)"
                                         >
@@ -1133,7 +1114,9 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         :class="{ 'mt-5': true }"
                                     >
                                         <span class="!text-white"
-                                            >Ask about this</span
+                                            >
+{{ t('site.common.ask_about_this') }}
+</span
                                         >
                                         <svg
                                             class="h-4 w-4 !text-white transition duration-300 group-hover:translate-x-1.5"
@@ -1177,15 +1160,17 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             class="mb-2 inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
                         >
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
-                            Brands We Deal In
-                        </span>
+{{ t('site.common.brands_we_deal_in') }}
+</span>
                         <h2
                             class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl"
                         >
-                            Trusted Brands,
-                            <span
+{{ t('site.common.trusted_brands') }}
+<span
                                 class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
-                                >Quality You Can Count On</span
+                                >
+{{ t('site.common.quality_you_can_count_on') }}
+</span
                             >
                         </h2>
                         <span
@@ -1274,18 +1259,18 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                 <span
                                     class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                                 ></span>
-                                Vehicle Collection
-                            </span>
+{{ t('site.common.vehicle_collection') }}
+</span>
 
                             <h2
                                 class="mt-4 text-2xl font-black tracking-tight text-[#02101c] sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl"
                             >
-                                Your Dream Ride Is Closer
-                                <span
+{{ t('site.common.your_dream_ride_closer') }}
+<span
                                     class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
                                 >
-                                    Than You Think
-                                </span>
+{{ t('site.common.than_you_think') }}
+</span>
                             </h2>
 
                             <!-- centered underline -->
@@ -1296,11 +1281,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             <p
                                 class="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                             >
-                                Discover exceptional vehicles at prices worth
-                                driving home for. Explore our latest collection,
-                                compare your favourites, and find the perfect
-                                ride with deals you don't want to miss.
-                            </p>
+{{ t('site.common.discover_exceptional_vehicles') }}
+</p>
                         </div>
 
                         <!-- category buttons: centered below description -->
@@ -1323,7 +1305,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                     activeModelId = null;
                                 "
                             >
-                                All
+                                {{ t('site.home.all') }}
                             </button>
                             <button
                                 v-for="c in categoriesList"
@@ -1351,8 +1333,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         <p
                             class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:text-xs"
                         >
-                            Brands
-                        </p>
+{{ t('site.common.brands') }}
+</p>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="b in brandsForCategory"
@@ -1377,7 +1359,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         v-if="!filteredVehicles.length"
                         class="mt-10 border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500 sm:text-base"
                     >
-                        No vehicles available right now.
+                        {{ t('site.home.no_vehicles') }}
                     </p>
 
                     <TransitionGroup
@@ -1400,7 +1382,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                     loading="lazy"
                                     class="h-full w-full object-contain object-center p-3 transition duration-500"
                                     :class="
-                                        v.status === 'Sold' ? 'grayscale' : ''
+                                        v.status === 'sold' ? 'grayscale' : ''
                                     "
                                     @error="
                                         (e) => {
@@ -1419,7 +1401,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                             (v.status || '').toLowerCase()
                                         ]
                                     "
-                                    >{{ v.status }}</span
+                                    >{{ localizedValue(v.status, 'status') }}</span
                                 >
                                 <span
                                     class="absolute right-3 top-3 rounded bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#02101c] shadow sm:text-xs"
@@ -1429,7 +1411,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                 <template v-if="v.images.length > 1">
                                     <button
                                         type="button"
-                                        aria-label="Previous image"
+                                        :aria-label="t('site.vehicles.previous_image')"
                                         class="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
                                         @click.prevent.stop="vPrev(v)"
                                     >
@@ -1449,7 +1431,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                     </button>
                                     <button
                                         type="button"
-                                        aria-label="Next image"
+                                        :aria-label="t('site.vehicles.next_image')"
                                         class="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
                                         @click.prevent.stop="vNext(v)"
                                     >
@@ -1476,7 +1458,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                 </template>
                             </div>
 
-                            <!-- Details -->
+                            <!-- {{ t('site.home.details') }} -->
                             <div class="flex flex-1 flex-col p-5">
                                 <h3
                                     class="truncate text-base font-bold text-[#02101c] md:text-lg"
@@ -1488,7 +1470,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                 <!-- <p class="mt-1 text-2xl font-extrabold text-[#0870bd]">
                                     {{ price(v.sale_price, v.price_note) }}
                                 </p> -->
-                                <!-- Price -->
+                                <!-- {{ t('site.home.price') }} -->
                                 <div class="mt-2 min-h-[3.5rem]">
                                     <div
                                         class="flex flex-wrap items-center gap-x-2 gap-y-1"
@@ -1507,7 +1489,11 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                             v-if="discount(v)"
                                             class="rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold leading-none text-red-600 sm:text-[11px] lg:text-xs"
                                         >
-                                            {{ discount(v).percent }}% OFF
+                                            {{
+                                                t('site.vehicles.off', {
+                                                    percent: discount(v).percent,
+                                                })
+                                            }}
                                         </span>
                                     </div>
 
@@ -1528,11 +1514,12 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <span
                                             class="font-semibold text-emerald-600"
                                         >
-                                            Save PKR
                                             {{
-                                                discount(v).save.toLocaleString(
-                                                    "en-PK",
-                                                )
+                                                t('site.vehicles.save_pkr', {
+                                                    amount: discount(v).save.toLocaleString(
+                                                        "en-PK",
+                                                    ),
+                                                })
                                             }}
                                         </span>
                                     </p>
@@ -1561,17 +1548,17 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <dt
                                             class="text-[10px] uppercase tracking-wide text-slate-400 md:text-xs"
                                         >
-                                            Documents
-                                        </dt>
+{{ t('site.common.documents') }}
+</dt>
                                         <dd>
                                             <span
                                                 class="inline-block rounded px-2.5 py-0.5 text-[11px] font-semibold md:text-xs"
                                                 :class="
-                                                    v.documents === 'Available'
+                                                    v.documents === 'available'
                                                         ? 'bg-emerald-50 text-emerald-700'
                                                         : 'bg-amber-50 text-amber-700'
                                                 "
-                                                >{{ v.documents }}</span
+                                                >{{ localizedValue(v.documents, 'documents') }}</span
                                             >
                                         </dd>
                                     </div>
@@ -1583,16 +1570,20 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                     target="_blank"
                                     rel="noopener"
                                     class="mt-3 text-xs font-semibold text-[#0870bd] hover:underline md:text-sm"
-                                    >View inspection report (PDF)</a
+                                    >
+{{ t('site.common.view_inspection_report') }}
+</a
                                 >
 
                                 <div
                                     class="mt-auto grid grid-cols-2 gap-3 pt-5"
                                 >
                                     <span
-                                        v-if="v.status === 'Sold'"
+                                        v-if="v.status === 'sold'"
                                         class="rounded bg-slate-100 py-2.5 text-center text-xs font-semibold text-slate-400 md:text-sm"
-                                        >Sold out</span
+                                        >
+{{ t('site.common.sold_out') }}
+</span
                                     >
                                     <a
                                         v-else
@@ -1600,13 +1591,17 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         class="rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-center text-xs font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40 md:text-sm"
                                     >
                                         <span class="!text-white"
-                                            >Inquire now</span
+                                            >
+{{ t('site.common.inquire_now') }}
+</span
                                         >
                                     </a>
                                     <a
                                         href="#"
                                         class="rounded border border-slate-300 py-2.5 text-center text-xs font-semibold text-[#02101c] transition hover:border-[#0870bd] hover:bg-sky-50 hover:text-[#0870bd] md:text-sm"
-                                        >View details</a
+                                        >
+{{ t('site.common.view_details') }}
+</a
                                     >
                                 </div>
                             </div>
@@ -1628,13 +1623,15 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                            Client Stories
-                        </span>
+{{ t('site.common.client_stories') }}
+</span>
                         <h2
                             class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            The Smiles Behind Every
-                            <span class="text-[#0870bd]">Successful Deal</span>
+{{ t('site.common.smiles_behind_every') }}
+<span class="text-[#0870bd]">
+{{ t('site.common.successful_deal') }}
+</span>
                         </h2>
                         <span
                             class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
@@ -1642,12 +1639,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         <p
                             class="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
-                            From the first showroom visit to the moment they
-                            drive away, our customers make every deal
-                            meaningful. Read their experiences and discover the
-                            service, value, and confidence that make buying with
-                            us special.
-                        </p>
+{{ t('site.common.from_first_showroom_visit') }}
+</p>
                     </div>
 
                     <div class="clients-marquee mt-6 py-4">
@@ -1833,17 +1826,17 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                            Our Gallery
+                            {{ t('site.home.gallery_kicker') }}
                         </span>
                         <h2
                             class="mt-4 text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            A Closer Look at Our
-                            <span
+{{ t('site.common.closer_look_showroom') }}
+<span
                                 class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
                             >
-                                Showroom & Happy Moments
-                            </span>
+{{ t('site.common.happy_moments') }}
+</span>
                         </h2>
 
                         <span
@@ -1854,11 +1847,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         <p
                             class="mt-5 text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Explore our showroom, discover our latest vehicle
-                            arrivals, and see the happy moments of customers
-                            driving away with their new rides. Every picture
-                            tells a story of trust and satisfaction.
-                        </p>
+{{ t('site.common.explore_showroom_happiness') }}
+</p>
                     </div>
 
                     <!-- Category filter -->
@@ -2042,17 +2032,17 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             <span
                                 class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                             ></span>
-                            FAQs
-                        </span>
+{{ t('site.common.faqs') }}
+</span>
 
                         <h2
                             class="mt-4 text-balance text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            Frequently Asked
+                            {{ t('site.home.faq_title_1') }}
                             <span
                                 class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
                             >
-                                Questions
+                                {{ t('site.home.faq_title_2') }}
                             </span>
                         </h2>
 
@@ -2064,9 +2054,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         <p
                             class="mt-5 max-w-xl text-pretty text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Everything you need to know about buying, selling,
-                            and choosing your next vehicle with confidence at
-                            <strong class="font-bold text-[#0870bd]"
+{{ t('site.common.everything_you_need') }}
+<strong class="font-bold text-[#0870bd]"
                                 >Royal Sparks</strong
                             >.
                         </p>
@@ -2203,14 +2192,13 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                         <h2
                             class="text-balance text-xl font-bold tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            Let's find your next vehicle
-                        </h2>
+{{ t('site.common.lets_find_next_vehicle') }}
+</h2>
                         <p
                             class="mx-auto mt-4 max-w-xl text-pretty text-sm text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Visit our Dallas showroom, call our team, or send a
-                            message. We reply within one business day.
-                        </p>
+{{ t('site.common.visit_dallas_showroom') }}
+</p>
                     </div>
                     <!-- CHANGED: items-start -> items-stretch so both columns share the same height -->
                     <div
@@ -2222,15 +2210,13 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                             <h3
                                 class="text-base font-bold text-slate-950 sm:text-lg lg:text-xl"
                             >
-                                Connect with Royal Sparks
-                            </h3>
+{{ t('site.common.connect_with_royal_sparks') }}
+</h3>
                             <p
                                 class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                             >
-                                Visit our showroom, speak with our team, or
-                                reach out online. We're always happy to help you
-                                find the right vehicle.
-                            </p>
+{{ t('site.common.visit_showroom_speak') }}
+</p>
 
                             <ul
                                 class="mt-2 divide-y divide-slate-200 border-y border-slate-200"
@@ -2360,16 +2346,13 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <h3
                                             class="text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl"
                                         >
-                                            Get in Touch with Our Team
-                                        </h3>
+{{ t('site.common.get_in_touch_team') }}
+</h3>
                                         <p
                                             class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                                         >
-                                            Ready to find your next vehicle or
-                                            have a question? Send us a message
-                                            and let our team assist you every
-                                            step of the way.
-                                        </p>
+{{ t('site.common.ready_find_vehicle_form') }}
+</p>
                                     </div>
                                     <span
                                         class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 sm:text-xs"
@@ -2382,8 +2365,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                                 class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"
                                             ></span>
                                         </span>
-                                        Replies within 1 business day
-                                    </span>
+{{ t('site.common.replies_within') }}
+</span>
                                 </div>
 
                                 <form
@@ -2403,7 +2386,9 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <label
                                             for="cf-name"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Full name</label
+                                            >
+{{ t('site.common.full_name') }}
+</label
                                         >
                                     </div>
 
@@ -2419,7 +2404,9 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <label
                                             for="cf-phone"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Phone</label
+                                            >
+{{ t('site.common.phone') }}
+</label
                                         >
                                     </div>
 
@@ -2436,7 +2423,9 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <label
                                             for="cf-email"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Email address</label
+                                            >
+{{ t('site.common.email_address') }}
+</label
                                         >
                                     </div>
 
@@ -2452,9 +2441,9 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                         <label
                                             for="cf-message"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Which vehicle are you interested
-                                            in, or what would you like to
-                                            sell?</label
+                                            >
+{{ t('site.common.which_vehicle_interested') }}
+</label
                                         >
                                     </div>
 
@@ -2467,7 +2456,7 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                             class="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[300%] motion-reduce:hidden"
                                         ></span>
                                         <span class="relative"
-                                            >Send message</span
+                                            >{{ t('site.home.send_message') }}</span
                                         >
                                         <svg
                                             class="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5 motion-reduce:transition-none"
@@ -2505,9 +2494,8 @@ onUnmounted(() => cancelAnimationFrame(brandsRaf));
                                                     d="m4.5 12.75 6 6 9-13.5"
                                                 />
                                             </svg>
-                                            Message sent. We will contact you
-                                            shortly.
-                                        </p>
+{{ t('site.common.message_sent_shortly') }}
+</p>
                                     </Transition>
                                 </form>
                             </div>

@@ -2,6 +2,11 @@
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+import { useVehicleDisplay } from "@/composables/useVehicleDisplay";
+
+const { t } = useI18n();
+const { priceLabel, vehicleSpecs, localizedValue } = useVehicleDisplay();
 
 /* =========================== HELPERS =========================== */
 const u = (id) =>
@@ -47,37 +52,37 @@ const icons = {
 };
 
 /* ============================ HERO ============================= */
-const taglines = [
-    "Where Dreams Meet the Road.",
-    "Your Journey. Our Commitment.",
-    "Driven by Excellence, Built on Trust.",
-    "Premium Vehicles. Unbeatable Value.",
-    "Find Your Dream Ride Today.",
-    "Every Journey Starts with the Right Choice.",
-];
+const taglines = computed(() => [
+    t('site.common.kv_where_dreams_meet_the_road'),
+    t('site.common.kv_your_journey_our_commitment'),
+    t('site.common.kv_driven_by_excellence_built_on_trust'),
+    t('site.common.kv_premium_vehicles_unbeatable_value'),
+    t('site.common.kv_find_your_dream_ride_today'),
+    t('site.common.kv_every_journey_starts_with_the_right_choice'),
+]);
 
 const tagIndex = ref(0);
 
-const rotating = [
-    "Dream Cars",
-    "Luxury Bikes",
-    "Powerful SUVs",
-    "Premium Vehicles",
-    "Exclusive Deals",
-    "Perfect Rides",
-    "Unmatched Quality",
-    "Amazing Offers",
-    "Your Next Adventure",
-    "Smarter Choices",
-];
+const rotating = computed(() => [
+    t('site.common.kv_dream_cars'),
+    t('site.common.kv_luxury_bikes'),
+    t('site.common.kv_powerful_suvs'),
+    t('site.common.kv_premium_vehicles'),
+    t('site.common.kv_exclusive_deals'),
+    t('site.common.kv_perfect_rides'),
+    t('site.common.kv_unmatched_quality'),
+    t('site.common.kv_amazing_offers'),
+    t('site.common.kv_your_next_adventure'),
+    t('site.common.kv_smarter_choices'),
+]);
 
 const rotIndex = ref(0);
-const heroStats = [
-    { value: 1200, suffix: "+", label: "Vehicles sold" },
-    { value: 850, suffix: "+", label: "Happy clients" },
-    { value: 15, suffix: "+", label: "Years of trust" },
-];
-const counters = reactive(heroStats.map(() => 0));
+const heroStats = computed(() => [
+    { value: 1200, suffix: "+", label: t("site.home.stat_vehicles_sold") },
+    { value: 850, suffix: "+", label: t("site.home.stat_happy_clients") },
+    { value: 15, suffix: "+", label: t("site.home.stat_years_trust") },
+]);
+const counters = reactive(heroStats.value.map(() => 0));
 
 /* ---- Hero image slideshow (fades, changes every 10 seconds) ---- */
 const heroImages = [
@@ -129,10 +134,10 @@ const normalizeVehicle = (v, i) => {
         price_note: v.price_note ?? null,
         city: v.city ?? v.registration_city ?? "",
         color: v.color ?? "",
-        status: v.status ?? "Available",
-        documents: v.documents ?? "Available",
+        status: v.status ?? "available",
+        documents: v.documents ?? "available",
         year: v.year ?? "",
-        condition: v.condition ?? "Used",
+        condition: v.condition ?? "used",
         report: v.report ?? v.inspection_pdf_url ?? null,
         images,
     };
@@ -185,7 +190,7 @@ const brandsForCategory = computed(() => {
             const b = brandInfo.get(id) || {};
             return {
                 id,
-                name: b.name || "Brand",
+                name: b.name || t("site.vehicles.brand"),
                 image: b.image || b.image_url || null,
                 count,
             };
@@ -246,34 +251,13 @@ const statusStyles = {
     sold: "bg-red-600",
 };
 
-const price = (p, note) => {
-    if (p !== null && p !== undefined && p !== "") {
-        const cleaned = String(p).replace(/,/g, "").trim();
-        const n = Number(cleaned);
-        if (Number.isFinite(n) && n > 0)
-            return `PKR ${n.toLocaleString("en-PK")}`;
-        if (cleaned !== "" && !Number.isFinite(n)) return String(p).trim();
-        if (Number.isFinite(n) && n === 0) {
-            if (note && String(note).trim()) return String(note).trim();
-            return "Ask for price";
-        }
-    }
-    if (note && String(note).trim()) return String(note).trim();
-    return "Ask for price";
-};
-
-const vehicleSpecs = (v) => [
-    { label: "Year", value: v.year },
-    { label: "Condition", value: v.condition },
-    { label: "Colour", value: v.color },
-    { label: "Registration city", value: v.city },
-];
+const price = priceLabel;
 
 /* ---- Title without a duplicated brand name ---- */
 const vehicleTitle = (v) => {
     const brand = (v.brand || "").trim();
     const model = (v.model || "").trim();
-    if (!brand) return model || "Vehicle";
+    if (!brand) return model || t("site.vehicles.vehicle");
     if (!model) return brand;
     return model.toLowerCase().includes(brand.toLowerCase())
         ? model
@@ -330,13 +314,13 @@ const submitForm = () => {
 const contactInfo = [
     {
         icon: "pin",
-        label: "Visit us",
-        value: "123 Business Avenue, Suite 100, Dallas, TX, USA",
+        label: t("site.contact.visit_us"),
+        value: t("site.contact.visit_us_value"),
     },
     {
         icon: "clock",
-        label: "Opening hours",
-        value: "Mon to Sat, 9:00 AM to 7:00 PM",
+        label: t("site.contact.opening_hours"),
+        value: t("site.contact.opening_hours_value"),
     },
 ];
 
@@ -352,11 +336,11 @@ onMounted(() => {
 
     timers = [
         setInterval(
-            () => (tagIndex.value = (tagIndex.value + 1) % taglines.length),
+            () => (tagIndex.value = (tagIndex.value + 1) % taglines.value.length),
             3500,
         ),
         setInterval(
-            () => (rotIndex.value = (rotIndex.value + 1) % rotating.length),
+            () => (rotIndex.value = (rotIndex.value + 1) % rotating.value.length),
             2400,
         ),
         setInterval(nextImage, 5000), // hero image changes every 10 seconds
@@ -366,7 +350,7 @@ onMounted(() => {
     const tick = (now) => {
         const p = Math.min((now - start) / 1600, 1);
         const eased = 1 - Math.pow(1 - p, 3);
-        heroStats.forEach(
+        heroStats.value.forEach(
             (s, i) => (counters[i] = Math.round(s.value * eased)),
         );
         if (p < 1) requestAnimationFrame(tick);
@@ -442,7 +426,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                         class="hero-in mt-[2vh] max-w-3xl text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-[4.25rem] 2xl:text-7xl"
                         style="animation-delay: 0.2s"
                     >
-                        <span class="block">Your Dream Ride</span>
+                        <span class="block">
+{{ t('site.common.your_dream_ride') }}
+</span>
 
                         <span
                             class="block h-[1.2em] overflow-hidden text-[#5cb8f5]"
@@ -454,24 +440,21 @@ onUnmounted(() => timers.forEach(clearInterval));
                             </Transition>
                         </span>
 
-                        <span class="block">Starts Right Here.</span>
+                        <span class="block">
+{{ t('site.common.starts_right_here') }}
+</span>
                     </h1>
 
                     <p
                         class="hero-in mt-5 max-w-2xl text-sm font-normal leading-7 text-white/90 drop-shadow-md sm:mt-6 sm:text-base sm:leading-8 lg:text-lg"
                         style="animation-delay: 0.3s"
                     >
-                        From stunning cars and powerful SUVs to stylish bikes,
-                        discover vehicles that match your lifestyle and budget.
-                        Explore exceptional choices, competitive prices, and
-                        deals you can trust.
-
-                        <br class="hidden sm:block" />
-
-                        Don't just find a vehicle. Find the one that moves you.
-                        <strong class="text-[#5cb8f5]">Royal Sparks</strong> is
-                        ready to make your next journey unforgettable!
-                    </p>
+{{ t('site.common.from_stunning_cars') }}
+<br class="hidden sm:block" />
+{{ t('site.common.dont_just_find') }}
+<strong class="text-[#5cb8f5]">Royal Sparks</strong>
+{{ t('site.common.ready_make_journey') }}
+</p>
                 </div>
             </section>
 
@@ -486,18 +469,18 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 <span
                                     class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"
                                 ></span>
-                                Vehicle Collection
-                            </span>
+{{ t('site.common.vehicle_collection') }}
+</span>
 
                             <h2
                                 class="mt-4 text-xl font-black tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                             >
-                                Your Dream Ride Is Closer
-                                <span
+{{ t('site.common.your_dream_ride_closer') }}
+<span
                                     class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
                                 >
-                                    Than You Think
-                                </span>
+{{ t('site.common.than_you_think') }}
+</span>
                             </h2>
 
                             <!-- centered underline -->
@@ -508,11 +491,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <p
                                 class="mx-auto mt-5 max-w-xl text-sm leading-7 text-slate-600 sm:text-base lg:text-lg"
                             >
-                                Discover exceptional vehicles at prices worth
-                                driving home for. Explore our latest collection,
-                                compare your favourites, and find the perfect
-                                ride with deals you don't want to miss.
-                            </p>
+{{ t('site.common.discover_exceptional_vehicles') }}
+</p>
                         </div>
 
                         <!-- category buttons: centered below description -->
@@ -563,8 +543,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <p
                             class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:text-xs"
                         >
-                            Brands
-                        </p>
+{{ t('site.common.brands') }}
+</p>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="b in brandsForCategory"
@@ -589,8 +569,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                         v-if="!filteredVehicles.length"
                         class="mt-8 rounded-md border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500 sm:mt-10 sm:py-12 sm:text-base"
                     >
-                        No vehicles available right now.
-                    </p>
+{{ t('site.common.no_vehicles_available') }}
+</p>
 
                     <TransitionGroup
                         name="card"
@@ -716,7 +696,11 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             v-if="discount(v)"
                                             class="rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold leading-none text-red-600 sm:text-[11px] lg:text-xs"
                                         >
-                                            {{ discount(v).percent }}% OFF
+                                            {{
+                                                t('site.vehicles.off', {
+                                                    percent: discount(v).percent,
+                                                })
+                                            }}
                                         </span>
                                     </div>
 
@@ -737,11 +721,12 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <span
                                             class="font-semibold text-emerald-600"
                                         >
-                                            Save PKR
                                             {{
-                                                discount(v).save.toLocaleString(
-                                                    "en-PK",
-                                                )
+                                                t('site.vehicles.save_pkr', {
+                                                    amount: discount(v).save.toLocaleString(
+                                                        "en-PK",
+                                                    ),
+                                                })
                                             }}
                                         </span>
                                     </p>
@@ -770,17 +755,17 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <dt
                                             class="text-[10px] uppercase tracking-wide text-slate-400 md:text-xs"
                                         >
-                                            Documents
-                                        </dt>
+{{ t('site.common.documents') }}
+</dt>
                                         <dd>
                                             <span
                                                 class="inline-block rounded px-2.5 py-0.5 text-[11px] font-semibold md:text-xs"
                                                 :class="
-                                                    v.documents === 'Available'
+                                                    v.documents === 'available'
                                                         ? 'bg-emerald-50 text-emerald-700'
                                                         : 'bg-amber-50 text-amber-700'
                                                 "
-                                                >{{ v.documents }}</span
+                                                >{{ localizedValue(v.documents, 'documents') }}</span
                                             >
                                         </dd>
                                     </div>
@@ -792,7 +777,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     target="_blank"
                                     rel="noopener"
                                     class="mt-3 text-xs font-semibold text-[#0870bd] hover:underline md:text-sm"
-                                    >View inspection report (PDF)</a
+                                    >
+{{ t('site.common.view_inspection_report') }}
+</a
                                 >
 
                                 <div
@@ -801,7 +788,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     <span
                                         v-if="v.status === 'Sold'"
                                         class="rounded bg-slate-100 py-2.5 text-center text-xs font-semibold text-slate-400 md:text-sm"
-                                        >Sold out</span
+                                        >
+{{ t('site.common.sold_out') }}
+</span
                                     >
                                     <a
                                         v-else
@@ -809,13 +798,17 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         class="rounded bg-gradient-to-r from-[#02101c] to-[#0870bd] py-2.5 text-center text-xs font-semibold transition hover:shadow-lg hover:shadow-[#0870bd]/40 md:text-sm"
                                     >
                                         <span class="!text-white"
-                                            >Inquire now</span
+                                            >
+{{ t('site.common.inquire_now') }}
+</span
                                         >
                                     </a>
                                     <a
                                         href="#"
                                         class="rounded border border-slate-300 py-2.5 text-center text-xs font-semibold text-[#02101c] transition hover:border-[#0870bd] hover:bg-sky-50 hover:text-[#0870bd] md:text-sm"
-                                        >View details</a
+                                        >
+{{ t('site.common.view_details') }}
+</a
                                     >
                                 </div>
                             </div>
@@ -845,14 +838,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                         <h2
                             class="text-balance text-xl font-bold tracking-tight text-slate-950 sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl"
                         >
-                            Let's find your next vehicle
-                        </h2>
+{{ t('site.common.lets_find_next_vehicle') }}
+</h2>
                         <p
                             class="mx-auto mt-4 max-w-xl text-pretty text-sm text-slate-600 sm:text-base lg:text-lg"
                         >
-                            Visit our Dallas showroom, call our team, or send a
-                            message. We reply within one business day.
-                        </p>
+{{ t('site.common.visit_dallas_showroom') }}
+</p>
                     </div>
                     <div
                         class="mt-8 grid items-stretch gap-6 sm:mt-10 sm:gap-8 lg:mt-14 lg:grid-cols-2 lg:gap-12"
@@ -862,15 +854,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                             <h3
                                 class="text-base font-bold text-slate-950 sm:text-lg lg:text-xl"
                             >
-                                Connect with Royal Sparks
-                            </h3>
+{{ t('site.common.connect_with_royal_sparks') }}
+</h3>
                             <p
                                 class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                             >
-                                Visit our showroom, speak with our team, or
-                                reach out online. We're always happy to help you
-                                find the right vehicle.
-                            </p>
+{{ t('site.common.visit_showroom_speak') }}
+</p>
 
                             <ul
                                 class="mt-2 divide-y divide-slate-200 border-y border-slate-200"
@@ -999,16 +989,13 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <h3
                                             class="text-lg font-bold text-slate-950 sm:text-xl lg:text-2xl"
                                         >
-                                            Get in Touch with Our Team
-                                        </h3>
+{{ t('site.common.get_in_touch_team') }}
+</h3>
                                         <p
                                             class="mt-1.5 text-[13px] leading-6 text-slate-600 sm:text-sm"
                                         >
-                                            Ready to find your next vehicle or
-                                            have a question? Send us a message
-                                            and let our team assist you every
-                                            step of the way.
-                                        </p>
+{{ t('site.common.ready_find_vehicle_form') }}
+</p>
                                     </div>
                                     <span
                                         class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 sm:text-xs"
@@ -1021,8 +1008,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                                                 class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"
                                             ></span>
                                         </span>
-                                        Replies within 1 business day
-                                    </span>
+{{ t('site.common.replies_within') }}
+</span>
                                 </div>
 
                                 <form
@@ -1042,7 +1029,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-name"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Full name</label
+                                            >
+{{ t('site.common.full_name') }}
+</label
                                         >
                                     </div>
 
@@ -1058,7 +1047,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-phone"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Phone</label
+                                            >
+{{ t('site.common.phone') }}
+</label
                                         >
                                     </div>
 
@@ -1075,7 +1066,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-email"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Email address</label
+                                            >
+{{ t('site.common.email_address') }}
+</label
                                         >
                                     </div>
 
@@ -1091,9 +1084,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <label
                                             for="cf-message"
                                             class="pointer-events-none absolute left-4 top-2 text-[11px] text-slate-500 transition-all duration-200 peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[#0870bd] sm:text-xs sm:peer-placeholder-shown:text-base sm:peer-focus:text-xs"
-                                            >Which vehicle are you interested
-                                            in, or what would you like to
-                                            sell?</label
+                                            >
+{{ t('site.common.which_vehicle_interested') }}
+</label
                                         >
                                     </div>
 
@@ -1106,7 +1099,9 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             class="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[300%] motion-reduce:hidden"
                                         ></span>
                                         <span class="relative"
-                                            >Send message</span
+                                            >
+{{ t('site.common.send_message_common') }}
+</span
                                         >
                                         <svg
                                             class="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5 motion-reduce:transition-none"
@@ -1144,9 +1139,8 @@ onUnmounted(() => timers.forEach(clearInterval));
                                                     d="m4.5 12.75 6 6 9-13.5"
                                                 />
                                             </svg>
-                                            Message sent. We will contact you
-                                            shortly.
-                                        </p>
+{{ t('site.common.message_sent_shortly') }}
+</p>
                                     </Transition>
                                 </form>
                             </div>
