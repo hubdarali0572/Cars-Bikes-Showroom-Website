@@ -1,0 +1,202 @@
+<script setup>
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import FlashMessage from "@/Components/FlashMessage.vue";
+import InputError from "@/Components/InputError.vue";
+import VehicleSearchSelect from "@/Components/VehicleSearchSelect.vue";
+import PageHeader from "@/Components/PageHeader.vue";
+import { Head, Link, useForm } from "@inertiajs/vue3";
+import { computed, watch } from "vue";
+import { useI18n } from "@/composables/useI18n";
+import { vehicleDisplayName } from "@/utils/vehicleDisplay";
+
+const props = defineProps({
+    customers: { type: Array, default: () => [] },
+    vehicles: { type: Array, default: () => [] },
+    paymentMethods: { type: Array, default: () => [] },
+    defaultSoldAt: { type: String, required: true },
+    booking: { type: Object, default: null },
+});
+
+const { t } = useI18n();
+const bookingVehicle = props.booking
+    ? props.vehicles.find((vehicle) => String(vehicle.id) === String(props.booking.vehicle_id))
+    : null;
+const form = useForm({
+    booking_id: props.booking?.id ?? "",
+    customer_id: props.booking?.customer_id ?? "",
+    vehicle_id: props.booking?.vehicle_id ?? "",
+    sold_at: props.defaultSoldAt,
+    sale_price: bookingVehicle?.price ?? "",
+    discount: "0.00",
+    initial_payment: "0.00",
+    payment_method: "cash",
+    payment_reference: "",
+    notes: "",
+});
+
+const selectedVehicle = computed(() =>
+    props.vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)),
+);
+const totalAmount = computed(
+    () => Math.max(0, (Number(form.sale_price) || 0) - (Number(form.discount) || 0)),
+);
+const tokenAmount = computed(() => Number(props.booking?.token_amount || 0));
+const dueAmount = computed(
+    () => Math.max(0, totalAmount.value - tokenAmount.value - (Number(form.initial_payment) || 0)),
+);
+const formatMoney = (value) =>
+    new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        maximumFractionDigits: 2,
+    }).format(Number(value || 0));
+
+watch(
+    () => form.vehicle_id,
+    (vehicleId) => {
+        const vehicle = props.vehicles.find((item) => String(item.id) === String(vehicleId));
+        if (vehicle) form.sale_price = vehicle.price || "";
+    },
+);
+
+const submit = () => {
+    if (!form.vehicle_id) {
+        form.setError("vehicle_id", t("purchases.vehicle_required"));
+        return;
+    }
+
+    form.post(route("sales.store"), {
+        preserveScroll: true,
+    });
+};
+</script>
+
+<template>
+    <AuthenticatedLayout>
+        <Head :title="t('sales.create_title')" />
+        <FlashMessage />
+
+        <div class="-mt-2 mb-2">
+            <PageHeader
+                :title="t('sales.create_title')"
+                :subtitle="t('sales.create_subtitle')"
+                class="!mb-0"
+            >
+                <Link
+                    :href="route('sales.index')"
+                    class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs"
+                >
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    {{ t("common.back") }}
+                </Link>
+            </PageHeader>
+        </div>
+
+        <section class="theme-form-card theme-split-form-card w-full">
+            <form class="theme-form-body space-y-4" @submit.prevent="submit">
+                <div class="grid gap-3 md:grid-cols-2">
+                    <div>
+                        <label for="sale-customer" class="theme-form-label">{{ t("sales.customer") }}</label>
+                        <select id="sale-customer" v-model="form.customer_id" class="theme-form-input w-full" required :disabled="Boolean(booking)">
+                            <option value="">{{ t("sales.select_customer") }}</option>
+                            <option v-for="customer in customers" :key="customer.id" :value="customer.id">
+                                {{ customer.name }} - {{ customer.phone }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.customer_id" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-vehicle" class="theme-form-label">{{ t("sales.vehicle") }}</label>
+                        <VehicleSearchSelect
+                            id="sale-vehicle"
+                            v-model="form.vehicle_id"
+                            :vehicles="vehicles"
+                            :placeholder="t('purchases.vehicle_search_placeholder')"
+                            :no-results-text="t('purchases.no_vehicles_match')"
+                            :aria-label="t('sales.vehicle')"
+                            :disabled="Boolean(booking)"
+                            @update:model-value="form.clearErrors('vehicle_id')"
+                        />
+                        <InputError :message="form.errors.vehicle_id" class="mt-1" />
+                    </div>
+                    <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700 md:col-span-2">
+                        <p class="font-semibold">{{ vehicleDisplayName(selectedVehicle) }}</p>
+                        <div class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
+                            <p><span class="theme-text-muted">{{ t("vehicles.model") }}:</span> {{ selectedVehicle.model || "-" }}</p>
+                            <p><span class="theme-text-muted">{{ t("vehicles.engine_number") }}:</span> {{ selectedVehicle.engine_number || "-" }}</p>
+                            <p><span class="theme-text-muted">{{ t("vehicles.chassis_number") }}:</span> {{ selectedVehicle.chassis_number || "-" }}</p>
+                            <p><span class="theme-text-muted">{{ t("vehicles.color") }}:</span> {{ selectedVehicle.color || "-" }}</p>
+                            <p><span class="theme-text-muted">{{ t("vehicles.year") }}:</span> {{ selectedVehicle.year || "-" }}</p>
+                            <p><span class="theme-text-muted">{{ t("vehicles.registration_number") }}:</span> {{ selectedVehicle.registration_number || "-" }}</p>
+                        </div>
+                    </div>
+                    <div v-if="booking" class="rounded border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950 md:col-span-2">
+                        <p class="font-semibold">{{ t("bookings.convert_to_sale") }} · {{ booking.booking_number }}</p>
+                        <p class="mt-1">{{ t("bookings.token_credit") }}: {{ formatMoney(tokenAmount) }}</p>
+                    </div>
+                    <div>
+                        <label for="sale-date" class="theme-form-label">{{ t("sales.date") }}</label>
+                        <input id="sale-date" v-model="form.sold_at" type="datetime-local" class="theme-form-input w-full" required />
+                        <InputError :message="form.errors.sold_at" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-price" class="theme-form-label">{{ t("sales.sale_price") }}</label>
+                        <input id="sale-price" v-model="form.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full" required />
+                        <InputError :message="form.errors.sale_price" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-discount" class="theme-form-label">{{ t("sales.discount") }}</label>
+                        <input id="sale-discount" v-model="form.discount" type="number" min="0" step="0.01" class="theme-form-input w-full" />
+                        <InputError :message="form.errors.discount" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-initial-payment" class="theme-form-label">{{ t("sales.initial_payment") }}</label>
+                        <input id="sale-initial-payment" v-model="form.initial_payment" type="number" min="0" step="0.01" :max="Math.max(0, totalAmount - tokenAmount)" class="theme-form-input w-full" />
+                        <InputError :message="form.errors.initial_payment" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-payment-method" class="theme-form-label">{{ t("sales.payment_method") }}</label>
+                        <select id="sale-payment-method" v-model="form.payment_method" class="theme-form-input w-full">
+                            <option v-for="method in paymentMethods" :key="method" :value="method">
+                                {{ t(`purchases.methods.${method}`) }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.payment_method" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-reference" class="theme-form-label">{{ t("sales.payment_reference") }}</label>
+                        <input id="sale-reference" v-model="form.payment_reference" class="theme-form-input w-full" maxlength="255" />
+                        <InputError :message="form.errors.payment_reference" class="mt-1" />
+                    </div>
+                    <div class="rounded bg-slate-50 p-3 text-sm dark:bg-slate-800 md:col-span-2">
+                        <div class="flex justify-between gap-4">
+                            <span>{{ t("sales.total") }}</span>
+                            <strong>{{ formatMoney(totalAmount) }}</strong>
+                        </div>
+                        <div v-if="booking" class="mt-1 flex justify-between gap-4">
+                            <span>{{ t("bookings.token_credit") }}</span>
+                            <strong>{{ formatMoney(tokenAmount) }}</strong>
+                        </div>
+                        <div class="mt-1 flex justify-between gap-4">
+                            <span>{{ t("sales.due") }}</span>
+                            <strong>{{ formatMoney(dueAmount) }}</strong>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="sale-notes" class="theme-form-label">{{ t("sales.notes") }}</label>
+                        <textarea id="sale-notes" v-model="form.notes" rows="3" class="theme-form-input w-full" />
+                        <InputError :message="form.errors.notes" class="mt-1" />
+                    </div>
+                </div>
+                <div class="flex justify-center gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+                    <Link :href="route('sales.index')" class="theme-btn-secondary">{{ t("common.cancel") }}</Link>
+                    <button type="submit" class="theme-btn-primary" :disabled="form.processing">
+                        {{ t("sales.create_button") }}
+                    </button>
+                </div>
+            </form>
+        </section>
+    </AuthenticatedLayout>
+</template>

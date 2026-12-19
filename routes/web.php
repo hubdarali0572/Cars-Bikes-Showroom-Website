@@ -55,6 +55,45 @@ Route::middleware('auth')->group(function () {
     Route::resource('vehicle_models', \App\Http\Controllers\VehicleModelController::class);
     // Vehicle Management
     Route::resource('vehicles', \App\Http\Controllers\VehicleController::class);
+    // Customer and supplier records share one party table.
+    Route::resource('parties', \App\Http\Controllers\PartyController::class);
+    // Purchase invoices and their payments share the central payment ledger.
+    Route::get('/purchases', [\App\Http\Controllers\PurchaseController::class, 'index'])->name('purchases.index');
+    Route::get('/purchases/create', [\App\Http\Controllers\PurchaseController::class, 'create'])->name('purchases.create');
+    Route::post('/purchases', [\App\Http\Controllers\PurchaseController::class, 'store'])->name('purchases.store');
+    Route::get('/purchases/{purchase}', [\App\Http\Controllers\PurchaseController::class, 'show'])->name('purchases.show');
+    Route::post('/purchases/{purchase}/payments', [\App\Http\Controllers\PurchaseController::class, 'recordPayment'])->name('purchases.payments.store');
+    Route::get('/purchases/{purchase}/attachment', [\App\Http\Controllers\PurchaseController::class, 'downloadAttachment'])->name('purchases.attachment');
+    Route::get('/purchase-payments/{payment}/receipt', [\App\Http\Controllers\PurchaseController::class, 'paymentReceipt'])->name('purchases.payments.receipt');
+    // Sale invoices, payment receipts, and audited cancellation refunds.
+    Route::get('/sales', [\App\Http\Controllers\SaleController::class, 'index'])->name('sales.index');
+    Route::get('/sales/create', [\App\Http\Controllers\SaleController::class, 'create'])->name('sales.create');
+    Route::post('/sales', [\App\Http\Controllers\SaleController::class, 'store'])->name('sales.store');
+    Route::get('/sales/{sale}', [\App\Http\Controllers\SaleController::class, 'show'])->name('sales.show');
+    Route::post('/sales/{sale}/payments', [\App\Http\Controllers\SaleController::class, 'recordPayment'])->name('sales.payments.store');
+    Route::post('/sales/{sale}/cancel', [\App\Http\Controllers\SaleController::class, 'cancel'])->name('sales.cancel');
+    Route::get('/sale-payments/{payment}/receipt', [\App\Http\Controllers\SaleController::class, 'paymentReceipt'])->name('sales.payments.receipt');
+    // Vehicle bookings use the shared payment ledger for token receipts and refunds.
+    Route::get('/bookings', [\App\Http\Controllers\BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/create', [\App\Http\Controllers\BookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings', [\App\Http\Controllers\BookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/{booking}', [\App\Http\Controllers\BookingController::class, 'show'])->name('bookings.show');
+    Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('/bookings/{booking}/resolve-token', [\App\Http\Controllers\BookingController::class, 'resolveToken'])->name('bookings.resolve-token');
+    // Expense categories and paid expense transactions share the payment ledger.
+    Route::resource('expense-categories', \App\Http\Controllers\ExpenseCategoryController::class)->except(['show']);
+    Route::get('/expenses', [\App\Http\Controllers\ExpenseController::class, 'index'])->name('expenses.index');
+    Route::get('/expenses/create', [\App\Http\Controllers\ExpenseController::class, 'create'])->name('expenses.create');
+    Route::post('/expenses', [\App\Http\Controllers\ExpenseController::class, 'store'])->name('expenses.store');
+    Route::post('/expenses/{expense}/payments', [\App\Http\Controllers\ExpenseController::class, 'recordPayment'])->name('expenses.payments.store');
+    Route::get('/expenses/{expense}', [\App\Http\Controllers\ExpenseController::class, 'show'])->name('expenses.show');
+    Route::get('/expenses/{expense}/attachment', [\App\Http\Controllers\ExpenseController::class, 'downloadAttachment'])->name('expenses.attachment');
+    Route::get('/payments', [\App\Http\Controllers\PaymentHistoryController::class, 'index'])->name('payments.index');
+    Route::get('/payments/{payment}/receipt', [\App\Http\Controllers\PaymentHistoryController::class, 'receipt'])->name('payments.receipt');
+    Route::post('/payments/{payment}/reverse', [\App\Http\Controllers\PaymentHistoryController::class, 'reverse'])->name('payments.reverse');
+    // Centralized accounting and operational reports.
+    Route::get('/reports', [\App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [\App\Http\Controllers\ReportController::class, 'export'])->name('reports.export');
     // Service Management
     Route::resource('services', \App\Http\Controllers\ServiceController::class);
     // Gallery Management

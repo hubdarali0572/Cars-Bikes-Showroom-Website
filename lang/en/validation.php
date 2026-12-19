@@ -41,6 +41,10 @@ return [
     ],
 
     'custom' => [
+        'payment' => [
+            'positive' => 'Payment amount must be greater than zero.',
+            'exceeds_due' => 'The payment cannot exceed the remaining payable amount.',
+        ],
         'permissions' => [
             'required' => 'Please select at least one permission for this role.',
         ],

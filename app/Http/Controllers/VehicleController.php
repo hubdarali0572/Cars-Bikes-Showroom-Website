@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -87,7 +88,7 @@ class VehicleController extends Controller implements HasMiddleware
         $vehicle->published_at = $request->filled('published_at') ? $request->published_at : now();
         $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
 
-        $vehicle->save();
+        DB::transaction(fn () => $vehicle->save());
 
         $this->syncVehicleMedia($vehicle, $request);
         $this->syncGalleryMedia($vehicle, $request);
@@ -138,7 +139,7 @@ class VehicleController extends Controller implements HasMiddleware
 
         $this->syncVehicleMedia($vehicle, $request);
 
-        $vehicle->save();
+        DB::transaction(fn () => $vehicle->save());
 
         if ($this->syncGalleryMedia($vehicle, $request)) {
             $vehicle->saveQuietly();

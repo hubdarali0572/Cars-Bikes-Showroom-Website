@@ -26,6 +26,7 @@ const page = usePage();
 
 const isSidebarOpen = ref(false);
 const isProfileMenuOpen = ref(false);
+const openNavGroup = ref("");
 const profileMenuRef = ref(null);
 const isLogoutModalOpen = ref(false);
 const isLoggingOut = ref(false);
@@ -120,6 +121,26 @@ watch(
     },
 );
 
+watch(
+    () => route().current(),
+    () => {
+        if (
+            route().current("categories.*")
+            || route().current("brands.*")
+            || route().current("vehicle_models.*")
+            || route().current("vehicles.*")
+        ) {
+            openNavGroup.value = "vehicles";
+        } else if (
+            route().current("expenses.*")
+            || route().current("expense-categories.*")
+        ) {
+            openNavGroup.value = "expenses";
+        }
+    },
+    { immediate: true },
+);
+
 const userInitials = () => {
     const name = page.props.auth.user.name;
     return name
@@ -149,33 +170,109 @@ const allNavItems = computed(() => [
         show: can("view user"),
     },
     {
-        name: t("nav.categories"),
-        icon: "M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25c.621 0 1.217.246 1.657.686L11.56 6.09a2.25 2.25 0 0 0 1.657.66h4.533A2.25 2.25 0 0 1 20 9v9.75A2.25 2.25 0 0 1 17.75 21H6a2.25 2.25 0 0 1-2.25-2.25V6Z",
-        route: "categories.index",
-        active: route().current("categories.*"),
-        show: can("view category"),
-    },
-    {
-        name: t("nav.brands"),
-        icon: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z",
-        route: "brands.index",
-        active: route().current("brands.*"),
-        show: can("view brand"),
-    },
- {
-        name: t("nav.vehicle_models"),
-        icon: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z",
-        route: "vehicle_models.index",
-        active: route().current("vehicle_models.*"),
-        show: can("view vehicle model"),
+        name: t("nav.vehicles"),
+        group: "vehicles",
+        icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12",
+        active:
+            route().current("categories.*")
+            || route().current("brands.*")
+            || route().current("vehicle_models.*")
+            || route().current("vehicles.*"),
+        show:
+            can("view category")
+            || can("view brand")
+            || can("view vehicle model")
+            || can("view vehicle"),
+        children: [
+            {
+                name: t("nav.categories"),
+                route: "categories.index",
+                active: route().current("categories.*"),
+                show: can("view category"),
+            },
+            {
+                name: t("nav.brands"),
+                route: "brands.index",
+                active: route().current("brands.*"),
+                show: can("view brand"),
+            },
+            {
+                name: t("nav.vehicle_models"),
+                route: "vehicle_models.index",
+                active: route().current("vehicle_models.*"),
+                show: can("view vehicle model"),
+            },
+            {
+                name: t("nav.vehicles"),
+                route: "vehicles.index",
+                active: route().current("vehicles.*"),
+                show: can("view vehicle"),
+            },
+        ],
     },
      {
-        name: t("nav.vehicles"),
-        icon: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z",
-        route: "vehicles.index",
-        active: route().current("vehicles.*"),
-        show: can("view vehicle"),
-    },
+         name: t("nav.parties"),
+         icon: "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
+         route: "parties.index",
+         active: route().current("parties.*"),
+         show: can("view customer") || can("view supplier"),
+     },
+     {
+         name: t("nav.purchases"),
+         icon: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2 2.3A1 1 0 006 17h12m-9 4a1 1 0 100-2 1 1 0 000 2Zm8 0a1 1 0 100-2 1 1 0 000 2Z",
+         route: "purchases.index",
+         active: route().current("purchases.*"),
+         show: can("view purchase"),
+     },
+     {
+         name: t("nav.sales"),
+         icon: "M3 3v18h18M7 14l4-4 4 4 6-7M17 7h4v4",
+         route: "sales.index",
+         active: route().current("sales.*"),
+         show: can("view sale"),
+     },
+     {
+         name: t("nav.bookings"),
+         icon: "M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z",
+         route: "bookings.index",
+         active: route().current("bookings.*"),
+         show: can("view booking"),
+     },
+     {
+         name: t("nav.expenses"),
+         group: "expenses",
+         icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0Z",
+         active: route().current("expenses.*") || route().current("expense-categories.*"),
+         show: can("view expense") || can("view expense category"),
+         children: [
+             {
+                 name: t("nav.expenses"),
+                 route: "expenses.index",
+                 active: route().current("expenses.*"),
+                 show: can("view expense"),
+             },
+             {
+                 name: t("nav.expense_categories"),
+                 route: "expense-categories.index",
+                 active: route().current("expense-categories.*"),
+                 show: can("view expense category"),
+             },
+         ],
+     },
+     {
+         name: t("nav.payments"),
+         icon: "M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 3h6m-7.5 3h15A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25h-15A2.25 2.25 0 001.5 6v12A2.25 2.25 0 003.75 20.25Z",
+         route: "payments.index",
+         active: route().current("payments.*"),
+         show: can("view payment"),
+     },
+     {
+         name: t("nav.reports"),
+         icon: "M3 3h18v18H3V3Zm4 14V9m4 8V6m4 11v-5m4 5V8",
+         route: "reports.index",
+         active: route().current("reports.*"),
+         show: can("view financial report"),
+     },
     {
         name: t("sidebar.our_services"),
         icon: "M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z",
@@ -341,7 +438,65 @@ const pageTitle = computed(() => {
                     </div>
 
                     <div v-else class="px-2.5">
+                        <button
+                            v-if="item.children"
+                            type="button"
+                            class="theme-sidebar-nav-item w-full"
+                            :class="
+                                item.active
+                                    ? 'theme-sidebar-nav-active'
+                                    : 'theme-sidebar-nav-inactive'
+                            "
+                            @click="
+                                openNavGroup =
+                                    openNavGroup === item.group ? '' : item.group
+                            "
+                        >
+                            <svg
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path
+                                    :d="item.icon"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                            <span class="flex-1 text-start">{{ item.name }}</span>
+                            <svg
+                                class="h-4 w-4 shrink-0 transition-transform duration-200"
+                                :class="openNavGroup === item.group ? 'rotate-180' : ''"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                stroke-width="2"
+                            >
+                                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </button>
+                        <div
+                            v-if="item.children && openNavGroup === item.group"
+                            class="mt-1 space-y-0.5 border-s-[1px] border-slate-300/70 ps-2 dark:border-slate-700"
+                        >
+                            <Link
+                                v-for="child in item.children.filter((entry) => entry.show)"
+                                :key="child.route"
+                                :href="route(child.route)"
+                                class="theme-sidebar-nav-item ps-3"
+                                :class="
+                                    child.active
+                                        ? 'theme-sidebar-nav-active'
+                                        : 'theme-sidebar-nav-inactive'
+                                "
+                            >
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full border border-current opacity-70"></span>
+                                <span>{{ child.name }}</span>
+                            </Link>
+                        </div>
                         <Link
+                            v-else-if="!item.children"
                             :href="route(item.route)"
                             class="theme-sidebar-nav-item"
                             :class="

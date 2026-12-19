@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import { Head, Link, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import { useI18n } from "@/composables/useI18n";
 import { plainText } from "@/utils/plainText";
@@ -10,11 +10,41 @@ const props = defineProps({
     canView: { type: Object, required: true },
     quickActions: { type: Object, required: true },
     recent: { type: Object, required: true },
+    financialMonth: { type: String, required: true },
 });
 
 const { t } = useI18n();
 const page = usePage();
 const locale = computed(() => page.props.locale || "en");
+const financialMonth = computed(() => props.financialMonth);
+
+const formatMoney = (value) =>
+    new Intl.NumberFormat("en-PK", {
+        style: "currency",
+        currency: "PKR",
+        maximumFractionDigits: 2,
+    }).format(Number(value || 0));
+
+const changeFinancialMonth = (event) => {
+    const month = event.target.value;
+    router.get(
+        route("dashboard"),
+        month ? { month } : {},
+        { preserveState: true, preserveScroll: true, replace: true },
+    );
+};
+
+const financialCards = computed(() => [
+    { key: "vehicles", title: t("dashboard.financial_total_vehicles"), subtitle: t("dashboard.financial_stock_count"), icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124" },
+    { key: "total_purchases", title: t("dashboard.financial_total_purchases"), subtitle: t("dashboard.financial_purchase_value"), icon: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2 2.3A1 1 0 006 17h12m-9 4a1 1 0 100-2 1 1 0 000 2Zm8 0a1 1 0 100-2 1 1 0 000 2Z" },
+    { key: "total_sales", title: t("dashboard.financial_total_sales"), subtitle: t("dashboard.financial_sales_value"), icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
+    { key: "vehicles_available", title: t("dashboard.financial_available_stock"), subtitle: t("dashboard.financial_unsold_vehicles"), icon: "M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.501 0V6A2.25 2.25 0 0 1 5.25 3.75h13.5A2.25 2.25 0 0 1 21 6v3.776" },
+    { key: "total_receivable", title: t("dashboard.financial_total_receivable"), subtitle: t("dashboard.financial_customer_dues"), icon: "M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m-10-6h10" },
+    { key: "total_payable", title: t("dashboard.financial_total_payable"), subtitle: t("dashboard.financial_supplier_dues"), icon: "M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72" },
+    { key: "monthly_expenses", title: t("dashboard.financial_monthly_expenses"), subtitle: t("dashboard.financial_expense_amount"), icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" },
+    { key: "monthly_gross_profit", title: t("dashboard.financial_monthly_gross_profit"), subtitle: t("dashboard.financial_gross_profit_hint"), icon: "M3 3v18h18M7 16l4-4 3 3 5-7" },
+    { key: "monthly_net_profit", title: t("dashboard.financial_monthly_net_profit"), subtitle: t("dashboard.financial_net_profit_hint"), icon: "M3 3v18h18M7 15l3-3 3 2 5-6" },
+].filter((card) => props.canView[card.key]));
 
 // Returns the first rich-text value that has real content (ignores empty tags like <p></p>)
 const pick = (...values) => values.find((value) => !!plainText(value)) ?? null;
@@ -106,6 +136,30 @@ const activitySections = computed(() => [
         available: props.canView.teams,
         route: "teams.index",
     },
+    {
+        key: "sales",
+        label: t("nav.sales"),
+        detail: (item) => [item.party, item.vehicle].filter(Boolean).join(" · "),
+        icon: "M3 3v18h18M7 14l4-4 4 4 6-7",
+        available: props.canView.total_sales,
+        route: "sales.index",
+    },
+    {
+        key: "purchases",
+        label: t("nav.purchases"),
+        detail: (item) => [item.party, item.vehicle].filter(Boolean).join(" · "),
+        icon: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2 2.3A1 1 0 006 17h12",
+        available: props.canView.total_purchases,
+        route: "purchases.index",
+    },
+    {
+        key: "payments",
+        label: t("nav.payments"),
+        detail: (item) => [item.party, item.vehicle, item.direction ? t(`payments.${item.direction}`) : null].filter(Boolean).join(" · "),
+        icon: "M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 3h6",
+        available: props.canView.payments,
+        route: "payments.index",
+    },
 ].filter((section) => section.available));
 
 const toDate = (value) => new Date(String(value || 0).replace(" ", "T"));
@@ -134,6 +188,10 @@ const quickActionItems = computed(() => {
         ["brands", t("dashboard.add_brand"), t("nav.brands"), "brands.create", "brands.index"],
         ["vehicle_models", t("dashboard.add_vehicle_model"), t("nav.vehicle_models"), "vehicle_models.create", "vehicle_models.index"],
         ["vehicles", t("dashboard.add_vehicle"), t("nav.vehicles"), "vehicles.create", "vehicles.index"],
+        ["purchases", t("dashboard.add_purchase"), t("nav.purchases"), "purchases.create", "purchases.index"],
+        ["sales", t("dashboard.add_sale"), t("nav.sales"), "sales.create", "sales.index"],
+        ["expenses", t("dashboard.add_expense"), t("nav.expenses"), "expenses.create", "expenses.index"],
+        ["payments", t("dashboard.view_payments"), t("nav.payments"), "payments.index", "payments.index"],
         ["blogs", t("dashboard.add_blog"), t("nav.contents"), "contents.create", "contents.index"],
         ["services", t("dashboard.add_service"), t("nav.services"), "services.create", "services.index"],
         ["galleries", t("dashboard.add_gallery"), t("nav.galleries"), "galleries.create", "galleries.index"],
@@ -174,7 +232,32 @@ const formatDate = (value) => {
                     <h2>{{ t("dashboard.overview") }}</h2>
                     <p>{{ t("dashboard.overview_text") }}</p>
                 </div>
+                <label class="text-xs text-slate-500 print:hidden">
+                    {{ t("dashboard.financial_month") }}
+                    <input
+                        :value="financialMonth"
+                        type="month"
+                        class="theme-form-input ml-2"
+                        @change="changeFinancialMonth"
+                    />
+                </label>
             </header>
+
+            <section v-if="financialCards.length" class="dashboard-stats dashboard-financial-grid" :aria-label="t('dashboard.financial_statistics')">
+                <article v-for="card in financialCards" :key="card.key" class="dashboard-card stat-card">
+                    <span class="stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path :d="card.icon" />
+                        </svg>
+                    </span>
+                    <div class="stat-copy">
+                        <strong class="stat-value">
+                            {{ props.canView[card.key] ? (["vehicles", "vehicles_available"].includes(card.key) ? (stats[card.key] ?? "—") : formatMoney(stats[card.key])) : "—" }}
+                        </strong>
+                        <p class="stat-label">{{ card.title }}</p>
+                    </div>
+                </article>
+            </section>
 
             <!-- ROW 1: compact stat cards -->
             <section
@@ -321,6 +404,10 @@ const formatDate = (value) => {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.3rem;
+}
+
+.dashboard-financial-grid {
+    margin: 0.75rem 0 0.3rem;
 }
 
 .stat-card {

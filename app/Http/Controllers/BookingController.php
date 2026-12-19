@@ -1,0 +1,289 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Party;
+use App\Models\Payment;
+use App\Models\Vehicle;
+use App\Services\BookingService;
+use App\Support\Money;
+use App\Support\Permissions;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+
+class BookingController extends Controller implements HasMiddleware
+{
+    private const TIMEZONE = 'Asia/Karachi';
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:'.Permissions::VIEW_BOOKING, only: ['index', 'show']),
+            new Middleware('permission:'.Permissions::CREATE_BOOKING, only: ['create', 'store']),
+            new Middleware('permission:'.Permissions::CANCEL_BOOKING, only: ['cancel']),
+            new Middleware('permission:'.Permissions::RESOLVE_BOOKING_TOKEN, only: ['resolveToken']),
+        ];
+    }
+
+    public function index(Request $request, BookingService $bookings)
+    {
+        $this->authorize(Permissions::VIEW_BOOKING);
+        $bookings->expireDueBookings();
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(['active', 'expired', 'converted', 'cancelled'])],
+        ]);
+
+        $items = Booking::query()
+            ->with([
+                'party:id,name,phone',
+                'vehicle:id,title,registration_number',
+                'payments',
+                'creator:id,name',
+                'canceller:id,name',
+                'tokenResolver:id,name',
+                'sale:id,invoice_number',
+            ])
+            ->when($filters['search'] ?? null, function (Builder $query, string $search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('booking_number', 'like', "%{$search}%")
+                        ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%")
+                            ->orWhere('registration_number', 'like', "%{$search}%"));
+                });
+            })
+            ->when(isset($filters['status']), fn (Builder $query) => $query->where('status', $filters['status']))
+            ->latest('booked_at')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Booking $booking) => $this->formatBooking($booking));
+
+        return Inertia::render('Bookings/Index', [
+            'bookings' => $items,
+            'filters' => [
+                'search' => $filters['search'] ?? '',
+                'status' => $filters['status'] ?? '',
+            ],
+        ]);
+    }
+
+    public function create(BookingService $bookings)
+    {
+        $this->authorize(Permissions::CREATE_BOOKING);
+        $bookings->expireDueBookings();
+
+        return Inertia::render('Bookings/Create', [
+            'customers' => Party::customers()->orderBy('name')->get(['id', 'name', 'phone']),
+            'vehicles' => Vehicle::query()
+                ->where('status', 'available')
+                ->whereDoesntHave('bookings', fn (Builder $query) => $query
+                    ->where('status', 'active')
+                    ->where('expires_at', '>', now()->utc()))
+                ->whereDoesntHave('sales', fn (Builder $query) => $query->where('status', 'completed'))
+                ->with(['category:id,name', 'brand:id,name', 'model:id,name'])
+                ->latest('id')
+                ->get()
+                ->map(fn (Vehicle $vehicle) => [
+                    'id' => $vehicle->id,
+                    'title' => $vehicle->title,
+                    'year' => $vehicle->year,
+                    'price' => $vehicle->price,
+                    'registration_number' => $vehicle->registration_number,
+                    'category' => $vehicle->category?->name,
+                    'brand' => $vehicle->brand?->name,
+                    'model' => $vehicle->model?->name,
+                    'engine_number' => $vehicle->engine_number,
+                    'chassis_number' => $vehicle->chassis_number,
+                    'color' => $vehicle->color,
+                ]),
+            'paymentMethods' => Payment::METHODS,
+            'defaultBookedAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultExpiresAt' => now(self::TIMEZONE)->addDays(3)->format('Y-m-d\TH:i'),
+        ]);
+    }
+
+    public function store(Request $request, BookingService $bookings)
+    {
+        $this->authorize(Permissions::CREATE_BOOKING);
+
+        $data = $request->validate([
+            'vehicle_id' => [
+                'required',
+                'integer',
+                Rule::exists('vehicles', 'id')->where('status', 'available')->whereNull('deleted_at'),
+            ],
+            'customer_id' => [
+                'required',
+                'integer',
+                Rule::exists('parties', 'id')->where('is_customer', true),
+            ],
+            'booked_at' => ['required', 'date'],
+            'expires_at' => ['required', 'date', 'after:booked_at'],
+            'token_amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'payment_method' => ['required', Rule::in(Payment::METHODS)],
+            'payment_reference' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $bookedAt = Carbon::parse($data['booked_at'], self::TIMEZONE);
+        $bookings->expireDueBookings();
+        $booking = $bookings->create(
+            (int) $data['vehicle_id'],
+            (int) $data['customer_id'],
+            $bookedAt,
+            Carbon::parse($data['expires_at'], self::TIMEZONE),
+            (string) $data['token_amount'],
+            $data['payment_method'],
+            $data['payment_reference'] ?? null,
+            $data['notes'] ?? null,
+            $request->user()->id,
+        );
+
+        return redirect()->route('bookings.show', $booking)->with('success', __('ui.flash.booking_created'));
+    }
+
+    public function show(Booking $booking, Request $request, BookingService $bookings)
+    {
+        $this->authorize(Permissions::VIEW_BOOKING);
+        $bookings->expireDueBookings();
+        $booking->refresh();
+        $booking->load([
+            'party',
+            'vehicle.category',
+            'vehicle.brand',
+            'vehicle.model',
+            'creator',
+            'canceller',
+            'tokenResolver',
+            'sale',
+            'payments.creator',
+            'payments.reversesPayment',
+        ]);
+
+        return Inertia::render('Bookings/Show', [
+            'booking' => $this->formatBooking($booking, true),
+            'paymentMethods' => Payment::METHODS,
+            'canCancel' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_BOOKING))
+                && $booking->status === 'active',
+            'canResolveToken' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::RESOLVE_BOOKING_TOKEN))
+                && $booking->status === 'expired'
+                && $booking->token_resolution === 'pending',
+            'canConvert' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_SALE),
+        ]);
+    }
+
+    public function cancel(Request $request, Booking $booking, BookingService $bookings)
+    {
+        $this->authorize(Permissions::CANCEL_BOOKING);
+        $bookings->expireDueBookings();
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:5000'],
+            'refund_method' => ['nullable', Rule::in(Payment::METHODS)],
+            'refund_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $bookings->cancel(
+            $booking,
+            $data['reason'],
+            $data['refund_method'] ?? null,
+            $data['refund_reference'] ?? null,
+            now(self::TIMEZONE),
+            $request->user()->id,
+        );
+
+        return redirect()->route('bookings.show', $booking)->with('success', __('ui.flash.booking_cancelled'));
+    }
+
+    public function resolveToken(Request $request, Booking $booking, BookingService $bookings)
+    {
+        $this->authorize(Permissions::RESOLVE_BOOKING_TOKEN);
+        $bookings->expireDueBookings();
+
+        $data = $request->validate([
+            'resolution' => ['required', Rule::in(['refund', 'retain'])],
+            'reason' => ['required', 'string', 'max:5000'],
+            'method' => ['nullable', Rule::in(Payment::METHODS)],
+            'reference' => ['nullable', 'string', 'max:255'],
+        ]);
+        if ($data['resolution'] === 'refund' && empty($data['method'])) {
+            return back()->withErrors([
+                'method' => __('validation.required', ['attribute' => __('ui.bookings.refund_method')]),
+            ]);
+        }
+
+        $bookings->resolveExpiredToken(
+            $booking,
+            $data['resolution'],
+            $data['method'] ?? null,
+            $data['reference'] ?? null,
+            $data['reason'],
+            now(self::TIMEZONE),
+            $request->user()->id,
+        );
+
+        return redirect()->route('bookings.show', $booking)->with('success', __('ui.flash.booking_token_resolved'));
+    }
+
+    private function formatBooking(Booking $booking, bool $withPayments = false): array
+    {
+        $data = [
+            'id' => $booking->id,
+            'booking_number' => $booking->booking_number,
+            'booked_at' => $booking->booked_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'expires_at' => $booking->expires_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'token_amount' => $booking->token_amount,
+            'token_received' => Money::fromMinorUnits(max(0, $booking->tokenReceivedAmountInMinorUnits())),
+            'token_resolution' => $booking->token_resolution,
+            'token_resolution_reason' => $booking->token_resolution_reason,
+            'token_resolved_at' => $booking->token_resolved_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'token_resolved_by' => $booking->tokenResolver?->name,
+            'status' => $booking->status,
+            'notes' => $booking->notes,
+            'cancellation_reason' => $booking->cancellation_reason,
+            'cancelled_at' => $booking->cancelled_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'cancelled_by' => $booking->canceller?->name,
+            'created_by' => $booking->creator?->name,
+            'sale_invoice' => $booking->sale?->invoice_number,
+            'party' => $booking->party ? [
+                'id' => $booking->party->id,
+                'name' => $booking->party->name,
+                'phone' => $booking->party->phone,
+            ] : null,
+            'vehicle' => $booking->vehicle ? [
+                'id' => $booking->vehicle->id,
+                'title' => $booking->vehicle->title,
+                'year' => $booking->vehicle->year,
+                'registration_number' => $booking->vehicle->registration_number,
+                'category' => $booking->vehicle->category?->name,
+                'brand' => $booking->vehicle->brand?->name,
+                'model' => $booking->vehicle->model?->name,
+            ] : null,
+        ];
+
+        if ($withPayments) {
+            $data['payments'] = $booking->payments->map(fn (Payment $payment) => [
+                'id' => $payment->id,
+                'payment_number' => $payment->payment_number,
+                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'amount' => $payment->amount,
+                'direction' => $payment->direction,
+                'payment_type' => $payment->payment_type,
+                'method' => $payment->method,
+                'reference' => $payment->reference,
+                'notes' => $payment->notes,
+                'created_by' => $payment->creator?->name,
+            ])->values()->all();
+        }
+
+        return $data;
+    }
+}

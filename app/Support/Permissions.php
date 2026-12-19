@@ -69,6 +69,53 @@ class Permissions
     public const SHOW_CLIENT = 'show client';
     public const DELETE_CLIENT = 'delete client';
 
+    // Customer Permissions
+    public const VIEW_CUSTOMER = 'view customer';
+    public const CREATE_CUSTOMER = 'create customer';
+    public const EDIT_CUSTOMER = 'edit customer';
+    public const SHOW_CUSTOMER = 'show customer';
+    public const DELETE_CUSTOMER = 'delete customer';
+
+    // Supplier Permissions
+    public const VIEW_SUPPLIER = 'view supplier';
+    public const CREATE_SUPPLIER = 'create supplier';
+    public const EDIT_SUPPLIER = 'edit supplier';
+    public const SHOW_SUPPLIER = 'show supplier';
+    public const DELETE_SUPPLIER = 'delete supplier';
+
+    // Purchase Permissions
+    public const VIEW_PURCHASE = 'view purchase';
+    public const CREATE_PURCHASE = 'create purchase';
+    public const SHOW_PURCHASE = 'show purchase';
+
+    // Sale Permissions
+    public const VIEW_SALE = 'view sale';
+    public const CREATE_SALE = 'create sale';
+    public const SHOW_SALE = 'show sale';
+    public const CANCEL_SALE = 'cancel sale';
+    public const VIEW_VEHICLE_PROFIT = 'view vehicle profit';
+
+    // Vehicle Booking Permissions
+    public const VIEW_BOOKING = 'view booking';
+    public const CREATE_BOOKING = 'create booking';
+    public const CANCEL_BOOKING = 'cancel booking';
+    public const RESOLVE_BOOKING_TOKEN = 'resolve booking token';
+
+    // Expense Permissions
+    public const VIEW_EXPENSE = 'view expense';
+    public const CREATE_EXPENSE = 'create expense';
+    public const VIEW_EXPENSE_CATEGORY = 'view expense category';
+    public const CREATE_EXPENSE_CATEGORY = 'create expense category';
+    public const EDIT_EXPENSE_CATEGORY = 'edit expense category';
+    public const DELETE_EXPENSE_CATEGORY = 'delete expense category';
+
+    // Payment History and Audit
+    public const VIEW_PAYMENT = 'view payment';
+    public const REVERSE_PAYMENT = 'reverse payment';
+
+    // Financial Reports
+    public const VIEW_FINANCIAL_REPORT = 'view financial report';
+
     // Team Permissions
     public const VIEW_TEAM = 'view team';
     public const CREATE_TEAM = 'create team';
@@ -155,6 +202,42 @@ class Permissions
             self::EDIT_CLIENT,
             self::SHOW_CLIENT,
             self::DELETE_CLIENT,
+            // Customer Permissions
+            self::VIEW_CUSTOMER,
+            self::CREATE_CUSTOMER,
+            self::EDIT_CUSTOMER,
+            self::SHOW_CUSTOMER,
+            self::DELETE_CUSTOMER,
+            // Supplier Permissions
+            self::VIEW_SUPPLIER,
+            self::CREATE_SUPPLIER,
+            self::EDIT_SUPPLIER,
+            self::SHOW_SUPPLIER,
+            self::DELETE_SUPPLIER,
+            // Purchase Permissions
+            self::VIEW_PURCHASE,
+            self::CREATE_PURCHASE,
+            self::SHOW_PURCHASE,
+            // Sale Permissions
+            self::VIEW_SALE,
+            self::CREATE_SALE,
+            self::SHOW_SALE,
+            self::CANCEL_SALE,
+            self::VIEW_VEHICLE_PROFIT,
+            self::VIEW_BOOKING,
+            self::CREATE_BOOKING,
+            self::CANCEL_BOOKING,
+            self::RESOLVE_BOOKING_TOKEN,
+            // Expense Permissions
+            self::VIEW_EXPENSE,
+            self::CREATE_EXPENSE,
+            self::VIEW_EXPENSE_CATEGORY,
+            self::CREATE_EXPENSE_CATEGORY,
+            self::EDIT_EXPENSE_CATEGORY,
+            self::DELETE_EXPENSE_CATEGORY,
+            self::VIEW_PAYMENT,
+            self::REVERSE_PAYMENT,
+            self::VIEW_FINANCIAL_REPORT,
             // Team Permissions
             self::VIEW_TEAM,
             self::CREATE_TEAM,
@@ -246,6 +329,55 @@ class Permissions
                 self::SHOW_CLIENT,
                 self::EDIT_CLIENT,
                 self::DELETE_CLIENT,
+            ],
+            'permissions.groups.customers' => [
+                self::VIEW_CUSTOMER,
+                self::CREATE_CUSTOMER,
+                self::SHOW_CUSTOMER,
+                self::EDIT_CUSTOMER,
+                self::DELETE_CUSTOMER,
+            ],
+            'permissions.groups.suppliers' => [
+                self::VIEW_SUPPLIER,
+                self::CREATE_SUPPLIER,
+                self::SHOW_SUPPLIER,
+                self::EDIT_SUPPLIER,
+                self::DELETE_SUPPLIER,
+            ],
+            'permissions.groups.purchases' => [
+                self::VIEW_PURCHASE,
+                self::CREATE_PURCHASE,
+                self::SHOW_PURCHASE,
+            ],
+            'permissions.groups.sales' => [
+                self::VIEW_SALE,
+                self::CREATE_SALE,
+                self::SHOW_SALE,
+                self::CANCEL_SALE,
+                self::VIEW_VEHICLE_PROFIT,
+            ],
+            'permissions.groups.bookings' => [
+                self::VIEW_BOOKING,
+                self::CREATE_BOOKING,
+                self::CANCEL_BOOKING,
+                self::RESOLVE_BOOKING_TOKEN,
+            ],
+            'permissions.groups.expenses' => [
+                self::VIEW_EXPENSE,
+                self::CREATE_EXPENSE,
+            ],
+            'permissions.groups.expense_categories' => [
+                self::VIEW_EXPENSE_CATEGORY,
+                self::CREATE_EXPENSE_CATEGORY,
+                self::EDIT_EXPENSE_CATEGORY,
+                self::DELETE_EXPENSE_CATEGORY,
+            ],
+            'permissions.groups.payments' => [
+                self::VIEW_PAYMENT,
+                self::REVERSE_PAYMENT,
+            ],
+            'permissions.groups.reports' => [
+                self::VIEW_FINANCIAL_REPORT,
             ],
             'permissions.groups.teams' => [
                 self::VIEW_TEAM,

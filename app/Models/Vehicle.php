@@ -6,7 +6,10 @@ use App\Models\Concerns\TranslatesDatabaseContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
@@ -16,6 +19,14 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Vehicle extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia, SoftDeletes, TranslatesDatabaseContent;
+
+    private ?string $statusBeforeUpdate = null;
+
+    private ?Carbon $statusChangeAt = null;
+
+    private ?string $statusChangeSource = null;
+
+    private ?int $statusChangeSourceId = null;
 
     protected function translatedContentAttributes(): array
     {
@@ -60,6 +71,38 @@ class Vehicle extends Model implements HasMedia
     protected static function boot()
     {
         parent::boot();
+
+        static::created(function (Vehicle $vehicle) {
+            $vehicle->recordStatusHistory(
+                null,
+                (string) ($vehicle->status ?? 'available'),
+                $vehicle->statusChangeAt ?? $vehicle->created_at ?? now(),
+                $vehicle->statusChangeSource ?? 'vehicle',
+                $vehicle->statusChangeSourceId,
+            );
+            $vehicle->clearStatusChangeContext();
+        });
+
+        static::updating(function (Vehicle $vehicle) {
+            $vehicle->statusBeforeUpdate = $vehicle->isDirty('status')
+                ? (string) $vehicle->getOriginal('status')
+                : null;
+        });
+
+        static::updated(function (Vehicle $vehicle) {
+            if ($vehicle->wasChanged('status') && $vehicle->statusBeforeUpdate !== null) {
+                $vehicle->recordStatusHistory(
+                    $vehicle->statusBeforeUpdate,
+                    $vehicle->status,
+                    $vehicle->statusChangeAt ?? now(),
+                    $vehicle->statusChangeSource ?? 'vehicle',
+                    $vehicle->statusChangeSourceId,
+                );
+            }
+
+            $vehicle->statusBeforeUpdate = null;
+            $vehicle->clearStatusChangeContext();
+        });
 
         static::creating(function ($vehicle) {
             if (auth()->check() && empty($vehicle->user_id)) {
@@ -109,6 +152,77 @@ class Vehicle extends Model implements HasMedia
     public function model(): BelongsTo
     {
         return $this->belongsTo(VehicleModel::class, 'model_id');
+    }
+
+    public function purchase(): HasOne
+    {
+        return $this->hasOne(Purchase::class);
+    }
+
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(VehicleStatusHistory::class)->orderBy('changed_at')->orderBy('id');
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    public function setStatusChangeContext(Carbon $changedAt, string $source, ?int $sourceId = null): void
+    {
+        $this->statusChangeAt = $changedAt->copy()->utc();
+        $this->statusChangeSource = $source;
+        $this->statusChangeSourceId = $sourceId;
+    }
+
+    private function recordStatusHistory(
+        ?string $fromStatus,
+        string $toStatus,
+        Carbon|string $changedAt,
+        string $source,
+        ?int $sourceId
+    ): void {
+        if ($fromStatus === $toStatus) {
+            return;
+        }
+
+        $changedAt = $changedAt instanceof Carbon ? $changedAt : Carbon::parse($changedAt);
+        $changedAt = $changedAt->copy()->utc();
+        if ($this->statusHistories()
+            ->where('from_status', $fromStatus)
+            ->where('to_status', $toStatus)
+            ->where('source_type', $source)
+            ->where('source_id', $sourceId)
+            ->where('changed_at', $changedAt->toDateTimeString())
+            ->exists()) {
+            return;
+        }
+
+        $this->statusHistories()->create([
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'source_type' => $source,
+            'source_id' => $sourceId,
+            'changed_at' => $changedAt,
+        ]);
+    }
+
+    private function clearStatusChangeContext(): void
+    {
+        $this->statusChangeAt = null;
+        $this->statusChangeSource = null;
+        $this->statusChangeSourceId = null;
     }
 
     // ---------- Media ----------

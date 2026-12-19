@@ -1,0 +1,484 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Party;
+use App\Models\Booking;
+use App\Models\Expense;
+use App\Models\Payment;
+use App\Models\Sale;
+use App\Models\Vehicle;
+use App\Services\PaymentService;
+use App\Services\BookingService;
+use App\Services\SaleService;
+use App\Support\Money;
+use App\Support\Permissions;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+
+class SaleController extends Controller implements HasMiddleware
+{
+    private const TIMEZONE = 'Asia/Karachi';
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:'.Permissions::VIEW_SALE, only: ['index', 'show', 'paymentReceipt']),
+            new Middleware('permission:'.Permissions::CREATE_SALE, only: ['create', 'store', 'recordPayment']),
+            new Middleware('permission:'.Permissions::CANCEL_SALE, only: ['cancel']),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $this->authorize(Permissions::VIEW_SALE);
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'status' => ['nullable', Rule::in(['completed', 'cancelled'])],
+        ]);
+
+        $from = isset($filters['from'])
+            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            : null;
+        $to = isset($filters['to'])
+            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            : null;
+
+        $sales = Sale::query()
+            ->with(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments', 'canceller'])
+            ->when($filters['search'] ?? null, function (Builder $query, string $search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('invoice_number', 'like', "%{$search}%")
+                        ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%"));
+                });
+            })
+            ->when(isset($filters['status']), fn (Builder $query) => $query->where('status', $filters['status']))
+            ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
+            ->when($to, fn (Builder $query) => $query->where('sold_at', '<=', $to))
+            ->latest('sold_at')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Sale $sale) => $this->formatSale($sale));
+
+        return Inertia::render('Sales/Index', [
+            'sales' => $sales,
+            'filters' => [
+                'search' => $filters['search'] ?? '',
+                'from' => $filters['from'] ?? '',
+                'to' => $filters['to'] ?? '',
+                'status' => $filters['status'] ?? '',
+            ],
+        ]);
+    }
+
+    public function create(Request $request, BookingService $bookings)
+    {
+        $this->authorize(Permissions::CREATE_SALE);
+        $bookings->expireDueBookings();
+
+        $booking = null;
+        if ($request->filled('booking')) {
+            $booking = Booking::query()->with(['party:id,name,phone', 'vehicle.category:id,name', 'vehicle.brand:id,name', 'vehicle.model:id,name'])
+                ->whereKey($request->integer('booking'))
+                ->where('status', 'active')
+                ->where('expires_at', '>', now()->utc())
+                ->firstOrFail();
+        }
+
+        return Inertia::render('Sales/Create', [
+            'customers' => Party::customers()->orderBy('name')->get(['id', 'name', 'phone']),
+            'vehicles' => Vehicle::query()
+                ->where(function ($query) use ($booking) {
+                    $query->where('status', 'available');
+                    if ($booking) {
+                        $query->orWhereKey($booking->vehicle_id);
+                    }
+                })
+                ->whereDoesntHave('bookings', fn (Builder $query) => $query
+                    ->where('status', 'active')
+                    ->where('expires_at', '>', now()->utc())
+                    ->when($booking, fn (Builder $query) => $query->where('id', '!=', $booking->id)))
+                ->whereDoesntHave('sales', fn (Builder $query) => $query->where('status', 'completed'))
+                ->with(['category:id,name', 'brand:id,name', 'model:id,name'])
+                ->latest('id')
+                ->get()
+                ->map(fn (Vehicle $vehicle) => $this->formatVehicleOption($vehicle)),
+            'booking' => $booking ? [
+                'id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+                'token_amount' => $booking->token_amount,
+                'customer_id' => $booking->party_id,
+                'customer_name' => $booking->party?->name,
+                'vehicle_id' => $booking->vehicle_id,
+            ] : null,
+            'paymentMethods' => Payment::METHODS,
+            'defaultSoldAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+        ]);
+    }
+
+    public function store(Request $request, PaymentService $payments, BookingService $bookings)
+    {
+        $this->authorize(Permissions::CREATE_SALE);
+
+        $data = $request->validate([
+            'vehicle_id' => [
+                'required',
+                'integer',
+                Rule::exists('vehicles', 'id')->whereNull('deleted_at'),
+            ],
+            'booking_id' => ['nullable', 'integer', Rule::exists('bookings', 'id')],
+            'customer_id' => [
+                'required',
+                'integer',
+                Rule::exists('parties', 'id')->where('is_customer', true),
+            ],
+            'sold_at' => ['required', 'date'],
+            'sale_price' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'discount' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'initial_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'payment_method' => ['nullable', Rule::in(Payment::METHODS)],
+            'payment_reference' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $salePrice = Money::toMinorUnits($data['sale_price']);
+        $discount = Money::toMinorUnits($data['discount'] ?? '0');
+        $totalAmount = $salePrice - $discount;
+        $initialPayment = Money::toMinorUnits($data['initial_payment'] ?? '0');
+
+        if ($discount >= $salePrice) {
+            throw ValidationException::withMessages([
+                'discount' => __('ui.sales.discount_must_be_less'),
+            ]);
+        }
+        if ($totalAmount > Money::toMinorUnits('9999999999.99')) {
+            throw ValidationException::withMessages([
+                'sale_price' => __('ui.sales.total_exceeds_limit'),
+            ]);
+        }
+        if ($initialPayment > $totalAmount) {
+            throw ValidationException::withMessages([
+                'initial_payment' => __('validation.custom.payment.exceeds_due'),
+            ]);
+        }
+        if ($initialPayment > 0 && empty($data['payment_method'])) {
+            throw ValidationException::withMessages([
+                'payment_method' => __('validation.required', ['attribute' => __('ui.sales.payment_method')]),
+            ]);
+        }
+
+        $soldAt = Carbon::parse($data['sold_at'], self::TIMEZONE);
+        $bookings->expireDueBookings();
+
+        $sale = DB::transaction(function () use ($data, $salePrice, $discount, $totalAmount, $initialPayment, $soldAt, $payments, $bookings, $request) {
+            $vehicle = Vehicle::query()->whereKey($data['vehicle_id'])->lockForUpdate()->firstOrFail();
+            $booking = null;
+            if (! empty($data['booking_id'])) {
+                $booking = $bookings->lockForSale(
+                    (int) $data['booking_id'],
+                    $vehicle->id,
+                    (int) $data['customer_id'],
+                );
+            }
+            if (($booking && ! in_array($vehicle->status, ['available', 'booked'], true))
+                || (! $booking && ($vehicle->status !== 'available' || $bookings->hasActiveBookingForVehicle($vehicle->id)))
+                || Sale::query()->where('vehicle_id', $vehicle->id)->where('status', 'completed')->exists()) {
+                throw ValidationException::withMessages([
+                    'vehicle_id' => __('ui.sales.vehicle_not_available'),
+                ]);
+            }
+
+            if ($booking && $totalAmount < $booking->tokenReceivedAmountInMinorUnits()) {
+                throw ValidationException::withMessages([
+                    'booking_id' => __('ui.bookings.token_exceeds_sale'),
+                ]);
+            }
+            if ($booking && $initialPayment > $totalAmount - $booking->tokenReceivedAmountInMinorUnits()) {
+                throw ValidationException::withMessages([
+                    'initial_payment' => __('validation.custom.payment.exceeds_due'),
+                ]);
+            }
+
+            $customer = Party::customers()
+                ->whereKey($data['customer_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $sale = Sale::create([
+                'invoice_number' => null,
+                'party_id' => $customer->id,
+                'vehicle_id' => $vehicle->id,
+                'created_by' => $request->user()->id,
+                'sold_at' => $soldAt->copy()->utc(),
+                'sale_price' => Money::fromMinorUnits($salePrice),
+                'discount' => Money::fromMinorUnits($discount),
+                'total_amount' => Money::fromMinorUnits($totalAmount),
+                'notes' => $data['notes'] ?? null,
+                'status' => 'completed',
+            ]);
+
+            $sale->invoice_number = 'SAL-'.$soldAt->copy()
+                ->timezone(self::TIMEZONE)
+                ->format('Ymd').'-'.str_pad((string) $sale->id, 6, '0', STR_PAD_LEFT);
+            $sale->save();
+
+            $vehicle->setStatusChangeContext($soldAt, 'sale', $sale->id);
+            $vehicle->status = 'sold';
+            $vehicle->save();
+
+            if ($booking) {
+                $bookings->markConverted($booking, $sale);
+            }
+
+            if ($initialPayment > 0) {
+                $payments->recordSalePayment(
+                    $sale,
+                    Money::fromMinorUnits($initialPayment),
+                    $data['payment_method'],
+                    $soldAt,
+                    $data['payment_reference'] ?? null,
+                    __('ui.sales.initial_payment_note'),
+                    $request->user()->id,
+                );
+            }
+
+            return $sale;
+        });
+
+        return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.sale_created'));
+    }
+
+    public function show(Sale $sale, Request $request)
+    {
+        $this->authorize(Permissions::VIEW_SALE);
+        $sale->load([
+            'party',
+            'vehicle.category',
+            'vehicle.brand',
+            'vehicle.model',
+            'vehicle.purchase',
+            'vehicle.expenses.category',
+            'payments.creator',
+            'payments.reversesPayment',
+            'bookings.payments.creator',
+            'bookings.payments.reversesPayment',
+            'canceller',
+        ]);
+
+        $canViewProfit = $request->user()->isSuperAdmin()
+            || ($request->user()->can(Permissions::VIEW_PURCHASE)
+                && $request->user()->can(Permissions::VIEW_VEHICLE_PROFIT));
+
+        return Inertia::render('Sales/Show', [
+            'sale' => $this->formatSale($sale, true, $canViewProfit),
+            'paymentMethods' => Payment::METHODS,
+            'defaultPaidAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'canCancel' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_SALE),
+            'canRecordPayment' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_SALE))
+                && $sale->status === 'completed'
+                && $sale->dueAmountInMinorUnits() > 0,
+        ]);
+    }
+
+    public function recordPayment(Request $request, Sale $sale, PaymentService $payments)
+    {
+        $this->authorize(Permissions::CREATE_SALE);
+
+        $data = $request->validate([
+            'amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'method' => ['required', Rule::in(Payment::METHODS)],
+            'paid_at' => ['nullable', 'date'],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $paidAt = isset($data['paid_at'])
+            ? Carbon::parse($data['paid_at'], self::TIMEZONE)
+            : now(self::TIMEZONE);
+
+        $payments->recordSalePayment(
+            $sale,
+            (string) $data['amount'],
+            $data['method'],
+            $paidAt,
+            $data['reference'] ?? null,
+            $data['notes'] ?? null,
+            $request->user()->id,
+        );
+
+        return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.payment_created'));
+    }
+
+    public function cancel(Request $request, Sale $sale, SaleService $sales)
+    {
+        $this->authorize(Permissions::CANCEL_SALE);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:5000'],
+            'refund_method' => ['nullable', Rule::in(Payment::METHODS)],
+            'refund_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $sales->cancel(
+            $sale,
+            $data['refund_method'] ?? null,
+            now(self::TIMEZONE),
+            $data['refund_reference'] ?? null,
+            $data['reason'],
+            $request->user()->id,
+        );
+
+        return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.sale_cancelled'));
+    }
+
+    public function paymentReceipt(Payment $payment)
+    {
+        $this->authorize(Permissions::VIEW_SALE);
+        abort_unless(in_array($payment->payment_type, ['sale', 'sale_refund'], true), 404);
+
+        $sale = $payment->payable;
+        abort_unless($sale instanceof Sale, 404);
+        $payment->load('party', 'vehicle', 'creator');
+
+        return Inertia::render('Sales/PaymentReceipt', [
+            'payment' => [
+                'payment_number' => $payment->payment_number,
+                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+                'direction' => $payment->direction,
+                'payment_type' => $payment->payment_type,
+                'reference' => $payment->reference,
+                'notes' => $payment->notes,
+                'reversal_reason' => $payment->reversal_reason,
+                'reverses_payment_number' => $payment->reversesPayment?->payment_number,
+                'created_by' => $payment->creator?->name,
+            ],
+            'sale' => [
+                'invoice_number' => $sale->invoice_number,
+                'customer' => $sale->party?->name,
+                'vehicle' => $sale->vehicle?->title,
+            ],
+        ]);
+    }
+
+    private function formatVehicleOption(Vehicle $vehicle): array
+    {
+        return [
+            'id' => $vehicle->id,
+            'title' => $vehicle->title,
+            'price' => $vehicle->price,
+            'year' => $vehicle->year,
+            'registration_number' => $vehicle->registration_number,
+            'category' => $vehicle->category?->name,
+            'brand' => $vehicle->brand?->name,
+            'model' => $vehicle->model?->name,
+            'engine_number' => $vehicle->engine_number,
+            'chassis_number' => $vehicle->chassis_number,
+            'color' => $vehicle->color,
+        ];
+    }
+
+    private function formatSale(Sale $sale, bool $withPayments = false, bool $withProfit = false): array
+    {
+        $vehicle = $sale->vehicle;
+        $data = [
+            'id' => $sale->id,
+            'invoice_number' => $sale->invoice_number,
+            'sold_at' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'sale_price' => $sale->sale_price,
+            'discount' => $sale->discount,
+            'total_amount' => $sale->total_amount,
+            'paid_amount' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
+            'due_amount' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
+            'status' => $sale->status,
+            'notes' => $sale->notes,
+            'cancelled_at' => $sale->cancelled_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'cancellation_reason' => $sale->cancellation_reason,
+            'cancelled_by' => $sale->canceller?->name,
+            'party' => $sale->party ? [
+                'id' => $sale->party->id,
+                'name' => $sale->party->name,
+                'phone' => $sale->party->phone,
+            ] : null,
+            'vehicle' => $vehicle ? [
+                'id' => $vehicle->id,
+                'title' => $vehicle->title,
+                'year' => $vehicle->year,
+                'registration_number' => $vehicle->registration_number,
+                'category' => $vehicle->category?->name,
+                'brand' => $vehicle->brand?->name,
+                'model' => $vehicle->model?->name,
+            ] : null,
+        ];
+
+        if ($withProfit && $vehicle) {
+            $baseCost = $vehicle->purchase?->total_amount ?? $vehicle->purchase_price;
+            $vehicleExpenses = $vehicle->expenses->sum(fn (Expense $expense) => $expense->category?->type === 'vehicle'
+                ? Money::toMinorUnits($expense->amount)
+                : 0);
+            $data['vehicle_expenses'] = Money::fromMinorUnits($vehicleExpenses);
+            $totalVehicleCost = $baseCost === null
+                ? null
+                : Money::toMinorUnits($baseCost) + $vehicleExpenses;
+            $data['vehicle_cost'] = $totalVehicleCost === null
+                ? null
+                : Money::fromMinorUnits($totalVehicleCost);
+            $data['profit'] = $totalVehicleCost === null
+                ? null
+                : Money::fromMinorUnits(Money::toMinorUnits($sale->total_amount) - $totalVehicleCost);
+            $data['cost_source'] = $vehicle->purchase ? 'purchase_invoice' : ($baseCost === null ? null : 'legacy_vehicle_cost');
+        }
+
+        if ($withPayments) {
+            $salePayments = $sale->payments->map(fn (Payment $payment) => [
+                'id' => $payment->id,
+                'payment_number' => $payment->payment_number,
+                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+                'direction' => $payment->direction,
+                'payment_type' => $payment->payment_type,
+                'reference' => $payment->reference,
+                'notes' => $payment->notes,
+                'reverses_payment_number' => $payment->reversesPayment?->payment_number,
+                'reversal_reason' => $payment->reversal_reason,
+                'created_by' => $payment->creator?->name,
+            ]);
+            $bookingPayments = $sale->bookings
+                ->where('status', 'converted')
+                ->flatMap(fn (Booking $booking) => $booking->payments->map(fn (Payment $payment) => [
+                    'id' => $payment->id,
+                    'payment_number' => $payment->payment_number,
+                    'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                    'amount' => $payment->amount,
+                    'method' => $payment->method,
+                    'direction' => $payment->direction,
+                    'payment_type' => $payment->payment_type,
+                    'reference' => $payment->reference,
+                    'notes' => $payment->notes,
+                    'reverses_payment_number' => $payment->reversesPayment?->payment_number,
+                    'reversal_reason' => $payment->reversal_reason,
+                    'created_by' => $payment->creator?->name,
+                ]));
+            $data['payments'] = $salePayments->concat($bookingPayments)
+                ->sortBy(fn (array $payment) => $payment['paid_at'].'-'.$payment['payment_number'])
+                ->values()
+                ->all();
+        }
+
+        return $data;
+    }
+}
