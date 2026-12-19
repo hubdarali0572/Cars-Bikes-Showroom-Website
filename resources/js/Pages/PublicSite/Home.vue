@@ -80,8 +80,6 @@ const counters = reactive(heroStats.map(() => 0));
 
 const heroVideos = [
     "/images/_ ALL_SEQ_1-1.webm",
-    "/images/bikes.mp4",
-    "/images/car1.mp4",
 ];
 const videoIndex = ref(0);
 const videoEls = [];
@@ -713,6 +711,95 @@ onMounted(() => {
 });
 
 onUnmounted(() => timers.forEach(clearInterval));
+
+/* =========================== BRANDS ============================ */
+const brandsList = computed(() => {
+    const all = props.vehicleBrands || [];
+
+    // how many vehicles each brand has
+    const counts = new Map();
+    vehiclesList.value.forEach((v) => {
+        if (v.brand_id) counts.set(v.brand_id, (counts.get(v.brand_id) || 0) + 1);
+    });
+
+    // only brands with stock (falls back to all active brands)
+    const withStock = all.filter((b) => counts.has(b.id));
+    const source = withStock.length ? withStock : all;
+
+    return source.map((b) => {
+        const img = b.image || b.image_url || null;
+        return {
+            id: b.id,
+            name: b.name,
+            image: img ? resolveImage(img) : null,
+            count: counts.get(b.id) || 0,
+        };
+    });
+});
+
+// repeat to at least 8 items, then double for a seamless loop
+const brandsMarquee = computed(() => {
+    const base = brandsList.value;
+    if (!base.length) return [];
+    let half = [...base];
+    while (half.length < 8) half = [...half, ...base];
+    return [...half, ...half];
+});
+
+const brandsTrack = ref(null);
+let brandsAnim = null;
+let brandsRaf = null;
+
+// ease the marquee speed to a target (1 = full speed, 0 = stopped)
+const setBrandsSpeed = (target) => {
+    if (!brandsAnim) return;
+    cancelAnimationFrame(brandsRaf);
+    const step = () => {
+        const cur = brandsAnim.playbackRate;
+        const next = cur + (target - cur) * 0.1;
+        if (Math.abs(target - next) < 0.01) {
+            brandsAnim.playbackRate = target;
+            return;
+        }
+        brandsAnim.playbackRate = next;
+        brandsRaf = requestAnimationFrame(step);
+    };
+    step();
+};
+const slowBrands = () => setBrandsSpeed(0);
+const resumeBrands = () => setBrandsSpeed(1);
+
+const BRANDS_PX_PER_SEC = 55; // higher = faster
+let brandsX = 0;
+let brandsSpeed = 1; // current speed (eased)
+let brandsTarget = 1; // 1 = moving, 0 = stopped
+
+onMounted(() => {
+    let last = performance.now();
+
+    const loop = (now) => {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+
+        // ease toward target speed (smooth stop / start)
+        brandsSpeed += (brandsTarget - brandsSpeed) * Math.min(dt * 6, 1);
+
+        const el = brandsTrack.value;
+        if (el) {
+            const half = el.scrollWidth / 2; // list is doubled
+            if (half > 0) {
+                brandsX -= BRANDS_PX_PER_SEC * brandsSpeed * dt; // moves left
+                if (brandsX <= -half) brandsX += half; // seamless loop
+                el.style.transform = `translate3d(${brandsX}px, 0, 0)`;
+            }
+        }
+        brandsRaf = requestAnimationFrame(loop);
+    };
+
+    brandsRaf = requestAnimationFrame(loop);
+});
+
+onUnmounted(() => cancelAnimationFrame(brandsRaf));
 </script>
 
 <template>
@@ -1071,6 +1158,109 @@ onUnmounted(() => timers.forEach(clearInterval));
                         </div>
                     </div>
                 </div>
+            </section>
+            <!-- ============================= BRANDS ============================= -->
+            <section
+                v-if="brandsMarquee.length"
+                id="brands"
+                class="relative isolate scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-sky-50/60 to-white py-6 sm:py-16"
+            >
+                <!-- soft background glow -->
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-72 w-[60rem] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a7fd4]/10 blur-3xl"
+                ></div>
+
+                <div class="mx-auto max-w-7xl px-6 lg:px-8">
+                    <div v-reveal class="mx-auto max-w-2xl text-center">
+                        <span
+                            class="mb-2 inline-flex items-center gap-2 rounded-full bg-[#0870bd]/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#0870bd] sm:text-[11px] lg:text-xs"
+                        >
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#0870bd]"></span>
+                            Brands We Deal In
+                        </span>
+                        <h2
+                            class="text-balance text-xl font-extrabold tracking-tight text-[#02101c] sm:text-2xl md:text-3xl lg:text-4xl"
+                        >
+                            Trusted Brands,
+                            <span
+                                class="bg-gradient-to-r from-[#0870bd] to-[#02101c] bg-clip-text text-transparent"
+                                >Quality You Can Count On</span
+                            >
+                        </h2>
+                        <span
+                            aria-hidden="true"
+                            class="mx-auto mt-4 block h-1 w-16 rounded-full bg-gradient-to-r from-[#02101c] to-[#0870bd]"
+                        ></span>
+                    </div>
+                    <!-- Marquee: py-8 gives room for the hover lift, border and shadow -->
+                <div
+                    class="mt-4 overflow-hidden py-4"
+                    style="
+                        -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+                        mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+                    "
+                    @mouseenter="slowBrands"
+                    @mouseleave="resumeBrands"
+                >
+                    <div
+                        ref="brandsTrack"
+                        class="group/track flex w-max flex-nowrap items-stretch will-change-transform"
+                    >
+                        <a
+                            v-for="(b, i) in brandsMarquee"
+                            :key="`${b.id}-${i}`"
+                            href="#vehicles"
+                            :aria-hidden="i >= brandsMarquee.length / 2"
+                            :tabindex="i >= brandsMarquee.length / 2 ? -1 : 0"
+                            :title="b.name"
+                            class="group/card relative mx-3 block h-28 w-44 shrink-0 overflow-hidden border border-slate-200 bg-white shadow-sm outline-none transition duration-500 ease-out hover:-translate-y-2 hover:scale-[1.04] hover:border-[#0870bd]/60 hover:shadow-[0_24px_45px_-18px_rgba(8,112,189,0.55)] focus-visible:ring-4 focus-visible:ring-[#0a7fd4]/30 group-hover/track:opacity-50 group-hover/track:blur-[1px] hover:!opacity-100 hover:!blur-0 sm:h-32 sm:w-56"
+                        >
+                            <!-- top accent bar -->
+                            <span
+                                aria-hidden="true"
+                                class="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#02101c] via-[#0870bd] to-[#5cb8f5] transition-transform duration-500 group-hover/card:scale-x-100"
+                            ></span>
+
+                            <!-- hover tint -->
+                            <span
+                                aria-hidden="true"
+                                class="absolute inset-0 bg-gradient-to-br from-sky-50 via-white to-sky-50 opacity-0 transition-opacity duration-500 group-hover/card:opacity-100"
+                            ></span>
+
+                            <!-- shine sweep -->
+                            <span
+                                aria-hidden="true"
+                                class="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/80 to-transparent transition-transform duration-1000 ease-out group-hover/card:translate-x-[400%]"
+                            ></span>
+
+                            <!-- logo -->
+                            <span
+                                class="relative flex h-full w-full items-center justify-center p-5 transition-transform duration-500 ease-out group-hover/card:-translate-y-2"
+                            >
+                                <img
+                                    v-if="b.image"
+                                    :src="b.image"
+                                    :alt="b.name"
+                                    loading="lazy"
+                                    draggable="false"
+                                    class="max-h-full max-w-full object-contain opacity-70 grayscale transition duration-500 group-hover/card:scale-110 group-hover/card:opacity-100 group-hover/card:grayscale-0"
+                                    @error="(e) => (e.target.style.display = 'none')"
+                                />
+                                <span
+                                    v-else
+                                    class="truncate text-lg font-extrabold tracking-tight text-[#02101c] transition-colors duration-300 group-hover/card:text-[#0870bd]"
+                                >
+                                    {{ b.name }}
+                                </span>
+                            </span>
+
+                        </a>
+                    </div>
+                </div>
+                </div>
+
+            
             </section>
 
             <!-- ============================ VEHICLES ============================ -->
@@ -2327,4 +2517,26 @@ onUnmounted(() => timers.forEach(clearInterval));
             </section>
         </div>
     </PublicSiteLayout>
+    <style scoped>
+.brands-marquee {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.brands-track {
+    display: flex;
+    width: max-content;
+    animation: brands-scroll 35s linear infinite;
+}
+.brands-marquee:hover .brands-track {
+    animation-play-state: paused;
+}
+@keyframes brands-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); } /* moves right → left */
+}
+@media (prefers-reduced-motion: reduce) {
+    .brands-track { animation: none; }
+}
+</style>
 </template>
