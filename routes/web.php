@@ -72,12 +72,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/sales/{sale}', [\App\Http\Controllers\SaleController::class, 'show'])->name('sales.show');
     Route::post('/sales/{sale}/payments', [\App\Http\Controllers\SaleController::class, 'recordPayment'])->name('sales.payments.store');
     Route::post('/sales/{sale}/cancel', [\App\Http\Controllers\SaleController::class, 'cancel'])->name('sales.cancel');
+    Route::post('/sales/{sale}/receipt/verify', [\App\Http\Controllers\SaleController::class, 'verifyReceiptPassword'])->name('sales.receipt.verify');
+    Route::get('/sales/{sale}/receipt', [\App\Http\Controllers\SaleController::class, 'receipt'])->name('sales.receipt');
     Route::get('/sale-payments/{payment}/receipt', [\App\Http\Controllers\SaleController::class, 'paymentReceipt'])->name('sales.payments.receipt');
     // Vehicle bookings use the shared payment ledger for token receipts and refunds.
     Route::get('/bookings', [\App\Http\Controllers\BookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/create', [\App\Http\Controllers\BookingController::class, 'create'])->name('bookings.create');
     Route::post('/bookings', [\App\Http\Controllers\BookingController::class, 'store'])->name('bookings.store');
     Route::get('/bookings/{booking}', [\App\Http\Controllers\BookingController::class, 'show'])->name('bookings.show');
+    Route::get('/bookings/{booking}/receipt', [\App\Http\Controllers\BookingController::class, 'receipt'])->name('bookings.receipt');
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::post('/bookings/{booking}/resolve-token', [\App\Http\Controllers\BookingController::class, 'resolveToken'])->name('bookings.resolve-token');
     // Expense categories and paid expense transactions share the payment ledger.

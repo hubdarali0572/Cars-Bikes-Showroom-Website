@@ -49,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
             'vehicle_model' => VehicleModel::class,
             'vehicle' => \App\Models\Vehicle::class,
             'gallery' => \App\Models\Gallery::class,
+            'purchase' => \App\Models\Purchase::class,
+            'sale' => \App\Models\Sale::class,
+            'booking' => \App\Models\Booking::class,
+            'expense' => \App\Models\Expense::class,
         ]);
 
         Gate::before(function ($user, ?string $ability = null) {

@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import ConfirmModal from "@/Components/ConfirmModal.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
@@ -25,7 +25,7 @@ const props = defineProps({
 const { can } = usePermissions();
 const { t } = useI18n();
 
-/* ── Icon paths (Heroicons outline). Each icon is a list of path "d" values. ── */
+/* â”€â”€ Icon paths (Heroicons outline). Each icon is a list of path "d" values. â”€â”€ */
 const icons = {
     tag: [
         "M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z",
@@ -37,7 +37,7 @@ const icons = {
     ],
 };
 
-/* ── Search ── */
+/* â”€â”€ Search â”€â”€ */
 const searchName = ref(props.filters?.name ?? "");
 let searchTimeout = null;
 
@@ -76,14 +76,14 @@ watch(
     },
 );
 
-/* ── Permissions ── */
+/* â”€â”€ Permissions â”€â”€ */
 const canCreate = computed(() => can("create brand"));
 const canEdit = computed(() => can("edit brand"));
 const canDelete = computed(() => can("delete brand"));
 const showActions = computed(() => true);
 const showFormPanel = computed(() => canCreate.value || canEdit.value);
 
-/* ── State ── */
+/* â”€â”€ State â”€â”€ */
 const activeBrand = ref(props.editingBrand);
 const brokenImages = ref({});
 const isDeleteModalOpen = ref(false);
@@ -306,20 +306,20 @@ const confirmDelete = () => {
                                                     class="flex min-w-0 flex-wrap items-center gap-1.5"
                                                 >
                                                     <span
-                                                        v-if="brand.slug"
+                                                        v-if="brand.display_slug || brand.slug"
                                                         class="inline-flex min-w-0 items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400"
-                                                        :title="brand.slug"
+                                                        :title="brand.display_slug || brand.slug"
                                                     >
                                                         <svg class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                                             <path v-for="(d, i) in icons.link" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
                                                         </svg>
-                                                        <span class="truncate font-mono">{{ brand.slug }}</span>
+                                                        <span class="truncate font-mono">{{ brand.display_slug || brand.slug }}</span>
                                                     </span>
                                                     <span
-                                                        v-if="brand.type"
+                                                        v-if="brand.display_type || brand.type"
                                                         class="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold capitalize text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
                                                     >
-                                                        {{ brand.type }}
+                                                        {{ brand.display_type || brand.type }}
                                                     </span>
                                                 </div>
                                             </div>

@@ -95,7 +95,7 @@ const details = computed(() => {
             t("vehicles.purchase_price"),
             present(v.purchase_price) ? `${cur} ${Number(v.purchase_price).toLocaleString()}` : null,
         ],
-        [t("vehicles.sale_price"), v.price_note],
+        [t("vehicles.sale_price"), present(v.price_note) ? `${cur} ${Number(v.price_note).toLocaleString()}` : null],
         [t("vehicles.registration_city"), v.registration_city],
         [t("vehicles.registration_number"), v.registration_number],
         [t("vehicles.engine_number"), v.engine_number],

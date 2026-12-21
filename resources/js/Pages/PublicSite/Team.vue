@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { Head } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
@@ -125,11 +125,11 @@ const rotating = computed(() => [
     t('site.common.kv_real_experiences'),
     t('site.common.kv_smiling_faces'),
 ]);
-const heroStats = [
-    { value: 1200, suffix: "+", label: "Vehicles sold" },
-    { value: 850, suffix: "+", label: "Happy clients" },
-    { value: 15, suffix: "+", label: "Years of trust" },
-];
+const heroStats = computed(() => [
+    { value: 1200, suffix: "+", label: t("site.home.stat_vehicles_sold") },
+    { value: 850, suffix: "+", label: t("site.home.stat_happy_clients") },
+    { value: 15, suffix: "+", label: t("site.home.stat_years_trust") },
+]);
 const heroImages = [
     "/images/carbike1.jpeg",
     "/images/bikes02.jpeg",
@@ -139,7 +139,7 @@ const heroImages = [
 const tagIndex = ref(0);
 const rotIndex = ref(0);
 const imageIndex = ref(0);
-const counters = reactive(heroStats.value.map(() => 0));
+const counters = reactive([0, 0, 0]);
 
 let slideTimer, wordTimer, frame;
 
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
                             <blockquote
                                 class="mt-4 border-l-2 border-[#e0b45a] pl-4 text-sm leading-7 text-white/80 sm:mt-6 sm:pl-5 sm:text-base sm:leading-8"
                             >
-                                “{{ owner.message }}”
+                                â€œ{{ owner.message }}â€
                             </blockquote>
 
                             <ul class="mt-8 grid gap-4 sm:grid-cols-3">
@@ -553,3 +553,4 @@ onBeforeUnmount(() => {
     }
 }
 </style>
+

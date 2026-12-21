@@ -19,6 +19,73 @@ class BookingManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_booking_receipt_returns_the_requested_booking_or_payment(): void
+    {
+        $user = $this->createUserWithPermissions([
+            Permissions::VIEW_BOOKING,
+            Permissions::CREATE_BOOKING,
+        ]);
+        [$vehicle, $customer] = $this->createBookingInputs();
+        $this->actingAs($user)
+            ->post(route('bookings.store'), $this->bookingData($vehicle, $customer))
+            ->assertSessionHasNoErrors();
+
+        $booking = Booking::firstOrFail();
+        $payment = $booking->payments()->firstOrFail();
+
+        $this->getJson(route('bookings.receipt', $booking))
+            ->assertOk()
+            ->assertJsonPath('booking.id', $booking->id)
+            ->assertJsonPath('booking.vehicle.title', $vehicle->title)
+            ->assertJsonPath('booking.party.name', $customer->name)
+            ->assertJsonPath('payment', null)
+            ->assertJsonStructure(['showroom' => ['name', 'logo']]);
+
+        $this->getJson(route('bookings.receipt', ['booking' => $booking, 'payment' => $payment->id]))
+            ->assertOk()
+            ->assertJsonPath('payment.id', $payment->id)
+            ->assertJsonPath('payment.payment_number', $payment->payment_number)
+            ->assertJsonPath('payment.reference', 'TOKEN-1');
+
+        $this->getJson(route('bookings.receipt', ['booking' => $booking, 'payment' => -1]))
+            ->assertNotFound();
+
+        $this->get(route('bookings.show', ['booking' => $booking, 'payment_search' => 'TOKEN-1']))
+            ->assertInertia(fn ($page) => $page
+                ->where('paymentFilters.payment_search', 'TOKEN-1')
+                ->has('booking.payments', 1)
+            );
+        $this->get(route('bookings.show', ['booking' => $booking, 'payment_search' => 'missing-reference']))
+            ->assertInertia(fn ($page) => $page->has('booking.payments', 0));
+    }
+
+    public function test_booking_view_provides_receipt_details(): void
+    {
+        $user = $this->createUserWithPermissions([
+            Permissions::VIEW_BOOKING,
+            Permissions::CREATE_BOOKING,
+        ]);
+        [$vehicle, $customer] = $this->createBookingInputs();
+        $this->actingAs($user)
+            ->post(route('bookings.store'), $this->bookingData($vehicle, $customer))
+            ->assertSessionHasNoErrors();
+
+        $booking = Booking::firstOrFail();
+        $this->get(route('bookings.show', $booking))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Bookings/Show')
+                ->where('booking.booking_number', $booking->booking_number)
+                ->where('booking.vehicle.title', $vehicle->title)
+                ->where('booking.party.name', $customer->name)
+                ->where('booking.booked_at_display', $booking->booked_at->timezone('Asia/Karachi')->format('d M - Y h:i A'))
+                ->where('booking.payments.0.payment_type', 'booking_token')
+                ->has('booking.payments.0.paid_at_display')
+                ->has('showroom.logo')
+                ->has('showroom.name')
+            );
+    }
+
     public function test_booking_form_includes_complete_vehicle_details_for_the_selected_vehicle(): void
     {
         $user = $this->createUserWithPermissions([

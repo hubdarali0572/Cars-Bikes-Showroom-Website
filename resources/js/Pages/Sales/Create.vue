@@ -5,7 +5,7 @@ import InputError from "@/Components/InputError.vue";
 import VehicleSearchSelect from "@/Components/VehicleSearchSelect.vue";
 import PageHeader from "@/Components/PageHeader.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
 import { vehicleDisplayName } from "@/utils/vehicleDisplay";
 
@@ -21,12 +21,18 @@ const { t } = useI18n();
 const bookingVehicle = props.booking
     ? props.vehicles.find((vehicle) => String(vehicle.id) === String(props.booking.vehicle_id))
     : null;
+const bookingVehicleSalePrice = (v) => {
+    if (!v) return "";
+    const raw = v.price_note ?? v.price ?? "";
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? String(raw) : "";
+};
 const form = useForm({
     booking_id: props.booking?.id ?? "",
     customer_id: props.booking?.customer_id ?? "",
     vehicle_id: props.booking?.vehicle_id ?? "",
     sold_at: props.defaultSoldAt,
-    sale_price: bookingVehicle?.price ?? "",
+    sale_price: bookingVehicleSalePrice(bookingVehicle),
     discount: "0.00",
     initial_payment: "0.00",
     payment_method: "cash",
@@ -34,8 +40,13 @@ const form = useForm({
     notes: "",
 });
 
+const showConfirmModal = ref(false);
+
 const selectedVehicle = computed(() =>
     props.vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)),
+);
+const selectedVehicleName = computed(() =>
+    selectedVehicle.value ? vehicleDisplayName(selectedVehicle.value) : t("sales.select_vehicle"),
 );
 const totalAmount = computed(
     () => Math.max(0, (Number(form.sale_price) || 0) - (Number(form.discount) || 0)),
@@ -51,22 +62,75 @@ const formatMoney = (value) =>
         maximumFractionDigits: 2,
     }).format(Number(value || 0));
 
+const hasPositivePrice = (value) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0;
+};
+
 watch(
     () => form.vehicle_id,
     (vehicleId) => {
+        form.clearErrors("sale_price");
         const vehicle = props.vehicles.find((item) => String(item.id) === String(vehicleId));
-        if (vehicle) form.sale_price = vehicle.price || "";
+        if (!vehicle) {
+            form.sale_price = "";
+            return;
+        }
+        const raw = vehicle.price_note;
+        const numeric = raw !== null && raw !== undefined && String(raw).trim() !== "" && !Number.isNaN(Number(String(raw).replace(/,/g, "")))
+            ? Number(String(raw).replace(/,/g, ""))
+            : NaN;
+        if (Number.isFinite(numeric) && numeric > 0) {
+            form.sale_price = String(numeric);
+        } else {
+            form.sale_price = "";
+            form.setError("sale_price", t("sales.vehicle_sale_price_missing"));
+        }
     },
+    { immediate: !props.booking },
 );
 
-const submit = () => {
+const openConfirm = () => {
+    if (form.processing) return;
+    form.clearErrors("vehicle_id", "sale_price");
     if (!form.vehicle_id) {
         form.setError("vehicle_id", t("purchases.vehicle_required"));
+        return;
+    }
+    if (!hasPositivePrice(form.sale_price)) {
+        form.setError("sale_price", t("sales.vehicle_sale_price_missing"));
+        return;
+    }
+    showConfirmModal.value = true;
+};
+
+const closeConfirm = () => {
+    if (form.processing) return;
+    showConfirmModal.value = false;
+};
+
+const submit = () => {
+    if (form.processing) return;
+    form.clearErrors("vehicle_id", "sale_price");
+    if (!form.vehicle_id) {
+        showConfirmModal.value = false;
+        form.setError("vehicle_id", t("purchases.vehicle_required"));
+        return;
+    }
+    if (!hasPositivePrice(form.sale_price)) {
+        showConfirmModal.value = false;
+        form.setError("sale_price", t("sales.vehicle_sale_price_missing"));
         return;
     }
 
     form.post(route("sales.store"), {
         preserveScroll: true,
+        onSuccess: () => {
+            showConfirmModal.value = false;
+        },
+        onError: () => {
+            showConfirmModal.value = false;
+        },
     });
 };
 </script>
@@ -95,7 +159,7 @@ const submit = () => {
         </div>
 
         <section class="theme-form-card theme-split-form-card w-full">
-            <form class="theme-form-body space-y-4" @submit.prevent="submit">
+            <form class="theme-form-body space-y-4" @submit.prevent="openConfirm">
                 <div class="grid gap-3 md:grid-cols-2">
                     <div>
                         <label for="sale-customer" class="theme-form-label">{{ t("sales.customer") }}</label>
@@ -133,7 +197,7 @@ const submit = () => {
                         </div>
                     </div>
                     <div v-if="booking" class="rounded border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950 md:col-span-2">
-                        <p class="font-semibold">{{ t("bookings.convert_to_sale") }} · {{ booking.booking_number }}</p>
+                        <p class="font-semibold">{{ t("bookings.convert_to_sale") }} — {{ booking.booking_number }}</p>
                         <p class="mt-1">{{ t("bookings.token_credit") }}: {{ formatMoney(tokenAmount) }}</p>
                     </div>
                     <div>
@@ -143,7 +207,8 @@ const submit = () => {
                     </div>
                     <div>
                         <label for="sale-price" class="theme-form-label">{{ t("sales.sale_price") }}</label>
-                        <input id="sale-price" v-model="form.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full" required />
+                        <input id="sale-price" v-model="form.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full bg-slate-50 dark:bg-slate-800/60" readonly />
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("sales.auto_filled_from_vehicle") }}</p>
                         <InputError :message="form.errors.sale_price" class="mt-1" />
                     </div>
                     <div>
@@ -198,5 +263,22 @@ const submit = () => {
                 </div>
             </form>
         </section>
+
+        <div v-if="showConfirmModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
+            <div class="w-full max-w-lg rounded-lg bg-white p-5 shadow-xl dark:bg-slate-900">
+                <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t("sales.confirm_sale_title") }}</h2>
+                <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{{ t("sales.confirm_sale_message") }}</p>
+                <div class="mt-4 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                    <span class="font-medium text-slate-700 dark:text-slate-200">{{ t("sales.vehicle") }}:</span>
+                    <span class="ms-1 font-semibold text-slate-900 dark:text-slate-100">{{ selectedVehicleName }}</span>
+                </div>
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" class="theme-btn-secondary" :disabled="form.processing" @click="closeConfirm">{{ t("common.no") }}</button>
+                    <button type="button" class="theme-btn-primary" :disabled="form.processing" @click="submit">
+                        {{ form.processing ? t("common.saving") : t("common.yes") }}
+                    </button>
+                </div>
+            </div>
+        </div>
     </AuthenticatedLayout>
 </template>

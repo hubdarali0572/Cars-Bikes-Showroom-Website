@@ -166,7 +166,7 @@ watch(
                                             v-if="mediaFiles.length > 1"
                                             type="button"
                                             class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:scale-105 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                                            aria-label="Previous"
+                                            :aria-label="t('site.vehicles.previous_image')"
                                             @click="prevFile"
                                         >
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -179,7 +179,7 @@ watch(
                                             v-if="mediaFiles.length > 1"
                                             type="button"
                                             class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:scale-105 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                                            aria-label="Next"
+                                            :aria-label="t('site.vehicles.next_image')"
                                             @click="nextFile"
                                         >
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -233,7 +233,7 @@ watch(
                                     <iframe
                                         :src="embedUrl"
                                         class="h-full w-full"
-                                        title="YouTube video"
+                                        :title="t('galleries.type_video')"
                                         allow="accelerometer; encrypted-media; picture-in-picture"
                                         allowfullscreen
                                         loading="lazy"

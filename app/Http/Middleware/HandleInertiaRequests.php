@@ -91,6 +91,8 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'danger' => fn () => $request->session()->get('danger'),
                 'error' => fn () => $request->session()->get('error'),
+                'print_sale_id' => fn () => $request->session()->get('print_sale_id'),
+                'payment_receipt_url' => fn () => $request->session()->get('payment_receipt_url'),
             ],
             'recaptcha_site_key' => env('GOOGLE_RECAPTCHA_KEY'),
         ];

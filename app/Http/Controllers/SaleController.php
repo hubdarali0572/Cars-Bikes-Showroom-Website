@@ -19,6 +19,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -30,7 +31,7 @@ class SaleController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:'.Permissions::VIEW_SALE, only: ['index', 'show', 'paymentReceipt']),
+            new Middleware('permission:'.Permissions::VIEW_SALE, only: ['index', 'show', 'paymentReceipt', 'receipt', 'verifyReceiptPassword']),
             new Middleware('permission:'.Permissions::CREATE_SALE, only: ['create', 'store', 'recordPayment']),
             new Middleware('permission:'.Permissions::CANCEL_SALE, only: ['cancel']),
         ];
@@ -153,26 +154,8 @@ class SaleController extends Controller implements HasMiddleware
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $salePrice = Money::toMinorUnits($data['sale_price']);
         $discount = Money::toMinorUnits($data['discount'] ?? '0');
-        $totalAmount = $salePrice - $discount;
         $initialPayment = Money::toMinorUnits($data['initial_payment'] ?? '0');
-
-        if ($discount >= $salePrice) {
-            throw ValidationException::withMessages([
-                'discount' => __('ui.sales.discount_must_be_less'),
-            ]);
-        }
-        if ($totalAmount > Money::toMinorUnits('9999999999.99')) {
-            throw ValidationException::withMessages([
-                'sale_price' => __('ui.sales.total_exceeds_limit'),
-            ]);
-        }
-        if ($initialPayment > $totalAmount) {
-            throw ValidationException::withMessages([
-                'initial_payment' => __('validation.custom.payment.exceeds_due'),
-            ]);
-        }
         if ($initialPayment > 0 && empty($data['payment_method'])) {
             throw ValidationException::withMessages([
                 'payment_method' => __('validation.required', ['attribute' => __('ui.sales.payment_method')]),
@@ -182,7 +165,7 @@ class SaleController extends Controller implements HasMiddleware
         $soldAt = Carbon::parse($data['sold_at'], self::TIMEZONE);
         $bookings->expireDueBookings();
 
-        $sale = DB::transaction(function () use ($data, $salePrice, $discount, $totalAmount, $initialPayment, $soldAt, $payments, $bookings, $request) {
+        $sale = DB::transaction(function () use ($data, $discount, $initialPayment, $soldAt, $payments, $bookings, $request) {
             $vehicle = Vehicle::query()->whereKey($data['vehicle_id'])->lockForUpdate()->firstOrFail();
             $booking = null;
             if (! empty($data['booking_id'])) {
@@ -200,6 +183,30 @@ class SaleController extends Controller implements HasMiddleware
                 ]);
             }
 
+            $vehicleSalePrice = $vehicle->price_note;
+            if ($vehicleSalePrice === null || trim((string) $vehicleSalePrice) === '' || !is_numeric((string) $vehicleSalePrice) || (float) $vehicleSalePrice <= 0) {
+                throw ValidationException::withMessages([
+                    'sale_price' => __('ui.sales.vehicle_sale_price_missing'),
+                ]);
+            }
+
+            $salePrice = Money::toMinorUnits((string) $vehicleSalePrice);
+            $totalAmount = $salePrice - $discount;
+            if ($discount >= $salePrice) {
+                throw ValidationException::withMessages([
+                    'discount' => __('ui.sales.discount_must_be_less'),
+                ]);
+            }
+            if ($totalAmount > Money::toMinorUnits('9999999999.99')) {
+                throw ValidationException::withMessages([
+                    'sale_price' => __('ui.sales.total_exceeds_limit'),
+                ]);
+            }
+            if ($initialPayment > $totalAmount) {
+                throw ValidationException::withMessages([
+                    'initial_payment' => __('validation.custom.payment.exceeds_due'),
+                ]);
+            }
             if ($booking && $totalAmount < $booking->tokenReceivedAmountInMinorUnits()) {
                 throw ValidationException::withMessages([
                     'booking_id' => __('ui.bookings.token_exceeds_sale'),
@@ -257,7 +264,10 @@ class SaleController extends Controller implements HasMiddleware
             return $sale;
         });
 
-        return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.sale_created'));
+        return redirect()
+            ->route('sales.show', $sale)
+            ->with('success', __('ui.flash.sale_created'))
+            ->with('print_sale_id', $sale->id);
     }
 
     public function show(Sale $sale, Request $request)
@@ -281,8 +291,78 @@ class SaleController extends Controller implements HasMiddleware
             || ($request->user()->can(Permissions::VIEW_PURCHASE)
                 && $request->user()->can(Permissions::VIEW_VEHICLE_PROFIT));
 
+        $filters = $request->validate([
+            'payment_search' => ['nullable', 'string', 'max:255'],
+        ]);
+        $paymentSearch = trim((string) ($filters['payment_search'] ?? ''));
+
+        $payments = Payment::query()
+            ->where(function ($query) use ($sale) {
+                $query->where(function ($q) use ($sale) {
+                    $q->where('payable_type', 'sale')->where('payable_id', $sale->id);
+                })->orWhere(function ($q) use ($sale) {
+                    $q->where('payable_type', 'booking')
+                        ->whereIn('payable_id', $sale->bookings()->pluck('bookings.id'));
+                });
+            })
+            ->with(['creator', 'reversesPayment'])
+            ->when($paymentSearch !== '', function ($query) use ($paymentSearch) {
+                $query->where(function ($query) use ($paymentSearch) {
+                    $query->where('payment_number', 'like', "%{$paymentSearch}%")
+                        ->orWhere('reference', 'like', "%{$paymentSearch}%");
+                });
+            })
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function (Payment $payment) use ($sale) {
+                $salePayments = $sale->payments
+                    ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
+                    ->sortBy(fn (Payment $p) => $p->paid_at?->format('YmdHis') . '-' . $p->id)
+                    ->values();
+                $running = Money::toMinorUnits((string) $sale->total_amount);
+                $previous = $running;
+                $remaining = $running;
+                foreach ($salePayments as $row) {
+                    $previous = $running;
+                    $delta = Money::toMinorUnits((string) $row->amount) * ($row->direction === 'out' ? -1 : 1);
+                    $running = max(0, $running - $delta);
+                    if ((int) $row->id === (int) $payment->id) {
+                        $remaining = $running;
+                        break;
+                    }
+                }
+                return [
+                'id' => $payment->id,
+                'payment_number' => $payment->payment_number,
+                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'amount' => $payment->amount,
+                'payment_type' => $payment->payment_type,
+                'direction' => $payment->direction,
+                'method' => $payment->method,
+                'reference' => $payment->reference,
+                'notes' => $payment->notes,
+                'reversal_reason' => $payment->reversal_reason,
+                'reverses_payment_number' => $payment->reversesPayment?->payment_number,
+                'created_by' => $payment->creator?->name,
+                'previous_due' => Money::fromMinorUnits($previous),
+                'remaining_due' => Money::fromMinorUnits($remaining),
+                ];
+            });
+
         return Inertia::render('Sales/Show', [
-            'sale' => $this->formatSale($sale, true, $canViewProfit),
+            'sale' => $this->formatSale($sale, false, $canViewProfit),
+            'showroom' => [
+                'name' => config('app.name', 'Showroom'),
+                'logo' => asset('images/technofog.png'),
+                'phone' => config('services.showroom.phone', ''),
+                'email' => config('services.showroom.email', ''),
+                'address' => config('services.showroom.address', ''),
+            ],
+            'payments' => $payments,
+            'paymentFilters' => ['payment_search' => $paymentSearch],
             'paymentMethods' => Payment::METHODS,
             'defaultPaidAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
             'canCancel' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_SALE),
@@ -308,7 +388,7 @@ class SaleController extends Controller implements HasMiddleware
             ? Carbon::parse($data['paid_at'], self::TIMEZONE)
             : now(self::TIMEZONE);
 
-        $payments->recordSalePayment(
+        $payment = $payments->recordSalePayment(
             $sale,
             (string) $data['amount'],
             $data['method'],
@@ -318,7 +398,10 @@ class SaleController extends Controller implements HasMiddleware
             $request->user()->id,
         );
 
-        return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.payment_created'));
+        return redirect()
+            ->route('sales.show', $sale)
+            ->with('success', __('ui.flash.payment_created'))
+            ->with('payment_receipt_url', route('sales.payments.receipt', $payment));
     }
 
     public function cancel(Request $request, Sale $sale, SaleService $sales)
@@ -343,19 +426,44 @@ class SaleController extends Controller implements HasMiddleware
         return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.sale_cancelled'));
     }
 
-    public function paymentReceipt(Payment $payment)
+    public function paymentReceipt(Payment $payment, Request $request)
     {
         $this->authorize(Permissions::VIEW_SALE);
-        abort_unless(in_array($payment->payment_type, ['sale', 'sale_refund'], true), 404);
+        abort_unless(in_array($payment->payment_type, [
+            'sale', 'sale_refund', 'sale_reversal', 'sale_refund_reversal', 'booking_token', 'booking_refund',
+        ], true), 404);
 
         $sale = $payment->payable;
+        if ($sale instanceof Booking && $sale->status === 'converted') {
+            $sale = $sale->sale;
+        }
         abort_unless($sale instanceof Sale, 404);
         $payment->load('party', 'vehicle', 'creator');
 
-        return Inertia::render('Sales/PaymentReceipt', [
+        $sale->loadMissing(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments']);
+        $salePayments = $sale->payments
+            ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
+            ->sortBy(fn (Payment $p) => $p->paid_at?->format('YmdHis') . '-' . $p->id)
+            ->values();
+        $total = Money::toMinorUnits($sale->total_amount);
+        $running = $total;
+        $previousDue = $total;
+        $remainingDue = $total;
+        foreach ($salePayments as $p) {
+            $previousDue = $running;
+            $delta = Money::toMinorUnits($p->amount) * ($p->direction === 'out' ? -1 : 1);
+            $running = max(0, $running - $delta);
+            if ((int) $p->id === (int) $payment->id) {
+                $remainingDue = $running;
+                break;
+            }
+        }
+
+        $receipt = [
             'payment' => [
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'direction' => $payment->direction,
@@ -368,18 +476,95 @@ class SaleController extends Controller implements HasMiddleware
             ],
             'sale' => [
                 'invoice_number' => $sale->invoice_number,
+                'sold_at' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'sold_at_display' => $sale->sold_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'customer' => $sale->party?->name,
+                'customer_phone' => $sale->party?->phone,
                 'vehicle' => $sale->vehicle?->title,
+                'brand' => $sale->vehicle?->brand?->name,
+                'model' => $sale->vehicle?->model?->name,
+                'registration_number' => $sale->vehicle?->registration_number,
+                'vehicle_year' => $sale->vehicle?->year,
+                'total_amount' => $sale->total_amount,
+                'paid_amount' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
+                'due_amount' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
+                'previous_due' => Money::fromMinorUnits($previousDue),
+                'remaining_due_after_payment' => Money::fromMinorUnits($remainingDue),
             ],
-        ]);
+            'showroom' => [
+                'name' => config('app.name', 'Technofog'),
+                'phone' => config('services.showroom.phone', ''),
+                'email' => config('services.showroom.email', ''),
+                'address' => config('services.showroom.address', ''),
+                'logo' => asset('images/technofog.png'),
+            ],
+            'printedAt' => now(self::TIMEZONE)->format('Y-m-d H:i'),
+        ];
+
+        return $request->expectsJson()
+            ? response()->json($receipt)
+            : Inertia::render('Sales/PaymentReceipt', $receipt);
     }
 
+    public function verifyReceiptPassword(Request $request, Sale $sale)
+    {
+        $this->authorize(Permissions::VIEW_SALE);
+
+        $request->validate([
+            'password' => ['required', 'current_password'],
+        ]);
+
+        $request->session()->put('sale_receipt_verified.' . $sale->id, true);
+
+        return back();
+    }
+
+    public function receipt(Request $request, Sale $sale)
+    {
+        $this->authorize(Permissions::VIEW_SALE);
+
+        abort_unless($request->session()->pull('sale_receipt_verified.' . $sale->id, false), 403);
+
+        $sale->load([
+            'party',
+            'vehicle.category',
+            'vehicle.brand',
+            'vehicle.model',
+            'payments',
+            'bookings.payments',
+            'creator',
+        ]);
+
+        $canViewProfit = $request->user()->isSuperAdmin()
+            || ($request->user()->can(Permissions::VIEW_PURCHASE)
+                && $request->user()->can(Permissions::VIEW_VEHICLE_PROFIT));
+
+        $saleData = $this->formatSale($sale, false, $canViewProfit);
+
+        $receipt = [
+            'sale' => $saleData,
+            'showroom' => [
+                'name' => config('app.name', 'Technofog'),
+                'phone' => config('services.showroom.phone', ''),
+                'email' => config('services.showroom.email', ''),
+                'address' => config('services.showroom.address', ''),
+                'logo' => asset('images/technofog.png'),
+            ],
+            'printedAt' => now(self::TIMEZONE)->format('Y-m-d H:i'),
+            'printedBy' => $request->user()->name,
+        ];
+
+        return $request->expectsJson()
+            ? response()->json($receipt)
+            : Inertia::render('Sales/Receipt', $receipt);
+    }
     private function formatVehicleOption(Vehicle $vehicle): array
     {
         return [
             'id' => $vehicle->id,
             'title' => $vehicle->title,
             'price' => $vehicle->price,
+            'price_note' => $vehicle->price_note,
             'year' => $vehicle->year,
             'registration_number' => $vehicle->registration_number,
             'category' => $vehicle->category?->name,
@@ -398,6 +583,7 @@ class SaleController extends Controller implements HasMiddleware
             'id' => $sale->id,
             'invoice_number' => $sale->invoice_number,
             'sold_at' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'sold_at_display' => $sale->sold_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
             'sale_price' => $sale->sale_price,
             'discount' => $sale->discount,
             'total_amount' => $sale->total_amount,
@@ -447,6 +633,7 @@ class SaleController extends Controller implements HasMiddleware
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'direction' => $payment->direction,

@@ -5,7 +5,7 @@ import InputError from "@/Components/InputError.vue";
 import PageHeader from "@/Components/PageHeader.vue";
 import VehicleSearchSelect from "@/Components/VehicleSearchSelect.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
 import { vehicleDisplayName } from "@/utils/vehicleDisplay";
 
@@ -33,6 +33,30 @@ const form = useForm({
 const selectedVehicle = computed(() =>
     props.vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)),
 );
+
+const hasPositivePrice = (value) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0;
+};
+
+watch(
+    () => form.vehicle_id,
+    (vehicleId) => {
+        form.clearErrors("purchase_price");
+        const vehicle = props.vehicles.find((item) => String(item.id) === String(vehicleId));
+        if (!vehicle) {
+            form.purchase_price = "";
+            return;
+        }
+        if (hasPositivePrice(vehicle.purchase_price)) {
+            form.purchase_price = String(vehicle.purchase_price);
+        } else {
+            form.purchase_price = "";
+            form.setError("purchase_price", t("purchases.vehicle_purchase_price_missing"));
+        }
+    },
+    { immediate: true },
+);
 const totalAmount = computed(
     () =>
         (Number(form.purchase_price) || 0) +
@@ -49,8 +73,13 @@ const formatMoney = (value) =>
     }).format(Number(value || 0));
 
 const submit = () => {
+    form.clearErrors("vehicle_id", "purchase_price");
     if (!form.vehicle_id) {
         form.setError("vehicle_id", t("purchases.vehicle_required"));
+        return;
+    }
+    if (!hasPositivePrice(form.purchase_price)) {
+        form.setError("purchase_price", t("purchases.vehicle_purchase_price_missing"));
         return;
     }
 
@@ -134,7 +163,8 @@ const submit = () => {
                     </div>
                     <div>
                         <label for="purchase-price" class="theme-form-label">{{ t("purchases.purchase_price") }}</label>
-                        <input id="purchase-price" v-model="form.purchase_price" type="number" min="0" step="0.01" class="theme-form-input w-full" required />
+                        <input id="purchase-price" v-model="form.purchase_price" type="number" min="0" step="0.01" class="theme-form-input w-full bg-slate-50 dark:bg-slate-800/60" readonly />
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("purchases.auto_filled_from_vehicle") }}</p>
                         <InputError :message="form.errors.purchase_price" class="mt-1" />
                     </div>
                     <div>

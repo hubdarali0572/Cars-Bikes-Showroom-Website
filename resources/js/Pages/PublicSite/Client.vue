@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
@@ -64,12 +64,12 @@ const rotating = computed(() => [
 
 const rotIndex = ref(0);
 
-const heroStats = [
-    { value: 1200, suffix: "+", label: "Vehicles sold" },
-    { value: 850, suffix: "+", label: "Happy clients" },
-    { value: 15, suffix: "+", label: "Years of trust" },
-];
-const counters = reactive(heroStats.value.map(() => 0));
+const heroStats = computed(() => [
+    { value: 1200, suffix: "+", label: t("site.home.stat_vehicles_sold") },
+    { value: 850, suffix: "+", label: t("site.home.stat_happy_clients") },
+    { value: 15, suffix: "+", label: t("site.home.stat_years_trust") },
+]);
+const counters = reactive([0, 0, 0]);
 
 /* ---- Hero image slideshow (fades, changes every 5 seconds) ---- */
 const heroImages = [
@@ -407,7 +407,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                         <span
                                             aria-hidden="true"
                                             class="pointer-events-none absolute -top-3 right-4 font-serif text-[110px] leading-none text-[#0870bd]/10 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 group-hover:text-[#0870bd]/20"
-                                            >”</span
+                                            >â€</span
                                         >
 
                                         <!-- Logo, name, stars -->
@@ -474,7 +474,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                                         :style="{
                                                             animationDelay: `${n * 70}ms`,
                                                         }"
-                                                        >★</span
+                                                        >â˜…</span
                                                     >
                                                 </div>
                                             </div>

@@ -463,11 +463,13 @@ const totalGalleryCount = computed(() => existingGallery.value.length + newGalle
                     </div>
 
                     <div class="flex flex-col md:col-span-3">
-                        <InputLabel for="vehicle-price-note" :value="t('vehicles.sale_price')" class="theme-form-label" />
+                        <InputLabel for="vehicle-sale-price" :value="t('vehicles.sale_price')" class="theme-form-label" />
                         <input
-                            id="vehicle-price-note"
+                            id="vehicle-sale-price"
                             v-model="form.price_note"
-                            type="text"
+                            type="number"
+                            min="0"
+                            step="0.01"
                             class="theme-form-input"
                             :placeholder="t('vehicles.placeholder_price_note')"
                         />

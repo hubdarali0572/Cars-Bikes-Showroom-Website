@@ -79,12 +79,12 @@ const rotating = computed(() => [
 const rotIndex = ref(0);
 
 
-const heroStats = [
-    { value: 1200, suffix: "+", label: "Vehicles Featured" },
-    { value: 850, suffix: "+", label: "Happy Customers" },
-    { value: 15, suffix: "+", label: "Years of Excellence" },
-];
-const counters = reactive(heroStats.value.map(() => 0));
+const heroStats = computed(() => [
+    { value: 1200, suffix: "+", label: t("site.home.stat_vehicles_sold") },
+    { value: 850, suffix: "+", label: t("site.home.stat_happy_clients") },
+    { value: 15, suffix: "+", label: t("site.home.stat_years_trust") },
+]);
+const counters = reactive([0, 0, 0]);
 const heroImages = [
     "/images/galleryimage87 (1).jpeg",
     "/images/galleryimage87 (2).jpeg",

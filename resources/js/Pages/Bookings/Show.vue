@@ -2,7 +2,11 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
 import InputError from "@/Components/InputError.vue";
-import { Head, Link, useForm } from "@inertiajs/vue3";
+import PageHeader from "@/Components/PageHeader.vue";
+import TransactionReceipt from "@/Components/TransactionReceipt.vue";
+import { printConfirmedBookingReceipt } from "@/printing/receiptDocument";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { Head, Link, router, useForm } from "@inertiajs/vue3";
 import { useI18n } from "@/composables/useI18n";
 
 const props = defineProps({
@@ -11,17 +15,125 @@ const props = defineProps({
     canCancel: { type: Boolean, default: false },
     canResolveToken: { type: Boolean, default: false },
     canConvert: { type: Boolean, default: false },
+    paymentFilters: { type: Object, default: () => ({ payment_search: "" }) },
 });
 
 const { t } = useI18n();
+const printTarget = ref(null);
+const showPrintConfirm = ref(false);
+const printing = ref(false);
+const printError = ref("");
+const receiptData = ref(null);
+const receiptSource = ref(null);
+const paymentSearch = ref(props.paymentFilters.payment_search || "");
+let searchTimer = null;
+const applyPaymentSearch = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        router.get(route("bookings.show", props.booking.id), { payment_search: paymentSearch.value || undefined }, {
+            preserveScroll: true, preserveState: true, replace: true,
+        });
+    }, 250);
+};
+const clearPaymentSearch = () => {
+    clearTimeout(searchTimer);
+    paymentSearch.value = "";
+    router.get(route("bookings.show", props.booking.id), {}, { preserveScroll: true, preserveState: true, replace: true });
+};
+watch(() => props.paymentFilters.payment_search, (value) => { paymentSearch.value = value || ""; });
+onBeforeUnmount(() => clearTimeout(searchTimer));
+const receipt = computed(() => {
+    if (!receiptData.value) return null;
+    const booking = receiptData.value.booking;
+    const payment = receiptData.value.payment;
+    return {
+        heading: payment ? t("sales.payment_receipt_title") : t("bookings.receipt"),
+        referenceLabel: t("bookings.number"),
+        invoiceNumber: booking.booking_number,
+        dateLabel: t("bookings.date"),
+        invoiceDate: booking.booked_at_display || booking.booked_at,
+        partyLabel: t("bookings.customer"),
+        party: booking.party,
+        vehicle: booking.vehicle,
+        totalLabel: t("bookings.token_amount"),
+        total: booking.token_amount,
+        paidLabel: t("bookings.token_received"),
+        paid: booking.token_received,
+        details: [
+            { label: t("bookings.expiry"), value: booking.expires_at_display || booking.expires_at },
+            { label: t("sales.status"), value: t(`bookings.statuses.${booking.status}`) },
+            ...(payment?.reverses_payment_number ? [{
+                label: t("payments.reverses_payment"), value: payment.reverses_payment_number,
+            }] : []),
+        ],
+        payment: payment ? {
+            number: payment.payment_number,
+            type: t(`payments.types.${payment.payment_type}`),
+            date: payment.paid_at_display || payment.paid_at,
+            method: t(`purchases.methods.${payment.method}`),
+            reference: payment.reference,
+            amount: payment.amount,
+        } : null,
+        notes: payment
+            ? [payment.notes, payment.reversal_reason].filter(Boolean).join("\n")
+            : booking.notes,
+        preparedBy: payment?.created_by || booking.created_by,
+    };
+});
+const askPrint = (payment = null) => {
+    printTarget.value = { payment };
+    printError.value = "";
+    showPrintConfirm.value = true;
+};
+const confirmPrint = async () => {
+    if (printing.value || !printTarget.value) return;
+    printing.value = true;
+    printError.value = "";
+    try {
+        await printConfirmedBookingReceipt({
+            url: route("bookings.receipt", props.booking.id),
+            bookingId: props.booking.id,
+            paymentId: printTarget.value.payment?.id ?? null,
+            renderReceipt: async (data) => { receiptData.value = data; await nextTick(); },
+            getSource: () => receiptSource.value?.querySelector(".transaction-receipt"),
+        });
+        showPrintConfirm.value = false;
+    } catch {
+        printError.value = "Unable to load or print this receipt. Please try again.";
+    } finally {
+        printing.value = false;
+    }
+};
+const cancelPrint = () => {
+    if (printing.value) return;
+    showPrintConfirm.value = false;
+    printTarget.value = null;
+    printError.value = "";
+};
 const cancelForm = useForm({ reason: "", refund_method: "cash", refund_reference: "" });
+const showCancelModal = ref(false);
 const resolutionForm = useForm({ resolution: "refund", reason: "", method: "cash", reference: "" });
 const formatMoney = (value) =>
     new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 2 }).format(Number(value || 0));
+const openCancelModal = () => {
+    cancelForm.clearErrors();
+    cancelForm.reset();
+    showCancelModal.value = true;
+};
+const closeCancelModal = () => {
+    if (cancelForm.processing) return;
+    showCancelModal.value = false;
+    cancelForm.clearErrors();
+};
 const cancelBooking = () => {
-    if (window.confirm(t("bookings.cancel_warning"))) {
-        cancelForm.post(route("bookings.cancel", props.booking.id), { preserveScroll: true });
-    }
+    if (cancelForm.processing) return;
+    cancelForm.post(route("bookings.cancel", props.booking.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            showCancelModal.value = false;
+            cancelForm.reset();
+        },
+    });
 };
 const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", props.booking.id), { preserveScroll: true });
 </script>
@@ -29,38 +141,88 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
 <template>
     <AuthenticatedLayout>
         <Head :title="booking.booking_number" />
-        <FlashMessage />
-        <div class="print:hidden mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h1 class="theme-page-title">{{ t("bookings.number") }} {{ booking.booking_number }}</h1>
-                <p class="theme-page-subtitle">{{ t(`bookings.statuses.${booking.status}`) }}</p>
-            </div>
+        <PageHeader :title="booking.booking_number" :subtitle="t(`bookings.statuses.${booking.status}`)" class="print:hidden">
             <div class="flex flex-wrap gap-2">
-                <Link :href="route('bookings.index')" class="theme-btn-secondary">{{ t("common.back") }}</Link>
-                <Link v-if="canConvert && booking.status === 'active'" :href="route('sales.create', { booking: booking.id })" class="theme-btn-primary">{{ t("bookings.convert_to_sale") }}</Link>
+                <Link :href="route('bookings.index')" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs">{{ t("common.back") }}</Link>
+                <Link v-if="canConvert && booking.status === 'active'" :href="route('sales.create', { booking: booking.id })" class="theme-btn-primary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs">{{ t("bookings.convert_to_sale") }}</Link>
+                <button v-if="canCancel" type="button" class="theme-btn-danger !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="openCancelModal">{{ t("bookings.confirm_cancel") }}</button>
+            </div>
+        </PageHeader>
+        <FlashMessage />
+
+        <div class="row g-4 print:hidden">
+            <div class="col-12 col-md-4">
+                <section class="theme-table-card overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
+                        <h2 class="text-sm font-semibold">{{ t("bookings.number") }}</h2>
+                        <span class="text-xs text-slate-500">{{ booking.booking_number }}</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div class="px-3 py-2.5">
+                            <p class="mb-1 text-[11px] font-semibold uppercase text-slate-500">{{ t("bookings.vehicle") }}</p>
+                            <p class="text-sm font-semibold">{{ booking.vehicle?.title || "-" }}</p>
+                            <p v-if="booking.vehicle?.registration_number" class="text-xs text-slate-500">{{ t("vehicles.registration_number") }}: {{ booking.vehicle.registration_number }}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 px-3 py-2.5">
+                            <div><p class="text-[11px] text-slate-500">{{ t("bookings.date") }}</p><p class="text-sm font-medium">{{ booking.booked_at_display || booking.booked_at }}</p></div>
+                            <div><p class="text-[11px] text-slate-500">{{ t("bookings.customer") }}</p><p class="text-sm font-medium">{{ booking.party?.name || "-" }}</p><p class="text-xs text-slate-500">{{ booking.party?.phone || "-" }}</p></div>
+                        </div>
+                        <div class="px-3 py-2.5">
+                            <p class="text-[11px] text-slate-500">{{ t("bookings.expiry") }}</p>
+                            <p class="text-sm font-medium">{{ booking.expires_at_display || booking.expires_at }}</p>
+                            <div class="mt-2 flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ t("bookings.token_amount") }}</span><span class="font-semibold">{{ formatMoney(booking.token_amount) }}</span></div>
+                            <div class="mt-1.5 flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ t("bookings.token_received") }}</span><span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ formatMoney(booking.token_received) }}</span></div>
+                        </div>
+                        <div v-if="booking.sale_invoice || booking.notes" class="px-3 py-2.5 text-sm">
+                            <p v-if="booking.sale_invoice">{{ t("bookings.converted_sale") }}: {{ booking.sale_invoice }}</p>
+                            <p v-if="booking.notes" class="whitespace-pre-line">{{ booking.notes }}</p>
+                        </div>
+                        <div class="px-3 py-2.5">
+                            <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="askPrint()">{{ t("bookings.print_receipt") }}</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-md-8">
+                <section class="theme-table-card overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                        <h2 class="text-sm font-semibold">{{ t("bookings.payment_history") }}</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                        <input v-model="paymentSearch" type="search" class="theme-form-input !h-8 max-w-xs flex-1 rounded border-slate-300 bg-white text-xs dark:border-slate-700 dark:bg-slate-800" :placeholder="t('pagination.search_by_reference')" :aria-label="t('pagination.search_by_reference')" @input="applyPaymentSearch" @keydown.enter.prevent="applyPaymentSearch" />
+                        <button v-if="paymentSearch" type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="clearPaymentSearch">{{ t("common.clear") }}</button>
+                    </div>
+                    <div class="theme-table-wrap">
+                        <table class="theme-table">
+                            <thead><tr class="theme-table-header">
+                                <th class="theme-table-header-cell">{{ t("bookings.date") }}</th>
+                                <th class="theme-table-header-cell">{{ t("bookings.payment_number") }}</th>
+                                <th class="theme-table-header-cell">{{ t("bookings.payment_method") }}</th>
+                                <th class="theme-table-header-cell text-end">{{ t("bookings.amount") }}</th>
+                                <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">{{ t("common.actions") }}</th>
+                            </tr></thead>
+                            <tbody class="theme-table-divide">
+                                <tr v-for="payment in booking.payments || []" :key="payment.id" class="theme-table-row">
+                                    <td class="theme-table-cell whitespace-nowrap">{{ payment.paid_at_display || payment.paid_at }}</td>
+                                    <td class="theme-table-cell"><div class="font-medium">{{ payment.payment_number }}</div><div class="text-xs text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
+                                    <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
+                                    <td class="theme-table-cell text-end font-semibold" :class="payment.direction === 'out' ? 'text-red-600' : 'text-emerald-700'">{{ formatMoney(payment.amount) }}</td>
+                                    <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
+                                        <div class="theme-table-actions justify-center">
+                                            <button type="button" class="theme-table-action-btn theme-table-action-view" :title="t('bookings.print_receipt')" :aria-label="t('bookings.print_receipt')" @click="askPrint(payment)">
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" /></svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr v-if="!booking.payments?.length"><td colspan="5" class="theme-table-empty">{{ t("bookings.no_payments") }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
             </div>
         </div>
-
-        <section class="theme-table-card p-5">
-            <div class="grid gap-5 sm:grid-cols-2">
-                <div>
-                    <p class="theme-form-label">{{ t("bookings.vehicle") }}</p>
-                    <p class="mt-1 font-semibold">{{ booking.vehicle?.title || "-" }}</p>
-                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ [booking.vehicle?.category, booking.vehicle?.brand, booking.vehicle?.model, booking.vehicle?.year, booking.vehicle?.registration_number].filter(Boolean).join(" · ") }}</p>
-                </div>
-                <div>
-                    <p class="theme-form-label">{{ t("bookings.customer") }}</p>
-                    <p class="mt-1 font-semibold">{{ booking.party?.name || "-" }}</p>
-                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ booking.party?.phone || "-" }}</p>
-                </div>
-                <div><p class="theme-form-label">{{ t("bookings.date") }}</p><p class="mt-1">{{ booking.booked_at }}</p></div>
-                <div><p class="theme-form-label">{{ t("bookings.expiry") }}</p><p class="mt-1">{{ booking.expires_at }}</p></div>
-                <div><p class="theme-form-label">{{ t("bookings.token_amount") }}</p><p class="mt-1 font-semibold">{{ formatMoney(booking.token_amount) }}</p></div>
-                <div><p class="theme-form-label">{{ t("bookings.token_received") }}</p><p class="mt-1 font-semibold">{{ formatMoney(booking.token_received) }}</p></div>
-                <div v-if="booking.sale_invoice"><p class="theme-form-label">{{ t("bookings.converted_sale") }}</p><p class="mt-1">{{ booking.sale_invoice }}</p></div>
-                <div v-if="booking.notes" class="sm:col-span-2"><p class="theme-form-label">{{ t("bookings.notes") }}</p><p class="mt-1 whitespace-pre-line">{{ booking.notes }}</p></div>
-            </div>
-        </section>
 
         <section v-if="booking.token_resolution" class="theme-table-card mt-4 p-5">
             <h2 class="theme-form-section-title">{{ t("bookings.token_resolution") }}</h2>
@@ -73,31 +235,6 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
             <h2 class="theme-form-section-title">{{ t("bookings.statuses.cancelled") }}</h2>
             <p class="mt-2 text-sm">{{ booking.cancelled_at }} · {{ booking.cancelled_by || "-" }}</p>
             <p class="mt-2 whitespace-pre-line text-sm">{{ booking.cancellation_reason }}</p>
-        </section>
-
-        <section class="theme-table-card mt-4">
-            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("bookings.payment_history") }}</h2></div>
-            <div class="theme-table-wrap">
-                <table class="theme-table">
-                    <thead><tr class="theme-table-header">
-                        <th class="theme-table-header-cell">{{ t("bookings.payment_number") }}</th>
-                        <th class="theme-table-header-cell">{{ t("bookings.date") }}</th>
-                        <th class="theme-table-header-cell">{{ t("bookings.payment_method") }}</th>
-                        <th class="theme-table-header-cell text-end">{{ t("bookings.amount") }}</th>
-                        <th class="theme-table-header-cell">{{ t("bookings.receipt") }}</th>
-                    </tr></thead>
-                    <tbody class="theme-table-divide">
-                        <tr v-for="payment in booking.payments" :key="payment.id" class="theme-table-row">
-                            <td class="theme-table-cell">{{ payment.payment_number }}</td>
-                            <td class="theme-table-cell">{{ payment.paid_at }}</td>
-                            <td class="theme-table-cell">{{ t(`payments.types.${payment.payment_type}`) }} · {{ t(`purchases.methods.${payment.method}`) }}</td>
-                            <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(payment.amount) }}</td>
-                            <td class="theme-table-cell"><Link :href="route('payments.receipt', payment.id)" class="theme-table-action-btn hover:text-sky-600">{{ t("bookings.print_receipt") }}</Link></td>
-                        </tr>
-                        <tr v-if="booking.payments.length === 0"><td colspan="5" class="theme-table-empty">{{ t("bookings.no_payments") }}</td></tr>
-                    </tbody>
-                </table>
-            </div>
         </section>
 
         <section v-if="canResolveToken" class="theme-form-card print:hidden mt-4">
@@ -132,9 +269,12 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
             </form>
         </section>
 
-        <section v-if="canCancel" class="theme-form-card print:hidden mt-4">
-            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("bookings.cancel_booking") }}</h2></div>
-            <form class="theme-form-body space-y-3" @submit.prevent="cancelBooking">
+        <div v-if="showCancelModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog" aria-modal="true" aria-labelledby="cancel-booking-title">
+            <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-900">
+                <div class="border-b border-slate-200 px-4 py-3 text-center dark:border-slate-700">
+                    <h2 id="cancel-booking-title" class="text-base font-semibold">{{ t("bookings.confirm_cancel") }}</h2>
+                </div>
+            <form class="space-y-3 p-4" @submit.prevent="cancelBooking">
                 <p class="text-sm text-amber-700 dark:text-amber-300">{{ t("bookings.cancel_warning") }}</p>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
@@ -154,10 +294,27 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                     <textarea id="booking-cancel-reason" v-model="cancelForm.reason" rows="2" class="theme-form-input w-full" required />
                     <InputError :message="cancelForm.errors.reason || cancelForm.errors.booking" class="mt-1" />
                 </div>
-                <div class="flex justify-end">
+                <div class="flex justify-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+                    <button type="button" class="theme-btn-secondary" :disabled="cancelForm.processing" @click="closeCancelModal">{{ t("common.cancel") }}</button>
                     <button type="submit" class="theme-btn-danger" :disabled="cancelForm.processing">{{ t("bookings.confirm_cancel") }}</button>
                 </div>
             </form>
-        </section>
+            </div>
+        </div>
+        <div v-if="receipt" ref="receiptSource" class="hidden" aria-hidden="true">
+            <TransactionReceipt :showroom="receiptData.showroom" :receipt="receipt" />
+        </div>
+
+        <div v-if="showPrintConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900">
+                <h2 class="text-lg font-semibold">{{ t("bookings.print_receipt") }}</h2>
+                <p class="mt-2 text-sm">{{ t("common.print_confirmation") }}</p>
+                <p v-if="printError" class="mt-2 text-sm text-red-600" role="alert">{{ printError }}</p>
+                <div class="mt-5 flex justify-center gap-2">
+                    <button type="button" class="theme-btn-secondary" :disabled="printing" @click="cancelPrint">{{ t("common.no") }}</button>
+                    <button type="button" class="theme-btn-primary" :disabled="printing" @click="confirmPrint">{{ printing ? t("common.loading") : t("common.yes") }}</button>
+                </div>
+            </div>
+        </div>
     </AuthenticatedLayout>
 </template>

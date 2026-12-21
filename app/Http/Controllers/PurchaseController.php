@@ -114,7 +114,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 Rule::exists('parties', 'id')->where('is_supplier', true),
             ],
             'purchased_at' => ['required', 'date'],
-            'purchase_price' => ['required', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'purchase_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'additional_charges' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'initial_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'payment_method' => ['nullable', Rule::in(Payment::METHODS)],
@@ -123,22 +123,9 @@ class PurchaseController extends Controller implements HasMiddleware
             'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
-        $purchasePrice = Money::toMinorUnits($data['purchase_price']);
         $additionalCharges = Money::toMinorUnits($data['additional_charges'] ?? '0');
-        $totalAmount = $purchasePrice + $additionalCharges;
         $initialPayment = Money::toMinorUnits($data['initial_payment'] ?? '0');
 
-        if ($totalAmount > Money::toMinorUnits('9999999999.99')) {
-            throw ValidationException::withMessages([
-                'purchase_price' => __('ui.purchases.total_exceeds_limit'),
-            ]);
-        }
-
-        if ($initialPayment > $totalAmount) {
-            throw ValidationException::withMessages([
-                'initial_payment' => __('validation.custom.payment.exceeds_due'),
-            ]);
-        }
         if ($initialPayment > 0 && empty($data['payment_method'])) {
             throw ValidationException::withMessages([
                 'payment_method' => __('validation.required', ['attribute' => __('ui.purchases.payment_method')]),
@@ -148,13 +135,33 @@ class PurchaseController extends Controller implements HasMiddleware
         $purchasedAt = Carbon::parse($data['purchased_at'], self::TIMEZONE);
         $bookings->expireDueBookings();
 
-        $purchase = DB::transaction(function () use ($data, $purchasePrice, $additionalCharges, $totalAmount, $initialPayment, $purchasedAt, $payments, $bookings, $request) {
+        $purchase = DB::transaction(function () use ($data, $additionalCharges, $initialPayment, $purchasedAt, $payments, $bookings, $request) {
             $vehicle = Vehicle::query()->whereKey($data['vehicle_id'])->lockForUpdate()->firstOrFail();
             if ($vehicle->status !== 'available'
                 || $bookings->hasActiveBookingForVehicle($vehicle->id)
                 || Purchase::query()->where('vehicle_id', $vehicle->id)->exists()) {
                 throw ValidationException::withMessages([
                     'vehicle_id' => __('ui.purchases.vehicle_already_purchased'),
+                ]);
+            }
+
+            $vehiclePurchasePrice = $vehicle->purchase_price;
+            if ($vehiclePurchasePrice === null || (float) $vehiclePurchasePrice <= 0) {
+                throw ValidationException::withMessages([
+                    'purchase_price' => __('ui.purchases.vehicle_purchase_price_missing'),
+                ]);
+            }
+
+            $purchasePrice = Money::toMinorUnits((string) $vehiclePurchasePrice);
+            $totalAmount = $purchasePrice + $additionalCharges;
+            if ($totalAmount > Money::toMinorUnits('9999999999.99')) {
+                throw ValidationException::withMessages([
+                    'purchase_price' => __('ui.purchases.total_exceeds_limit'),
+                ]);
+            }
+            if ($initialPayment > $totalAmount) {
+                throw ValidationException::withMessages([
+                    'initial_payment' => __('validation.custom.payment.exceeds_due'),
                 ]);
             }
 
@@ -208,20 +215,81 @@ class PurchaseController extends Controller implements HasMiddleware
         return redirect()->route('purchases.show', $purchase)->with('success', __('ui.flash.purchase_created'));
     }
 
-    public function show(Purchase $purchase)
+    public function show(Request $request, Purchase $purchase)
     {
         $this->authorize(Permissions::VIEW_PURCHASE);
+        $filters = $request->validate([
+            'payment_search' => ['nullable', 'string', 'max:255'],
+        ]);
+        $paymentSearch = trim((string) ($filters['payment_search'] ?? ''));
+
         $purchase->load([
             'party',
             'vehicle.category',
             'vehicle.brand',
             'vehicle.model',
-            'payments.creator',
-            'payments.reversesPayment',
         ]);
 
+        $payments = Payment::query()
+            ->where('payable_type', 'purchase')
+            ->where('payable_id', $purchase->id)
+            ->with(['creator', 'reversesPayment'])
+            ->when($paymentSearch !== '', function ($query) use ($paymentSearch) {
+                $query->where(function ($query) use ($paymentSearch) {
+                    $query->where('payment_number', 'like', "%{$paymentSearch}%")
+                        ->orWhere('reference', 'like', "%{$paymentSearch}%");
+                });
+            })
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function (Payment $payment) use ($purchase) {
+                $payments = $purchase->payments()->orderBy('paid_at')->orderBy('id')->get(['id', 'amount', 'payment_type', 'direction']);
+                $running = Money::toMinorUnits((string) $purchase->total_amount);
+                $previous = $running;
+                $remaining = $running;
+                foreach ($payments as $row) {
+                    $previous = $running;
+                    $delta = ($row->direction === 'out' && $row->payment_type === 'purchase')
+                        ? Money::toMinorUnits((string) $row->amount)
+                        : -Money::toMinorUnits((string) $row->amount);
+                    $running = max(0, $running - $delta);
+                    if ((int) $row->id === (int) $payment->id) {
+                        $remaining = $running;
+                        break;
+                    }
+                }
+                return [
+                'id' => $payment->id,
+                'payment_number' => $payment->payment_number,
+                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'amount' => $payment->amount,
+                'payment_type' => $payment->payment_type,
+                'direction' => $payment->direction,
+                'method' => $payment->method,
+                'reference' => $payment->reference,
+                'notes' => $payment->notes,
+                'reversal_reason' => $payment->reversal_reason,
+                'reverses_payment_number' => $payment->reversesPayment?->payment_number,
+                'created_by' => $payment->creator?->name,
+                'previous_due' => Money::fromMinorUnits($previous),
+                'remaining_due' => Money::fromMinorUnits($remaining),
+                ];
+            });
+
         return Inertia::render('Purchases/Show', [
-            'purchase' => $this->formatPurchase($purchase, true),
+            'purchase' => $this->formatPurchase($purchase, false),
+            'showroom' => [
+                'name' => config('app.name', 'Showroom'),
+                'logo' => asset('images/technofog.png'),
+                'phone' => config('showroom.phone'),
+                'email' => config('showroom.email'),
+                'address' => config('showroom.address'),
+            ],
+            'payments' => $payments,
+            'paymentFilters' => ['payment_search' => $paymentSearch],
             'paymentMethods' => Payment::METHODS,
             'defaultPaidAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
         ]);
@@ -243,7 +311,7 @@ class PurchaseController extends Controller implements HasMiddleware
             ? Carbon::parse($data['paid_at'], self::TIMEZONE)
             : now(self::TIMEZONE);
 
-        $payments->recordPurchasePayment(
+        $payment = $payments->recordPurchasePayment(
             $purchase,
             (string) $data['amount'],
             $data['method'],
@@ -253,49 +321,108 @@ class PurchaseController extends Controller implements HasMiddleware
             $request->user()->id,
         );
 
-        return redirect()->route('purchases.show', $purchase)->with('success', __('ui.flash.payment_created'));
+        return redirect()->route('purchases.show', $purchase)
+            ->with('success', __('ui.flash.payment_created'))
+            ->with('payment_receipt_url', route('purchases.payments.receipt', $payment));
     }
 
-    public function paymentReceipt(Payment $payment)
+    public function paymentReceipt(Payment $payment, Request $request)
     {
         $this->authorize(Permissions::VIEW_PURCHASE);
 
-        abort_unless($payment->payment_type === 'purchase' && $payment->direction === 'out', 404);
+        abort_unless(
+            ($payment->payment_type === 'purchase' && $payment->direction === 'out')
+            || ($payment->payment_type === 'purchase_reversal' && $payment->direction === 'in'),
+            404,
+        );
         $purchase = $payment->payable;
         abort_unless($purchase instanceof Purchase, 404);
-        $payment->load('party', 'vehicle', 'creator');
+        $payment->load('party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'creator');
+        $purchase->loadMissing('party', 'vehicle.category', 'vehicle.brand', 'vehicle.model');
 
-        return Inertia::render('Purchases/PaymentReceipt', [
+        $amount = Money::toMinorUnits((string) $payment->amount);
+        $purchasePayments = $purchase->payments()
+            ->where(function ($q) {
+                $q->where('payment_type', 'purchase')->where('direction', 'out')
+                    ->orWhere(fn ($r) => $r->where('payment_type', 'purchase_reversal')->where('direction', 'in'));
+            })
+            ->orderBy('paid_at')
+            ->orderBy('id')
+            ->get(['id', 'amount', 'payment_type', 'direction']);
+
+        $runningDue = Money::toMinorUnits((string) $purchase->total_amount);
+        $previousDue = $runningDue;
+        $remainingDue = $runningDue;
+        $found = false;
+        foreach ($purchasePayments as $row) {
+            $rowAmount = Money::toMinorUnits((string) $row->amount);
+            $delta = ($row->direction === 'out' && $row->payment_type === 'purchase') ? $rowAmount : -$rowAmount;
+            $before = $runningDue;
+            $after = max(0, $runningDue - $delta);
+            if ((int) $row->id === (int) $payment->id) {
+                $previousDue = $before;
+                $remainingDue = $after;
+                $found = true;
+                break;
+            }
+            $runningDue = $after;
+        }
+        if (!$found) {
+            $previousDue = $purchase->dueAmountInMinorUnits();
+            $remainingDue = max(0, $previousDue - $amount);
+        }
+
+        $receipt = [
             'payment' => [
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
+                'payment_type' => $payment->payment_type,
                 'method' => $payment->method,
                 'reference' => $payment->reference,
                 'notes' => $payment->notes,
+                'reversal_reason' => $payment->reversal_reason,
                 'created_by' => $payment->creator?->name,
+            ],
+            'showroom' => [
+                'name' => config('app.name', 'Showroom'),
+                'logo' => asset('images/technofog.png'),
+                'phone' => config('showroom.phone'),
+                'email' => config('showroom.email'),
+                'address' => config('showroom.address'),
             ],
             'purchase' => [
                 'invoice_number' => $purchase->invoice_number,
+                'purchased_at' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'purchased_at_display' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'supplier' => $purchase->party?->name,
+                'supplier_phone' => $purchase->party?->phone,
+                'supplier_address' => $purchase->party?->address,
                 'vehicle' => $purchase->vehicle?->title,
+                'vehicle_registration' => $purchase->vehicle?->registration_number,
+                'vehicle_brand' => $purchase->vehicle?->brand?->name,
+                'vehicle_model' => $purchase->vehicle?->model?->name,
+                'vehicle_year' => $purchase->vehicle?->year,
+                'total_amount' => $purchase->total_amount,
+                'paid_amount' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
+                'due_amount' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
+                'previous_due' => Money::fromMinorUnits($previousDue),
+                'remaining_due' => Money::fromMinorUnits($remainingDue),
             ],
-        ]);
+        ];
+
+        return $request->expectsJson()
+            ? response()->json($receipt)
+            : Inertia::render('Purchases/PaymentReceipt', $receipt);
     }
-
-    public function downloadAttachment(Purchase $purchase)
-    {
-        $this->authorize(Permissions::VIEW_PURCHASE);
-        abort_unless($purchase->attachment_path && Storage::disk('local')->exists($purchase->attachment_path), 404);
-
-        return Storage::disk('local')->download($purchase->attachment_path);
-    }
-
     private function formatVehicleOption(Vehicle $vehicle): array
     {
         return [
             'id' => $vehicle->id,
             'title' => $vehicle->title,
+            'price' => $vehicle->price,
+            'purchase_price' => $vehicle->purchase_price,
             'year' => $vehicle->year,
             'registration_number' => $vehicle->registration_number,
             'category' => $vehicle->category?->name,
@@ -313,6 +440,7 @@ class PurchaseController extends Controller implements HasMiddleware
             'id' => $purchase->id,
             'invoice_number' => $purchase->invoice_number,
             'purchased_at' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'purchased_at_display' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
             'purchase_price' => $purchase->purchase_price,
             'additional_charges' => $purchase->additional_charges,
             'total_amount' => $purchase->total_amount,
@@ -341,6 +469,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'direction' => $payment->direction,

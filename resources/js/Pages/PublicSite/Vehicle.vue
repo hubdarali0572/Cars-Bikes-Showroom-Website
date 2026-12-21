@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
@@ -82,7 +82,7 @@ const heroStats = computed(() => [
     { value: 850, suffix: "+", label: t("site.home.stat_happy_clients") },
     { value: 15, suffix: "+", label: t("site.home.stat_years_trust") },
 ]);
-const counters = reactive(heroStats.value.map(() => 0));
+const counters = reactive([0, 0, 0]);
 
 /* ---- Hero image slideshow (fades, changes every 10 seconds) ---- */
 const heroImages = [
@@ -515,7 +515,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     activeModelId = null;
                                 "
                             >
-                                All
+                                {{ t('site.home.all') }}
                             </button>
                             <button
                                 v-for="c in categoriesList"
@@ -592,7 +592,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     loading="lazy"
                                     class="h-full w-full object-contain object-center p-3 transition duration-500"
                                     :class="
-                                        v.status === 'Sold' ? 'grayscale' : ''
+                                        v.status === 'sold' ? 'grayscale' : ''
                                     "
                                     @error="
                                         (e) => {
@@ -611,7 +611,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                             (v.status || '').toLowerCase()
                                         ]
                                     "
-                                    >{{ v.status }}</span
+                                    >{{ localizedValue(v.status, 'status') }}</span
                                 >
                                 <span
                                     class="absolute right-3 top-3 rounded bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#02101c] shadow sm:text-xs"
@@ -621,7 +621,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                 <template v-if="v.images.length > 1">
                                     <button
                                         type="button"
-                                        aria-label="Previous image"
+                                        :aria-label="t('site.vehicles.previous_image')"
                                         class="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
                                         @click.prevent.stop="vPrev(v)"
                                     >
@@ -641,7 +641,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     </button>
                                     <button
                                         type="button"
-                                        aria-label="Next image"
+                                        :aria-label="t('site.vehicles.next_image')"
                                         class="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#02101c] opacity-0 shadow-md transition duration-300 hover:bg-[#0870bd] hover:text-white group-hover:opacity-100"
                                         @click.prevent.stop="vNext(v)"
                                     >
@@ -786,7 +786,7 @@ onUnmounted(() => timers.forEach(clearInterval));
                                     class="mt-auto grid grid-cols-2 gap-3 pt-5"
                                 >
                                     <span
-                                        v-if="v.status === 'Sold'"
+                                        v-if="v.status === 'sold'"
                                         class="rounded bg-slate-100 py-2.5 text-center text-xs font-semibold text-slate-400 md:text-sm"
                                         >
 {{ t('site.common.sold_out') }}
@@ -1151,3 +1151,4 @@ onUnmounted(() => timers.forEach(clearInterval));
         </div>
     </PublicSiteLayout>
 </template>
+

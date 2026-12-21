@@ -1,252 +1,341 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import PaginationFooter from "@/Components/PaginationFooter.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
 import InputError from "@/Components/InputError.vue";
-import { Head, Link, useForm } from "@inertiajs/vue3";
+import PageHeader from "@/Components/PageHeader.vue";
+import TransactionReceipt from "@/Components/TransactionReceipt.vue";
+import { invoiceReceiptDocument, paymentReceiptDocument, useReceiptDocumentPrint } from "@/composables/useReceiptDocumentPrint";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
 
 const props = defineProps({
     sale: { type: Object, required: true },
+    payments: { type: Object, default: () => ({ data: [] }) },
+    paymentFilters: { type: Object, default: () => ({ payment_search: "" }) },
     paymentMethods: { type: Array, default: () => [] },
     defaultPaidAt: { type: String, required: true },
     canCancel: { type: Boolean, default: false },
     canRecordPayment: { type: Boolean, default: false },
+    showroom: { type: Object, default: () => ({}) },
 });
 
 const { t } = useI18n();
-const paymentForm = useForm({
-    amount: "",
-    method: "cash",
-    paid_at: props.defaultPaidAt,
-    reference: "",
-    notes: "",
-});
-const cancelForm = useForm({
-    reason: "",
-    refund_method: "cash",
-    refund_reference: "",
-});
+const page = usePage();
+const showPrintPrompt = ref(false);
+const showPasswordModal = ref(false);
+const showPaymentModal = ref(false);
+const showPrintConfirm = ref(false);
+const printTarget = ref(null);
+const paymentSearch = ref(props.paymentFilters.payment_search || "");
 
+const paymentForm = useForm({ amount: "", method: "cash", paid_at: props.defaultPaidAt, notes: "" });
+const cancelForm = useForm({ reason: "", refund_method: "cash", refund_reference: "" });
+const receiptForm = useForm({ password: "" });
+
+const toNumber = (value) => {
+    const n = Number(value ?? 0);
+    return Number.isFinite(n) ? n : 0;
+};
 const formatMoney = (value) =>
-    new Intl.NumberFormat("en-PK", {
-        style: "currency",
-        currency: "PKR",
-        maximumFractionDigits: 2,
-    }).format(Number(value || 0));
+    new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 2 }).format(toNumber(value));
 
-const printPage = () => window.print();
-const submitPayment = () => {
-    paymentForm.post(route("sales.payments.store", props.sale.id), {
+const totalAmount = computed(() => toNumber(props.sale.total_amount));
+const paidAmount = computed(() => toNumber(props.sale.paid_amount));
+const dueAmount = computed(() => toNumber(props.sale.due_amount));
+
+let searchTimer = null;
+const applyPaymentSearch = () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        router.get(route("sales.show", props.sale.id), { payment_search: paymentSearch.value || undefined }, {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        });
+    }, 250);
+};
+const clearPaymentSearch = () => {
+    paymentSearch.value = "";
+    router.get(route("sales.show", props.sale.id), { payment_search: undefined }, { preserveScroll: true, preserveState: true, replace: true });
+};
+
+const { documentData, source, printing, printError, printDocument, fetchDocument } = useReceiptDocumentPrint();
+const openPrintPrompt = () => { showPrintPrompt.value = true; };
+const closePrintPrompt = () => { showPrintPrompt.value = false; };
+const confirmPrintPrompt = () => {
+    showPrintPrompt.value = false;
+    receiptForm.clearErrors();
+    receiptForm.reset("password");
+    showPasswordModal.value = true;
+};
+const closePasswordModal = () => {
+    if (receiptForm.processing) return;
+    showPasswordModal.value = false;
+    receiptForm.clearErrors();
+    receiptForm.reset("password");
+};
+
+
+const askPrintReceipt = (target) => {
+    receiptForm.clearErrors();
+    receiptForm.reset("password");
+    printTarget.value = target;
+    showPrintConfirm.value = true;
+};
+
+const cancelPrintReceipt = () => {
+    showPrintConfirm.value = false;
+    printTarget.value = null;
+    receiptForm.clearErrors();
+    receiptForm.reset("password");
+};
+
+const confirmPrintReceipt = () => {
+    const target = printTarget.value;
+    if (target?.kind === "sale") {
+        submitReceiptPassword();
+        return;
+    }
+    showPrintConfirm.value = false;
+    printTarget.value = null;
+    if (!target) return;
+
+    if (target.kind === "invoice") {
+        printDocument(invoiceReceiptDocument("sale", props.sale, props.showroom, t));
+        return;
+    }
+
+    printDocument(async () => paymentReceiptDocument("sale", await fetchDocument(target.url), t));
+};
+
+const openPaymentModal = () => {
+    if (!props.canRecordPayment) return;
+    paymentForm.clearErrors();
+    paymentForm.reset();
+    paymentForm.method = "cash";
+    paymentForm.paid_at = props.defaultPaidAt;
+    paymentForm.amount = "";
+    showPaymentModal.value = true;
+};
+const closePaymentModal = () => {
+    if (paymentForm.processing) return;
+    showPaymentModal.value = false;
+    paymentForm.clearErrors();
+};
+
+watch(() => props.defaultPaidAt, (value) => { if (!showPaymentModal.value) paymentForm.paid_at = value; });
+
+const submitReceiptPassword = () => {
+    if (receiptForm.processing) return;
+    receiptForm.post(route("sales.receipt.verify", props.sale.id), {
         preserveScroll: true,
-        onSuccess: () => paymentForm.reset("amount", "reference", "notes"),
+        onSuccess: () => {
+            showPasswordModal.value = false;
+            showPrintConfirm.value = false;
+            printTarget.value = null;
+            printDocument(async () => {
+                const data = await fetchDocument(route("sales.receipt", props.sale.id));
+                return invoiceReceiptDocument("sale", data.sale, data.showroom, t);
+            });
+            receiptForm.reset("password");
+        },
     });
 };
-const cancelSale = () => {
-    if (window.confirm(t("sales.cancel_warning"))) {
-        cancelForm.post(route("sales.cancel", props.sale.id), { preserveScroll: true });
+
+onMounted(() => {
+    const flash = page.props.flash || {};
+    if (flash.print_sale_id && Number(flash.print_sale_id) === Number(props.sale.id)) showPrintPrompt.value = true;
+});
+watch(() => page.props.flash?.payment_receipt_url, (url) => {
+    if (url) askPrintReceipt({ kind: "payment", url });
+}, { immediate: true });
+
+const submitPayment = () => {
+    if (paymentForm.processing) return;
+    paymentForm.clearErrors();
+    const amount = toNumber(paymentForm.amount);
+    if (!(amount > 0)) {
+        paymentForm.setError("amount", t("sales.payment_amount_invalid"));
+        return;
     }
+    if (amount > dueAmount.value + 0.00001) {
+        paymentForm.setError("amount", t("sales.payment_exceeds_due"));
+        return;
+    }
+    paymentForm.post(route("sales.payments.store", props.sale.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            showPaymentModal.value = false;
+            paymentForm.reset("amount", "notes");
+            paymentForm.method = "cash";
+            paymentForm.paid_at = props.defaultPaidAt;
+        },
+    });
+};
+
+const cancelSale = () => {
+    if (!window.confirm(t("sales.confirm_cancel"))) return;
+    cancelForm.post(route("sales.cancel", props.sale.id), { preserveScroll: true });
 };
 </script>
 
 <template>
     <AuthenticatedLayout>
         <Head :title="sale.invoice_number" />
-        <FlashMessage />
-
-        <div class="print:hidden mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h1 class="theme-page-title">{{ t("sales.invoice") }} {{ sale.invoice_number }}</h1>
-                <p class="theme-page-subtitle">{{ t("sales.subtitle") }}</p>
+        <PageHeader :title="sale.invoice_number" :subtitle="t('sales.details_subtitle')">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="sale.status === 'cancelled' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200'">{{ t(`sales.${sale.status}`) }}</span>
+                <Link :href="route('sales.index')" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs">{{ t("common.back") }}</Link>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <Link :href="route('sales.index')" class="theme-btn-secondary">{{ t("common.back") }}</Link>
-                <button type="button" class="theme-btn-primary" @click="printPage">{{ t("sales.print_invoice") }}</button>
+        </PageHeader>
+        <FlashMessage />
+        <p v-if="printError" class="mb-3 text-sm text-red-600" role="alert">{{ printError }}</p>
+
+        <div class="row g-4 print:hidden">
+            <div class="col-12 col-md-4">
+                <section class="theme-table-card overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
+                        <h2 class="text-sm font-semibold">{{ t("sales.invoice_details") }}</h2>
+                        <span class="text-xs text-slate-500">{{ sale.invoice_number }}</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div class="px-3 py-2.5">
+                            <p class="mb-1 text-[11px] font-semibold uppercase text-slate-500">{{ t("sales.vehicle") }}</p>
+                            <p class="text-sm font-semibold">{{ sale.vehicle?.title || "-" }}</p>
+                            <p v-if="sale.vehicle?.registration_number" class="text-xs text-slate-500">{{ t("vehicles.registration_number") }}: {{ sale.vehicle.registration_number }}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 px-3 py-2.5">
+                            <div><p class="text-[11px] text-slate-500">{{ t("sales.invoice_date") }}</p><p class="text-sm font-medium">{{ sale.sold_at_display || sale.sold_at }}</p></div>
+                            <div><p class="text-[11px] text-slate-500">{{ t("sales.customer") }}</p><p class="text-sm font-medium">{{ sale.party?.name || "-" }}</p><p class="text-xs text-slate-500">{{ sale.party?.phone || "-" }}</p></div>
+                        </div>
+                        <div class="px-3 py-2.5">
+                            <div class="flex items-center justify-between text-xs"><span class="text-slate-500">{{ t("sales.total_amount") }}</span><span class="font-semibold">{{ formatMoney(totalAmount) }}</span></div>
+                            <div class="mt-1.5 flex items-center justify-between text-xs"><span class="text-slate-500">{{ t("sales.paid_amount") }}</span><span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ formatMoney(paidAmount) }}</span></div>
+                            <div class="mt-2 flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 dark:border-amber-900/50 dark:bg-amber-950/30"><span class="text-xs font-semibold text-amber-800 dark:text-amber-200">{{ t("sales.remaining_due") }}</span><span class="text-base font-bold text-amber-700 dark:text-amber-300">{{ formatMoney(dueAmount) }}</span></div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                            <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="askPrintReceipt({ kind: 'sale', url: route('sales.receipt', sale.id) })">{{ t("sales.print_receipt") }}</button>
+                            <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="askPrintReceipt({ kind: 'invoice' })">{{ t("sales.print_invoice") }}</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-md-8">
+                <section class="theme-table-card overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                        <div><h2 class="text-sm font-semibold">{{ t("sales.payment_history") }}</h2><p class="text-xs text-slate-500">{{ t("sales.payment_history_subtitle") }}</p></div>
+                        <button v-if="canRecordPayment" type="button" class="theme-btn-primary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="openPaymentModal">+ {{ t("sales.add_payment") }}</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                        <input v-model="paymentSearch" type="search" class="theme-form-input !h-8 max-w-xs flex-1 rounded border-slate-300 bg-white text-xs dark:border-slate-700 dark:bg-slate-800" :placeholder="t('pagination.search_by_reference')" @input="applyPaymentSearch" @keydown.enter.prevent="applyPaymentSearch" />
+                        <button v-if="paymentSearch" type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="clearPaymentSearch">{{ t("common.clear") }}</button>
+                    </div>
+                    <div class="theme-table-wrap">
+                        <table class="theme-table">
+                            <thead><tr class="theme-table-header">
+                                <th class="theme-table-header-cell">{{ t("sales.date_time") }}</th>
+                                <th class="theme-table-header-cell">{{ t("sales.reference_number") }}</th>
+                                <th class="theme-table-header-cell">{{ t("sales.payment_method") }}</th>
+                                <th class="theme-table-header-cell text-end">{{ t("sales.amount") }}</th>
+                                <th class="theme-table-header-cell text-end">{{ t("sales.previous_due") }}</th>
+                                <th class="theme-table-header-cell text-end">{{ t("sales.remaining_due") }}</th>
+                                <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">{{ t("common.actions") }}</th>
+                            </tr></thead>
+                            <tbody class="theme-table-divide">
+                                <tr v-for="payment in payments.data || []" :key="payment.id" class="theme-table-row">
+                                    <td class="theme-table-cell whitespace-nowrap">{{ payment.paid_at }}</td>
+                                    <td class="theme-table-cell"><div class="font-medium">{{ payment.payment_number || payment.reference || "-" }}</div><div class="text-xs text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
+                                    <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
+                                    <td class="theme-table-cell text-end font-semibold" :class="payment.direction === 'out' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-300'">{{ payment.direction === "out" ? "-" : "" }}{{ formatMoney(payment.amount) }}</td>
+                                    <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(payment.previous_due) }}</td>
+                                    <td class="theme-table-cell text-end tabular-nums font-medium">{{ formatMoney(payment.remaining_due) }}</td>
+                                    <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
+                                        <div class="theme-table-actions justify-center">
+                                            <button type="button" class="theme-table-action-btn theme-table-action-view" :title="t('sales.print_receipt')" :aria-label="t('sales.print_receipt')" @click="askPrintReceipt({ kind: 'payment', url: route('sales.payments.receipt', payment.id) })">
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr v-if="!(payments.data || []).length"><td colspan="7" class="theme-table-empty">{{ t("sales.no_payments") }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <PaginationFooter v-if="payments.total" :paginator="payments" noun="payments" />
+                </section>
             </div>
         </div>
 
-        <section class="sale-invoice-print-area theme-table-card p-5 print:border-0 print:shadow-none">
-            <div class="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-700 print:border-slate-400">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ t("sales.invoice") }}</p>
-                    <h2 class="mt-1 text-xl font-bold">{{ sale.invoice_number }}</h2>
-                    <p class="mt-1 text-sm">{{ t(`sales.${sale.status}`) }}</p>
-                </div>
-                <div class="text-sm">
-                    <p><strong>{{ t("sales.date") }}:</strong> {{ sale.sold_at }}</p>
-                    <p class="mt-1"><strong>{{ t("sales.customer") }}:</strong> {{ sale.party?.name }} · {{ sale.party?.phone }}</p>
-                </div>
-            </div>
+        <div v-if="documentData" ref="source" class="hidden" aria-hidden="true">
+            <TransactionReceipt :showroom="documentData.showroom" :receipt="documentData.receipt" />
+        </div>
 
-            <div class="grid gap-5 sm:grid-cols-2">
-                <div>
-                    <p class="theme-form-label">{{ t("sales.vehicle") }}</p>
-                    <p class="mt-1 font-semibold">{{ sale.vehicle?.title }}</p>
-                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                        {{ [sale.vehicle?.category, sale.vehicle?.brand, sale.vehicle?.model, sale.vehicle?.year, sale.vehicle?.registration_number].filter(Boolean).join(" · ") }}
-                    </p>
-                </div>
-                <div class="space-y-2 text-sm sm:text-end">
-                    <p><span>{{ t("sales.sale_price") }}:</span> <strong>{{ formatMoney(sale.sale_price) }}</strong></p>
-                    <p><span>{{ t("sales.discount") }}:</span> <strong>{{ formatMoney(sale.discount) }}</strong></p>
-                    <p><span>{{ t("sales.total") }}:</span> <strong>{{ formatMoney(sale.total_amount) }}</strong></p>
-                    <p><span>{{ t("sales.paid") }}:</span> <strong>{{ formatMoney(sale.paid_amount) }}</strong></p>
-                    <p><span>{{ t("sales.due") }}:</span> <strong>{{ formatMoney(sale.due_amount) }}</strong></p>
-                </div>
-            </div>
-
-            <div v-if="sale.notes" class="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700 print:border-slate-400">
-                <p class="theme-form-label">{{ t("sales.notes") }}</p>
-                <p class="mt-1 whitespace-pre-line text-sm">{{ sale.notes }}</p>
+        <section v-if="sale.vehicle_cost !== undefined" class="theme-table-card mt-4 print:hidden">
+            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.cost_and_profit") }}</h2></div>
+            <div class="grid gap-3 p-4 text-sm sm:grid-cols-2">
+                <p><span class="theme-text-muted">{{ t("sales.vehicle_cost") }}:</span> <strong>{{ sale.vehicle_cost === null ? "-" : formatMoney(sale.vehicle_cost) }}</strong></p>
+                <p><span class="theme-text-muted">{{ t("sales.vehicle_expenses") }}:</span> <strong>{{ formatMoney(sale.vehicle_expenses) }}</strong></p>
+                <p><span class="theme-text-muted">{{ t("sales.gross_profit") }}:</span> <strong>{{ sale.profit === null ? "-" : formatMoney(sale.profit) }}</strong></p>
             </div>
         </section>
 
-        <section v-if="sale.profit !== undefined" class="theme-table-card mt-4 p-5">
-            <h2 class="theme-form-section-title">{{ t("sales.cost_and_profit") }}</h2>
-            <div v-if="sale.profit !== null" class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                <p>{{ t("sales.vehicle_cost") }}: <strong>{{ formatMoney(sale.vehicle_cost) }}</strong></p>
-                <p>{{ t("sales.vehicle_expenses") }}: <strong>{{ formatMoney(sale.vehicle_expenses) }}</strong></p>
-                <p>{{ t("sales.gross_profit") }}: <strong>{{ formatMoney(sale.profit) }}</strong></p>
-                <p class="text-xs text-slate-500 sm:col-span-2">{{ t(`sales.cost_source_${sale.cost_source}`) }}</p>
-            </div>
-            <p v-else class="mt-2 text-sm text-slate-600 dark:text-slate-300">{{ t("sales.profit_unavailable") }}</p>
-        </section>
-
-        <section v-if="sale.status === 'cancelled'" class="theme-table-card mt-4 p-5">
-            <h2 class="theme-form-section-title">{{ t("sales.cancelled") }}</h2>
-            <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt class="theme-form-label">{{ t("sales.cancelled_at") }}</dt><dd class="mt-1">{{ sale.cancelled_at }}</dd></div>
-                <div><dt class="theme-form-label">{{ t("sales.cancelled_by") }}</dt><dd class="mt-1">{{ sale.cancelled_by || "-" }}</dd></div>
-                <div class="sm:col-span-2"><dt class="theme-form-label">{{ t("sales.cancellation_reason") }}</dt><dd class="mt-1 whitespace-pre-line">{{ sale.cancellation_reason }}</dd></div>
-            </dl>
-        </section>
-
-        <section class="theme-table-card print:hidden mt-4">
-            <div class="theme-form-section-header">
-                <h2 class="theme-form-section-title">{{ t("sales.payment_history") }}</h2>
-            </div>
-            <div class="theme-table-wrap">
-                <table class="theme-table">
-                    <thead>
-                        <tr class="theme-table-header">
-                            <th class="theme-table-header-cell">{{ t("sales.payment_number") }}</th>
-                            <th class="theme-table-header-cell">{{ t("sales.date") }}</th>
-                            <th class="theme-table-header-cell">{{ t("sales.status") }}</th>
-                            <th class="theme-table-header-cell">{{ t("sales.payment_method") }}</th>
-                            <th class="theme-table-header-cell">{{ t("sales.payment_reference") }}</th>
-                            <th class="theme-table-header-cell text-end">{{ t("sales.amount") }}</th>
-                            <th class="theme-table-header-cell">{{ t("sales.receipt") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="theme-table-divide">
-                        <tr v-for="payment in sale.payments" :key="payment.id" class="theme-table-row">
-                            <td class="theme-table-cell">{{ payment.payment_number }}</td>
-                            <td class="theme-table-cell whitespace-nowrap">{{ payment.paid_at }}</td>
-                            <td class="theme-table-cell">
-                                {{ t(`payments.types.${payment.payment_type}`) }}
-                                <p v-if="payment.reverses_payment_number" class="mt-1 text-xs text-amber-700">{{ t("payments.reverses_payment") }} {{ payment.reverses_payment_number }}</p>
-                                <p v-if="payment.reversal_reason" class="mt-1 text-xs text-slate-500">{{ payment.reversal_reason }}</p>
-                            </td>
-                            <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
-                            <td class="theme-table-cell">{{ payment.reference || "-" }}</td>
-                            <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(payment.amount) }}</td>
-                            <td class="theme-table-cell">
-                                <Link :href="route('payments.receipt', payment.id)" class="theme-table-action-btn hover:text-sky-600">
-                                    {{ t("sales.print_receipt") }}
-                                </Link>
-                            </td>
-                        </tr>
-                        <tr v-if="sale.payments.length === 0">
-                            <td colspan="7" class="theme-table-empty">{{ t("sales.no_payments") }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section v-if="canRecordPayment" class="theme-form-card print:hidden mt-4">
-            <div class="theme-form-section-header">
-                <h2 class="theme-form-section-title">{{ t("sales.record_payment") }}</h2>
-            </div>
-            <form class="theme-form-body grid gap-3 sm:grid-cols-2" @submit.prevent="submitPayment">
-                <div>
-                    <label for="sale-payment-amount" class="theme-form-label">{{ t("sales.amount") }}</label>
-                    <input id="sale-payment-amount" v-model="paymentForm.amount" type="number" min="0.01" step="0.01" :max="sale.due_amount" class="theme-form-input w-full" required />
-                    <InputError :message="paymentForm.errors.amount" class="mt-1" />
-                </div>
-                <div>
-                    <label for="sale-payment-method" class="theme-form-label">{{ t("sales.payment_method") }}</label>
-                    <select id="sale-payment-method" v-model="paymentForm.method" class="theme-form-input w-full" required>
-                        <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
-                    </select>
-                    <InputError :message="paymentForm.errors.method" class="mt-1" />
-                </div>
-                <div>
-                    <label for="sale-payment-date" class="theme-form-label">{{ t("sales.date") }}</label>
-                    <input id="sale-payment-date" v-model="paymentForm.paid_at" type="datetime-local" class="theme-form-input w-full" required />
-                    <InputError :message="paymentForm.errors.paid_at" class="mt-1" />
-                </div>
-                <div>
-                    <label for="sale-payment-reference" class="theme-form-label">{{ t("sales.payment_reference") }}</label>
-                    <input id="sale-payment-reference" v-model="paymentForm.reference" class="theme-form-input w-full" maxlength="255" />
-                </div>
-                <div class="flex justify-end sm:col-span-2">
-                    <button type="submit" class="theme-btn-primary" :disabled="paymentForm.processing">{{ t("sales.save_payment") }}</button>
-                </div>
-            </form>
-        </section>
-
-        <section v-if="canCancel && sale.status === 'completed'" class="theme-form-card print:hidden mt-4">
-            <div class="theme-form-section-header">
-                <h2 class="theme-form-section-title">{{ t("sales.cancel_sale") }}</h2>
-            </div>
+        <section v-if="canCancel && sale.status === 'completed'" class="theme-form-card mt-4 print:hidden">
+            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.cancel_sale") }}</h2></div>
             <form class="theme-form-body space-y-3" @submit.prevent="cancelSale">
-                <p class="text-sm text-amber-700 dark:text-amber-300">{{ t("sales.cancel_warning") }}</p>
-                <p v-if="Number(sale.paid_amount) > 0" class="text-sm">
-                    {{ t("sales.refund_amount") }}: <strong>{{ formatMoney(sale.paid_amount) }}</strong>
-                </p>
-                <div v-if="Number(sale.paid_amount) > 0" class="grid gap-3 sm:grid-cols-2">
-                    <div>
-                        <label for="sale-refund-method" class="theme-form-label">{{ t("sales.refund_method") }}</label>
-                        <select id="sale-refund-method" v-model="cancelForm.refund_method" class="theme-form-input w-full" required>
-                            <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
-                        </select>
-                        <InputError :message="cancelForm.errors.refund_method" class="mt-1" />
-                    </div>
-                    <div>
-                        <label for="sale-refund-reference" class="theme-form-label">{{ t("sales.refund_reference") }}</label>
-                        <input id="sale-refund-reference" v-model="cancelForm.refund_reference" class="theme-form-input w-full" maxlength="255" />
-                    </div>
+                <p class="text-sm text-amber-700">{{ t("sales.cancel_warning") }}</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div><label class="theme-form-label">{{ t("sales.refund_method") }}</label><select v-model="cancelForm.refund_method" class="theme-form-input w-full"><option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option></select></div>
+                    <div><label class="theme-form-label">{{ t("sales.refund_reference") }}</label><input v-model="cancelForm.refund_reference" class="theme-form-input w-full" /></div>
                 </div>
-                <div>
-                    <label for="sale-cancel-reason" class="theme-form-label">{{ t("sales.cancel_reason") }}</label>
-                    <textarea id="sale-cancel-reason" v-model="cancelForm.reason" rows="2" class="theme-form-input w-full" required />
-                    <InputError :message="cancelForm.errors.reason || cancelForm.errors.sale" class="mt-1" />
-                </div>
-                <div class="flex justify-end">
-                    <button type="submit" class="theme-btn-danger" :disabled="cancelForm.processing">{{ t("sales.confirm_cancel") }}</button>
-                </div>
+                <div><label class="theme-form-label">{{ t("sales.cancel_reason") }}</label><textarea v-model="cancelForm.reason" rows="2" class="theme-form-input w-full" required></textarea><InputError :message="cancelForm.errors.reason || cancelForm.errors.sale" /></div>
+                <div class="flex justify-end"><button type="submit" class="theme-btn-danger" :disabled="cancelForm.processing">{{ t("sales.confirm_cancel") }}</button></div>
             </form>
         </section>
+
+        <div v-if="showPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog">
+            <div class="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-slate-900">
+                <div class="border-b border-slate-200 px-4 py-3 text-center dark:border-slate-700"><h2 class="text-base font-semibold">{{ t("sales.add_payment") }}</h2></div>
+                <form class="space-y-3 p-4" @submit.prevent="submitPayment">
+                    <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900/50 dark:bg-amber-950/30">
+                        <p class="text-[11px] text-amber-700 dark:text-amber-300">{{ toNumber(paymentForm.amount) > 0 ? t("sales.due_after_payment") : t("sales.current_remaining_due") }}</p>
+                        <p class="text-lg font-bold text-amber-700 dark:text-amber-300">{{ formatMoney(dueAmount - toNumber(paymentForm.amount)) }}</p>
+                    </div>
+                    <div><label class="theme-form-label">{{ t("sales.payment_amount") }}</label><input v-model="paymentForm.amount" type="number" min="0.01" :max="dueAmount" step="0.01" class="theme-form-input w-full" :placeholder="t('sales.enter_payment_amount')" required /><InputError :message="paymentForm.errors.amount" /></div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="theme-form-label">{{ t("sales.payment_method") }}</label><select v-model="paymentForm.method" class="theme-form-input w-full"><option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option></select></div>
+                        <div><label class="theme-form-label">{{ t("sales.payment_date") }}</label><input v-model="paymentForm.paid_at" type="datetime-local" class="theme-form-input w-full" required /></div>
+                    </div>
+                    <div><label class="theme-form-label">{{ t("sales.notes_optional") }}</label><textarea v-model="paymentForm.notes" rows="2" class="theme-form-input w-full"></textarea></div>
+                    <div class="flex justify-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-700"><button type="button" class="theme-btn-secondary" :disabled="paymentForm.processing" @click="closePaymentModal">{{ t("common.cancel") }}</button><button type="submit" class="theme-btn-primary" :disabled="paymentForm.processing">{{ paymentForm.processing ? t("common.saving") : t("sales.confirm_payment") }}</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div v-if="showPrintPrompt" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden"><div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900"><h2 class="text-lg font-semibold">{{ t("sales.print_receipt") }}</h2><p class="mt-2 text-sm">{{ t("sales.print_receipt_prompt") }}</p><div class="mt-5 flex justify-center gap-2"><button class="theme-btn-secondary" @click="closePrintPrompt">{{ t("common.no") }}</button><button class="theme-btn-primary" @click="confirmPrintPrompt">{{ t("common.yes") }}</button></div></div></div>
+        <div v-if="showPasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden"><div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900"><h2 class="text-lg font-semibold">{{ t("sales.verify_password_title") }}</h2><p class="mt-2 text-sm">{{ t("sales.verify_password_message") }}</p><form class="mt-4 space-y-3" @submit.prevent="submitReceiptPassword"><div><label class="theme-form-label">{{ t("auth.password") }}</label><input v-model="receiptForm.password" type="password" class="theme-form-input w-full" autocomplete="current-password" required /><InputError :message="receiptForm.errors.password" /></div><div class="flex justify-center gap-2"><button type="button" class="theme-btn-secondary" :disabled="receiptForm.processing" @click="closePasswordModal">{{ t("common.cancel") }}</button><button type="submit" class="theme-btn-primary" :disabled="receiptForm.processing">{{ t("sales.verify_and_print") }}</button></div></form></div></div>
+
+        <div v-if="showPrintConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog">
+            <div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900">
+                <h2 class="text-lg font-semibold">{{ t("sales.print_receipt") }}</h2>
+                <p class="mt-2 text-sm">{{ t("common.print_confirmation") }}</p>
+                <div v-if="printTarget?.kind === 'sale'" class="mt-3">
+                    <p class="mb-2 text-sm text-slate-500">{{ t("sales.verify_password_message") }}</p>
+                    <label class="theme-form-label">{{ t("auth.password") }}</label>
+                    <input v-model="receiptForm.password" type="password" class="theme-form-input w-full" autocomplete="current-password" />
+                    <InputError :message="receiptForm.errors.password" />
+                </div>
+                <div class="mt-5 flex justify-center gap-2">
+                    <button type="button" class="theme-btn-secondary" :disabled="receiptForm.processing" @click="cancelPrintReceipt">{{ t("common.no") }}</button>
+                    <button type="button" class="theme-btn-primary" :disabled="receiptForm.processing || printing" @click="confirmPrintReceipt">{{ t("common.yes") }}</button>
+                </div>
+            </div>
+        </div>
+
     </AuthenticatedLayout>
 </template>
 
-<style>
-@media print {
-    body * {
-        visibility: hidden !important;
-    }
-
-    .sale-invoice-print-area,
-    .sale-invoice-print-area * {
-        visibility: visible !important;
-    }
-
-    .sale-invoice-print-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        margin: 0 !important;
-    }
-}
-</style>

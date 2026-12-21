@@ -24,7 +24,7 @@ class BookingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:'.Permissions::VIEW_BOOKING, only: ['index', 'show']),
+            new Middleware('permission:'.Permissions::VIEW_BOOKING, only: ['index', 'show', 'receipt']),
             new Middleware('permission:'.Permissions::CREATE_BOOKING, only: ['create', 'store']),
             new Middleware('permission:'.Permissions::CANCEL_BOOKING, only: ['cancel']),
             new Middleware('permission:'.Permissions::RESOLVE_BOOKING_TOKEN, only: ['resolveToken']),
@@ -153,23 +153,23 @@ class BookingController extends Controller implements HasMiddleware
     public function show(Booking $booking, Request $request, BookingService $bookings)
     {
         $this->authorize(Permissions::VIEW_BOOKING);
+        $filters = $request->validate(['payment_search' => ['nullable', 'string', 'max:255']]);
+        $paymentSearch = trim((string) ($filters['payment_search'] ?? ''));
         $bookings->expireDueBookings();
         $booking->refresh();
-        $booking->load([
-            'party',
-            'vehicle.category',
-            'vehicle.brand',
-            'vehicle.model',
-            'creator',
-            'canceller',
-            'tokenResolver',
-            'sale',
-            'payments.creator',
-            'payments.reversesPayment',
-        ]);
+        $this->loadDetails($booking);
+        $data = $this->formatBooking($booking, true);
+        if ($paymentSearch !== '') {
+            $data['payments'] = array_values(array_filter($data['payments'], fn (array $payment) =>
+                mb_stripos((string) $payment['payment_number'], $paymentSearch) !== false
+                || mb_stripos((string) $payment['reference'], $paymentSearch) !== false
+            ));
+        }
 
         return Inertia::render('Bookings/Show', [
-            'booking' => $this->formatBooking($booking, true),
+            'booking' => $data,
+            'showroom' => $this->showroomDetails(),
+            'paymentFilters' => ['payment_search' => $paymentSearch],
             'paymentMethods' => Payment::METHODS,
             'canCancel' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_BOOKING))
                 && $booking->status === 'active',
@@ -178,6 +178,43 @@ class BookingController extends Controller implements HasMiddleware
                 && $booking->token_resolution === 'pending',
             'canConvert' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_SALE),
         ]);
+    }
+
+    public function receipt(Booking $booking, Request $request)
+    {
+        $this->authorize(Permissions::VIEW_BOOKING);
+        $data = $request->validate(['payment' => ['nullable', 'integer']]);
+        $this->loadDetails($booking);
+        $details = $this->formatBooking($booking, true);
+        $payment = null;
+        if (isset($data['payment'])) {
+            $payment = collect($details['payments'])->firstWhere('id', (int) $data['payment']);
+            abort_if($payment === null, 404);
+        }
+        unset($details['payments']);
+
+        return response()->json([
+            'booking' => $details,
+            'payment' => $payment,
+            'showroom' => $this->showroomDetails(),
+        ]);
+    }
+
+    private function loadDetails(Booking $booking): void
+    {
+        $booking->load([
+            'party', 'vehicle.category', 'vehicle.brand', 'vehicle.model',
+            'creator', 'canceller', 'tokenResolver', 'sale',
+            'payments.creator', 'payments.reversesPayment',
+        ]);
+    }
+
+    private function showroomDetails(): array
+    {
+        return [
+            'name' => config('app.name', 'Showroom'),
+            'logo' => asset('images/technofog.png'),
+        ];
     }
 
     public function cancel(Request $request, Booking $booking, BookingService $bookings)
@@ -239,7 +276,9 @@ class BookingController extends Controller implements HasMiddleware
             'id' => $booking->id,
             'booking_number' => $booking->booking_number,
             'booked_at' => $booking->booked_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'booked_at_display' => $booking->booked_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
             'expires_at' => $booking->expires_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'expires_at_display' => $booking->expires_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
             'token_amount' => $booking->token_amount,
             'token_received' => Money::fromMinorUnits(max(0, $booking->tokenReceivedAmountInMinorUnits())),
             'token_resolution' => $booking->token_resolution,
@@ -274,12 +313,15 @@ class BookingController extends Controller implements HasMiddleware
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'direction' => $payment->direction,
                 'payment_type' => $payment->payment_type,
                 'method' => $payment->method,
                 'reference' => $payment->reference,
                 'notes' => $payment->notes,
+                'reversal_reason' => $payment->reversal_reason,
+                'reverses_payment_number' => $payment->reversesPayment?->payment_number,
                 'created_by' => $payment->creator?->name,
             ])->values()->all();
         }

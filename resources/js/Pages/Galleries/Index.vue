@@ -510,7 +510,7 @@ const confirmDelete = () => {
                 </table>
             </div>
 
-            <PaginationFooter :paginator="items" noun="gallery items" />
+            <PaginationFooter :paginator="items" noun="gallery_items" />
         </div>
 
         <GalleryViewModal

@@ -1,7 +1,10 @@
-<script setup>
+﻿<script setup>
 import { Head } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import PublicSiteLayout from "@/Layouts/PublicSite/PublicSiteLayout.vue";
+import { useI18n } from "@/composables/useI18n";
+
+const { t } = useI18n();
 
 const props = defineProps({ stats: { type: Array, default: () => [] } });
 

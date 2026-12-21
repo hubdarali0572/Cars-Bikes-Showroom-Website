@@ -1,55 +1,56 @@
 <script setup>
 import { Head } from "@inertiajs/vue3";
+import { computed } from "vue";
+import TransactionReceipt from "@/Components/TransactionReceipt.vue";
+import { useReceiptDocumentPrint } from "@/composables/useReceiptDocumentPrint";
 import { useI18n } from "@/composables/useI18n";
 
-defineProps({
+const props = defineProps({
     payment: { type: Object, required: true },
     sale: { type: Object, required: true },
+    showroom: { type: Object, default: () => ({}) },
 });
-
 const { t } = useI18n();
-const formatMoney = (value) =>
-    new Intl.NumberFormat("en-PK", {
-        style: "currency",
-        currency: "PKR",
-        maximumFractionDigits: 2,
-    }).format(Number(value || 0));
-const printPage = () => window.print();
+const { source, printing, printError, printDocument } = useReceiptDocumentPrint();
+const printPage = () => printDocument({});
+const receipt = computed(() => ({
+    invoiceNumber: props.sale.invoice_number,
+    invoiceDate: props.sale.sold_at_display || props.sale.sold_at,
+    partyLabel: t("sales.customer"),
+    party: { name: props.sale.customer, phone: props.sale.customer_phone },
+    vehicle: { title: props.sale.vehicle, registration_number: props.sale.registration_number },
+    total: props.sale.total_amount,
+    payment: {
+        number: props.payment.payment_number,
+        type: props.payment.payment_type ? t(`payments.types.${props.payment.payment_type}`) : "",
+        date: props.payment.paid_at_display || props.payment.paid_at,
+        method: t(`purchases.methods.${props.payment.method}`),
+        reference: props.payment.reference,
+        previousDue: props.sale.previous_due,
+        amount: props.payment.amount,
+    },
+    remaining: props.sale.remaining_due_after_payment,
+    notes: [props.payment.notes, props.payment.reversal_reason].filter(Boolean).join("\n"),
+    preparedBy: props.payment.created_by,
+}));
 </script>
 
 <template>
-    <main class="mx-auto max-w-2xl p-6 text-slate-900">
-        <Head :title="`${t('sales.receipt')} ${payment.payment_number}`" />
-        <div class="mb-5 flex justify-end print:hidden">
-            <button type="button" class="theme-btn-primary" @click="printPage">
-                {{ t("sales.print_receipt") }}
-            </button>
+    <main class="receipt-page mx-auto max-w-4xl bg-white p-4">
+        <Head :title="`${t('sales.payment_receipt')} ${payment.payment_number || ''}`" />
+        <div class="mb-4 flex justify-end print:hidden">
+            <button type="button" class="theme-btn-primary" @click="printPage">{{ t("sales.print_receipt") }}</button>
         </div>
-        <section class="rounded-lg border border-slate-300 p-6">
-            <h1 class="text-center text-2xl font-bold">{{ t("sales.receipt") }}</h1>
-            <p class="mt-1 text-center text-sm">{{ payment.payment_number }}</p>
-            <dl class="mt-6 grid grid-cols-2 gap-4 text-sm">
-                <dt>{{ t("sales.date") }}</dt><dd class="text-end">{{ payment.paid_at }}</dd>
-                <dt>{{ t("sales.customer") }}</dt><dd class="text-end">{{ sale.customer || "-" }}</dd>
-                <dt>{{ t("sales.invoice") }}</dt><dd class="text-end">{{ sale.invoice_number }}</dd>
-                <dt>{{ t("sales.vehicle") }}</dt><dd class="text-end">{{ sale.vehicle || "-" }}</dd>
-                <dt>{{ t("sales.status") }}</dt>
-                <dd class="text-end">{{ t(`sales.${payment.direction === "in" ? "direction_in" : "direction_out"}`) }}</dd>
-                <dt>{{ t("sales.payment_method") }}</dt><dd class="text-end">{{ t(`purchases.methods.${payment.method}`) }}</dd>
-                <dt>{{ t("sales.payment_reference") }}</dt><dd class="text-end">{{ payment.reference || "-" }}</dd>
-                <dt class="border-t border-slate-300 pt-3 font-semibold">{{ t("sales.amount") }}</dt>
-                <dd class="border-t border-slate-300 pt-3 text-end font-semibold">{{ formatMoney(payment.amount) }}</dd>
-            </dl>
-            <p v-if="payment.notes" class="mt-5 whitespace-pre-line border-t border-slate-300 pt-3 text-sm">{{ payment.notes }}</p>
-            <p class="mt-8 border-t border-slate-300 pt-3 text-xs text-slate-500">{{ t("sales.receipt_footer") }}</p>
-        </section>
+        <p v-if="printError" class="mb-3 text-sm text-red-600" role="alert">{{ printError }}</p>
+        <div ref="source"><TransactionReceipt :showroom="showroom" :receipt="receipt" /></div>
     </main>
 </template>
 
 <style>
+@page { size: A4; margin: 12mm; }
 @media print {
-    body {
-        background: #fff !important;
-    }
+    html, body { background: white !important; }
+    .receipt-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }
 }
 </style>
+
