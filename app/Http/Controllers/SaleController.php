@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Sale;
+use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\PaymentService;
 use App\Services\BookingService;
@@ -26,12 +27,10 @@ use Inertia\Inertia;
 
 class SaleController extends Controller implements HasMiddleware
 {
-    private const TIMEZONE = 'Asia/Karachi';
-
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:'.Permissions::VIEW_SALE, only: ['index', 'show', 'paymentReceipt', 'receipt', 'verifyReceiptPassword']),
+            new Middleware('permission:'.Permissions::VIEW_SALE, only: ['index', 'show', 'paymentReceipt', 'receipt', 'verifyReceiptPassword', 'deliveryNote']),
             new Middleware('permission:'.Permissions::CREATE_SALE, only: ['create', 'store', 'recordPayment']),
             new Middleware('permission:'.Permissions::CANCEL_SALE, only: ['cancel']),
         ];
@@ -49,10 +48,10 @@ class SaleController extends Controller implements HasMiddleware
         ]);
 
         $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
 
         $sales = Sale::query()
@@ -125,7 +124,7 @@ class SaleController extends Controller implements HasMiddleware
                 'vehicle_id' => $booking->vehicle_id,
             ] : null,
             'paymentMethods' => Payment::METHODS,
-            'defaultSoldAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultSoldAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -162,7 +161,7 @@ class SaleController extends Controller implements HasMiddleware
             ]);
         }
 
-        $soldAt = Carbon::parse($data['sold_at'], self::TIMEZONE);
+        $soldAt = Carbon::parse($data['sold_at'], Setting::timezone());
         $bookings->expireDueBookings();
 
         $sale = DB::transaction(function () use ($data, $discount, $initialPayment, $soldAt, $payments, $bookings, $request) {
@@ -183,14 +182,7 @@ class SaleController extends Controller implements HasMiddleware
                 ]);
             }
 
-            $vehicleSalePrice = $vehicle->price_note;
-            if ($vehicleSalePrice === null || trim((string) $vehicleSalePrice) === '' || !is_numeric((string) $vehicleSalePrice) || (float) $vehicleSalePrice <= 0) {
-                throw ValidationException::withMessages([
-                    'sale_price' => __('ui.sales.vehicle_sale_price_missing'),
-                ]);
-            }
-
-            $salePrice = Money::toMinorUnits((string) $vehicleSalePrice);
+            $salePrice = Money::toMinorUnits((string) $data['sale_price']);
             $totalAmount = $salePrice - $discount;
             if ($discount >= $salePrice) {
                 throw ValidationException::withMessages([
@@ -236,9 +228,7 @@ class SaleController extends Controller implements HasMiddleware
                 'status' => 'completed',
             ]);
 
-            $sale->invoice_number = 'SAL-'.$soldAt->copy()
-                ->timezone(self::TIMEZONE)
-                ->format('Ymd').'-'.str_pad((string) $sale->id, 6, '0', STR_PAD_LEFT);
+            $sale->invoice_number = Setting::referenceNumber('sale', $soldAt, $sale->id);
             $sale->save();
 
             $vehicle->setStatusChangeContext($soldAt, 'sale', $sale->id);
@@ -319,7 +309,7 @@ class SaleController extends Controller implements HasMiddleware
             ->through(function (Payment $payment) use ($sale) {
                 $salePayments = $sale->payments
                     ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
-                    ->sortBy(fn (Payment $p) => $p->paid_at?->format('YmdHis') . '-' . $p->id)
+                    ->sortBy(fn (Payment $p) => $p->paid_at?->utc()->format('YmdHis') . '-' . $p->id)
                     ->values();
                 $running = Money::toMinorUnits((string) $sale->total_amount);
                 $previous = $running;
@@ -336,8 +326,8 @@ class SaleController extends Controller implements HasMiddleware
                 return [
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'direction' => $payment->direction,
@@ -354,17 +344,11 @@ class SaleController extends Controller implements HasMiddleware
 
         return Inertia::render('Sales/Show', [
             'sale' => $this->formatSale($sale, false, $canViewProfit),
-            'showroom' => [
-                'name' => config('app.name', 'Showroom'),
-                'logo' => asset('images/technofog.png'),
-                'phone' => config('services.showroom.phone', ''),
-                'email' => config('services.showroom.email', ''),
-                'address' => config('services.showroom.address', ''),
-            ],
+            'showroom' => Setting::showroomDetails(),
             'payments' => $payments,
             'paymentFilters' => ['payment_search' => $paymentSearch],
             'paymentMethods' => Payment::METHODS,
-            'defaultPaidAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultPaidAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
             'canCancel' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_SALE),
             'canRecordPayment' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_SALE))
                 && $sale->status === 'completed'
@@ -385,8 +369,8 @@ class SaleController extends Controller implements HasMiddleware
         ]);
 
         $paidAt = isset($data['paid_at'])
-            ? Carbon::parse($data['paid_at'], self::TIMEZONE)
-            : now(self::TIMEZONE);
+            ? Carbon::parse($data['paid_at'], Setting::timezone())
+            : now(Setting::timezone());
 
         $payment = $payments->recordSalePayment(
             $sale,
@@ -417,7 +401,7 @@ class SaleController extends Controller implements HasMiddleware
         $sales->cancel(
             $sale,
             $data['refund_method'] ?? null,
-            now(self::TIMEZONE),
+            now(Setting::timezone()),
             $data['refund_reference'] ?? null,
             $data['reason'],
             $request->user()->id,
@@ -443,7 +427,7 @@ class SaleController extends Controller implements HasMiddleware
         $sale->loadMissing(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments']);
         $salePayments = $sale->payments
             ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
-            ->sortBy(fn (Payment $p) => $p->paid_at?->format('YmdHis') . '-' . $p->id)
+            ->sortBy(fn (Payment $p) => $p->paid_at?->utc()->format('YmdHis') . '-' . $p->id)
             ->values();
         $total = Money::toMinorUnits($sale->total_amount);
         $running = $total;
@@ -462,8 +446,8 @@ class SaleController extends Controller implements HasMiddleware
         $receipt = [
             'payment' => [
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'direction' => $payment->direction,
@@ -476,8 +460,8 @@ class SaleController extends Controller implements HasMiddleware
             ],
             'sale' => [
                 'invoice_number' => $sale->invoice_number,
-                'sold_at' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'sold_at_display' => $sale->sold_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'sold_at' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'sold_at_display' => $sale->sold_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'customer' => $sale->party?->name,
                 'customer_phone' => $sale->party?->phone,
                 'vehicle' => $sale->vehicle?->title,
@@ -491,14 +475,8 @@ class SaleController extends Controller implements HasMiddleware
                 'previous_due' => Money::fromMinorUnits($previousDue),
                 'remaining_due_after_payment' => Money::fromMinorUnits($remainingDue),
             ],
-            'showroom' => [
-                'name' => config('app.name', 'Technofog'),
-                'phone' => config('services.showroom.phone', ''),
-                'email' => config('services.showroom.email', ''),
-                'address' => config('services.showroom.address', ''),
-                'logo' => asset('images/technofog.png'),
-            ],
-            'printedAt' => now(self::TIMEZONE)->format('Y-m-d H:i'),
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
         ];
 
         return $request->expectsJson()
@@ -514,7 +492,10 @@ class SaleController extends Controller implements HasMiddleware
             'password' => ['required', 'current_password'],
         ]);
 
-        $request->session()->put('sale_receipt_verified.' . $sale->id, true);
+        $request->session()->put(
+            'sale_receipt_verified.' . $sale->id,
+            now()->addMinutes(15)->timestamp
+        );
 
         return back();
     }
@@ -523,7 +504,8 @@ class SaleController extends Controller implements HasMiddleware
     {
         $this->authorize(Permissions::VIEW_SALE);
 
-        abort_unless($request->session()->pull('sale_receipt_verified.' . $sale->id, false), 403);
+        $verifiedUntil = (int) $request->session()->get('sale_receipt_verified.' . $sale->id, 0);
+        abort_unless($verifiedUntil >= now()->timestamp, 403);
 
         $sale->load([
             'party',
@@ -543,20 +525,26 @@ class SaleController extends Controller implements HasMiddleware
 
         $receipt = [
             'sale' => $saleData,
-            'showroom' => [
-                'name' => config('app.name', 'Technofog'),
-                'phone' => config('services.showroom.phone', ''),
-                'email' => config('services.showroom.email', ''),
-                'address' => config('services.showroom.address', ''),
-                'logo' => asset('images/technofog.png'),
-            ],
-            'printedAt' => now(self::TIMEZONE)->format('Y-m-d H:i'),
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
             'printedBy' => $request->user()->name,
         ];
 
         return $request->expectsJson()
             ? response()->json($receipt)
             : Inertia::render('Sales/Receipt', $receipt);
+    }
+
+    public function deliveryNote(Sale $sale)
+    {
+        $this->authorize(Permissions::VIEW_SALE);
+        $sale->load(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'creator']);
+
+        return Inertia::render('Sales/DeliveryNote', [
+            'sale' => $this->formatSale($sale, false, false),
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
+        ]);
     }
     private function formatVehicleOption(Vehicle $vehicle): array
     {
@@ -582,8 +570,8 @@ class SaleController extends Controller implements HasMiddleware
         $data = [
             'id' => $sale->id,
             'invoice_number' => $sale->invoice_number,
-            'sold_at' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-            'sold_at_display' => $sale->sold_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+            'sold_at' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+            'sold_at_display' => $sale->sold_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
             'sale_price' => $sale->sale_price,
             'discount' => $sale->discount,
             'total_amount' => $sale->total_amount,
@@ -591,7 +579,7 @@ class SaleController extends Controller implements HasMiddleware
             'due_amount' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
             'status' => $sale->status,
             'notes' => $sale->notes,
-            'cancelled_at' => $sale->cancelled_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'cancelled_at' => $sale->cancelled_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'cancellation_reason' => $sale->cancellation_reason,
             'cancelled_by' => $sale->canceller?->name,
             'party' => $sale->party ? [
@@ -632,8 +620,8 @@ class SaleController extends Controller implements HasMiddleware
             $salePayments = $sale->payments->map(fn (Payment $payment) => [
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'direction' => $payment->direction,
@@ -649,7 +637,7 @@ class SaleController extends Controller implements HasMiddleware
                 ->flatMap(fn (Booking $booking) => $booking->payments->map(fn (Payment $payment) => [
                     'id' => $payment->id,
                     'payment_number' => $payment->payment_number,
-                    'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                    'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                     'amount' => $payment->amount,
                     'method' => $payment->method,
                     'direction' => $payment->direction,

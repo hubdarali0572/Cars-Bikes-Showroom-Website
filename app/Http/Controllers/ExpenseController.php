@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\PaymentService;
 use App\Support\Money;
@@ -23,13 +24,11 @@ use RuntimeException;
 
 class ExpenseController extends Controller implements HasMiddleware
 {
-    private const TIMEZONE = 'Asia/Karachi';
-
     public static function middleware(): array
     {
         return [
             new Middleware('permission:'.Permissions::VIEW_EXPENSE),
-            new Middleware('permission:'.Permissions::CREATE_EXPENSE, only: ['create', 'store', 'recordPayment']),
+            new Middleware('permission:'.Permissions::CREATE_EXPENSE, only: ['create', 'store', 'recordPayment', 'void']),
         ];
     }
 
@@ -47,10 +46,10 @@ class ExpenseController extends Controller implements HasMiddleware
         ]);
 
         $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
 
         $expenses = Expense::query()
@@ -100,7 +99,7 @@ class ExpenseController extends Controller implements HasMiddleware
                 ->get(['id', 'title', 'registration_number'])
                 ->map(fn (Vehicle $vehicle) => $this->formatVehicle($vehicle)),
             'paymentMethods' => Payment::METHODS,
-            'defaultExpenseAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultExpenseAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -117,14 +116,29 @@ class ExpenseController extends Controller implements HasMiddleware
             ],
             'expense_at' => ['required', 'date'],
             'amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
-            'method' => ['required', Rule::in(Payment::METHODS)],
+            'initial_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'party_id' => ['nullable', 'integer', Rule::exists('parties', 'id')],
+            'method' => ['nullable', Rule::in(Payment::METHODS)],
             'reference' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
         $amount = Money::toMinorUnits($data['amount']);
-        $expenseAt = Carbon::parse($data['expense_at'], self::TIMEZONE);
+        $initialPayment = $request->has('initial_payment') && $data['initial_payment'] !== null
+            ? Money::toMinorUnits((string) $data['initial_payment'])
+            : $amount;
+        if ($initialPayment > $amount) {
+            throw ValidationException::withMessages([
+                'initial_payment' => __('validation.custom.payment.exceeds_due'),
+            ]);
+        }
+        if ($initialPayment > 0 && empty($data['method'])) {
+            throw ValidationException::withMessages([
+                'method' => __('validation.required', ['attribute' => 'payment method']),
+            ]);
+        }
+        $expenseAt = Carbon::parse($data['expense_at'], Setting::timezone());
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
             $storedPath = $request->file('attachment')->store('expenses', 'local');
@@ -136,7 +150,7 @@ class ExpenseController extends Controller implements HasMiddleware
 
         $transactionCommitted = false;
         try {
-            $expense = DB::transaction(function () use ($data, $amount, $expenseAt, $payments, $request, $attachmentPath) {
+            $expense = DB::transaction(function () use ($data, $amount, $initialPayment, $expenseAt, $payments, $request, $attachmentPath) {
                 $category = ExpenseCategory::query()->whereKey($data['category_id'])->lockForUpdate()->firstOrFail();
                 if ($category->type === 'vehicle' && empty($data['vehicle_id'])) {
                     throw ValidationException::withMessages([
@@ -164,26 +178,28 @@ class ExpenseController extends Controller implements HasMiddleware
                     'expense_number' => null,
                     'category_id' => $category->id,
                     'vehicle_id' => $vehicle?->id,
+                    'party_id' => $data['party_id'] ?? null,
                     'created_by' => $request->user()->id,
                     'expense_at' => $expenseAt->copy()->utc(),
                     'amount' => Money::fromMinorUnits($amount),
                     'description' => $data['description'] ?? null,
+                    'status' => 'active',
                     'attachment_path' => $attachmentPath,
                 ]);
-                $expense->expense_number = 'EXP-'.$expenseAt->copy()
-                    ->timezone(self::TIMEZONE)
-                    ->format('Ymd').'-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT);
+                $expense->expense_number = Setting::referenceNumber('expense', $expenseAt, $expense->id);
                 $expense->save();
 
-                $payments->recordExpensePayment(
-                    $expense,
-                    Money::fromMinorUnits($amount),
-                    $data['method'],
-                    $expenseAt,
-                    $data['reference'] ?? null,
-                    $data['description'] ?? null,
-                    $request->user()->id,
-                );
+                if ($initialPayment > 0) {
+                    $payments->recordExpensePayment(
+                        $expense,
+                        Money::fromMinorUnits($initialPayment),
+                        $data['method'],
+                        $expenseAt,
+                        $data['reference'] ?? null,
+                        $data['description'] ?? null,
+                        $request->user()->id,
+                    );
+                }
 
                 return $expense;
             });
@@ -209,8 +225,8 @@ class ExpenseController extends Controller implements HasMiddleware
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
         $paidAt = isset($data['paid_at'])
-            ? Carbon::parse($data['paid_at'], self::TIMEZONE)
-            : now(self::TIMEZONE);
+            ? Carbon::parse($data['paid_at'], Setting::timezone())
+            : now(Setting::timezone());
 
         $payments->recordExpensePayment(
             $expense,
@@ -233,7 +249,7 @@ class ExpenseController extends Controller implements HasMiddleware
         return Inertia::render('Expenses/Show', [
             'expense' => $this->formatExpense($expense, true),
             'paymentMethods' => Payment::METHODS,
-            'defaultPaidAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultPaidAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
             'canRecordPayment' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_EXPENSE))
                 && $expense->dueAmountInMinorUnits() > 0,
         ]);
@@ -247,12 +263,93 @@ class ExpenseController extends Controller implements HasMiddleware
         return Storage::disk('local')->download($expense->attachment_path);
     }
 
+    public function voucher(Expense $expense)
+    {
+        $this->authorize(Permissions::VIEW_EXPENSE);
+        $expense->load(['category', 'vehicle', 'payments.creator', 'creator']);
+
+        return Inertia::render('Expenses/Voucher', [
+            'expense' => $this->formatExpense($expense, true),
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
+        ]);
+    }
+
+    public function void(Request $request, Expense $expense, PaymentService $payments)
+    {
+        $this->authorize(Permissions::CREATE_EXPENSE);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:5000'],
+            'refund_method' => ['nullable', Rule::in(Payment::METHODS)],
+            'refund_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        DB::transaction(function () use ($expense, $data, $payments, $request) {
+            $locked = Expense::query()->whereKey($expense->id)->lockForUpdate()->firstOrFail();
+            if (($locked->status ?? 'active') === 'voided') {
+                throw ValidationException::withMessages([
+                    'expense' => 'This expense has already been voided.',
+                ]);
+            }
+
+            $netPaid = $locked->paidAmountInMinorUnits();
+            if ($netPaid > 0 && empty($data['refund_method'])) {
+                throw ValidationException::withMessages([
+                    'refund_method' => 'A refund method is required to reverse paid expense entries.',
+                ]);
+            }
+
+            if ($netPaid > 0) {
+                $remaining = $netPaid;
+                $originals = $locked->payments()
+                    ->whereIn('payment_type', ['expense_vehicle', 'expense_general'])
+                    ->where('direction', 'out')
+                    ->orderByDesc('paid_at')
+                    ->orderByDesc('id')
+                    ->get();
+
+                foreach ($originals as $original) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+                    $alreadyReversed = (int) $original->reversals()->get()
+                        ->sum(fn ($r) => Money::toMinorUnits((string) $r->amount));
+                    $reversible = max(0, Money::toMinorUnits((string) $original->amount) - $alreadyReversed);
+                    if ($reversible <= 0) {
+                        continue;
+                    }
+                    $chunk = min($remaining, $reversible);
+                    $payments->reversePayment(
+                        $original,
+                        Money::fromMinorUnits($chunk),
+                        $data['refund_method'],
+                        now(Setting::timezone()),
+                        $data['refund_reference'] ?? null,
+                        $data['reason'],
+                        $request->user()->id,
+                    );
+                    $remaining -= $chunk;
+                }
+            }
+
+            $locked->update([
+                'status' => 'voided',
+                'voided_at' => now()->utc(),
+                'voided_by' => $request->user()->id,
+                'void_reason' => $data['reason'],
+            ]);
+        });
+
+        return redirect()->route('expenses.show', $expense)->with('success', 'Expense voided successfully.');
+    }
+
     private function formatExpense(Expense $expense, bool $withPayments = false): array
     {
         $data = [
             'id' => $expense->id,
             'expense_number' => $expense->expense_number,
-            'expense_at' => $expense->expense_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'expense_at' => $expense->expense_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'amount' => $expense->amount,
             'description' => $expense->description,
             'has_attachment' => (bool) $expense->attachment_path,
@@ -274,7 +371,7 @@ class ExpenseController extends Controller implements HasMiddleware
             $data['payments'] = $expense->payments->map(fn (Payment $payment) => [
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'direction' => $payment->direction,

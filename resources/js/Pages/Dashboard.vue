@@ -213,6 +213,7 @@ const formatDate = (value) => {
     if (Number.isNaN(date.getTime())) return value;
 
     return new Intl.DateTimeFormat(locale.value, {
+        timeZone: page.props.timezone,
         month: "short",
         day: "numeric",
         hour: "numeric",

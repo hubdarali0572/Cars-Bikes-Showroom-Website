@@ -42,12 +42,12 @@ class Permissions
     public const SHOW_VEHICLE_MODEL = 'show vehicle model';
     public const DELETE_VEHICLE_MODEL = 'delete vehicle model';
 
-    // Vechicle  Permissions
-    public const VIEW_VEHICLE = 'view vehicle model';
-    public const CREATE_VEHICLE = 'create vehicle model';
-    public const EDIT_VEHICLE = 'edit vehicle model';
-    public const SHOW_VEHICLE = 'show vehicle model';
-    public const DELETE_VEHICLE = 'delete vehicle model';
+    // Vehicle Permissions
+    public const VIEW_VEHICLE = 'view vehicle';
+    public const CREATE_VEHICLE = 'create vehicle';
+    public const EDIT_VEHICLE = 'edit vehicle';
+    public const SHOW_VEHICLE = 'show vehicle';
+    public const DELETE_VEHICLE = 'delete vehicle';
 
     // Service Permissions
     public const VIEW_SERVICE = 'view service';

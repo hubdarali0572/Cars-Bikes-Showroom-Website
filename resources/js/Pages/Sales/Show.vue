@@ -218,6 +218,7 @@ const cancelSale = () => {
                         <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
                             <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="askPrintReceipt({ kind: 'sale', url: route('sales.receipt', sale.id) })">{{ t("sales.print_receipt") }}</button>
                             <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="askPrintReceipt({ kind: 'invoice' })">{{ t("sales.print_invoice") }}</button>
+                            <a :href="route('sales.delivery-note', sale.id)" target="_blank" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs">Delivery Note</a>
                         </div>
                     </div>
                 </section>
@@ -316,22 +317,63 @@ const cancelSale = () => {
             </div>
         </div>
 
-        <div v-if="showPrintPrompt" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden"><div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900"><h2 class="text-lg font-semibold">{{ t("sales.print_receipt") }}</h2><p class="mt-2 text-sm">{{ t("sales.print_receipt_prompt") }}</p><div class="mt-5 flex justify-center gap-2"><button class="theme-btn-secondary" @click="closePrintPrompt">{{ t("common.no") }}</button><button class="theme-btn-primary" @click="confirmPrintPrompt">{{ t("common.yes") }}</button></div></div></div>
-        <div v-if="showPasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden"><div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900"><h2 class="text-lg font-semibold">{{ t("sales.verify_password_title") }}</h2><p class="mt-2 text-sm">{{ t("sales.verify_password_message") }}</p><form class="mt-4 space-y-3" @submit.prevent="submitReceiptPassword"><div><label class="theme-form-label">{{ t("auth.password") }}</label><input v-model="receiptForm.password" type="password" class="theme-form-input w-full" autocomplete="current-password" required /><InputError :message="receiptForm.errors.password" /></div><div class="flex justify-center gap-2"><button type="button" class="theme-btn-secondary" :disabled="receiptForm.processing" @click="closePasswordModal">{{ t("common.cancel") }}</button><button type="submit" class="theme-btn-primary" :disabled="receiptForm.processing">{{ t("sales.verify_and_print") }}</button></div></form></div></div>
-
-        <div v-if="showPrintConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog">
-            <div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900">
-                <h2 class="text-lg font-semibold">{{ t("sales.print_receipt") }}</h2>
-                <p class="mt-2 text-sm">{{ t("common.print_confirmation") }}</p>
-                <div v-if="printTarget?.kind === 'sale'" class="mt-3">
-                    <p class="mb-2 text-sm text-slate-500">{{ t("sales.verify_password_message") }}</p>
-                    <label class="theme-form-label">{{ t("auth.password") }}</label>
-                    <input v-model="receiptForm.password" type="password" class="theme-form-input w-full" autocomplete="current-password" />
-                    <InputError :message="receiptForm.errors.password" />
+        <div v-if="showPrintPrompt" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <div class="p-6 text-center">
+                    <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" /></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ t("sales.print_receipt") }}</h2>
+                    <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ t("sales.print_receipt_prompt") }}</p>
                 </div>
-                <div class="mt-5 flex justify-center gap-2">
-                    <button type="button" class="theme-btn-secondary" :disabled="receiptForm.processing" @click="cancelPrintReceipt">{{ t("common.no") }}</button>
-                    <button type="button" class="theme-btn-primary" :disabled="receiptForm.processing || printing" @click="confirmPrintReceipt">{{ t("common.yes") }}</button>
+                <div class="flex justify-center gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/50">
+                    <button type="button" class="theme-btn-secondary min-w-[110px]" @click="closePrintPrompt">{{ t("common.no") }}</button>
+                    <button type="button" class="theme-btn-primary min-w-[110px]" @click="confirmPrintPrompt">{{ t("common.yes") }}</button>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="showPasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <div class="p-6 pb-4">
+                    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
+                    </div>
+                    <h2 class="text-center text-lg font-bold text-slate-900 dark:text-white">{{ t("sales.verify_password_title") }}</h2>
+                    <p class="mt-1.5 text-center text-sm text-slate-500 dark:text-slate-400">{{ t("sales.verify_password_message") }}</p>
+                    <form id="sale-receipt-verify-form" class="mt-4 space-y-3" @submit.prevent="submitReceiptPassword">
+                        <div>
+                            <label class="theme-form-label">{{ t("auth.password") }}</label>
+                            <input v-model="receiptForm.password" type="password" class="theme-form-input w-full" autocomplete="current-password" required />
+                            <InputError :message="receiptForm.errors.password" class="mt-1" />
+                        </div>
+                    </form>
+                </div>
+                <div class="flex justify-center gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/50">
+                    <button type="button" class="theme-btn-secondary min-w-[110px]" :disabled="receiptForm.processing" @click="closePasswordModal">{{ t("common.cancel") }}</button>
+                    <button type="submit" form="sale-receipt-verify-form" class="theme-btn-primary min-w-[130px]" :disabled="receiptForm.processing">{{ t("sales.verify_and_print") }}</button>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="showPrintConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <div class="p-6 text-center">
+                    <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" /></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ t("sales.print_receipt") }}</h2>
+                    <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ t("common.print_confirmation") }}</p>
+                    <div v-if="printTarget?.kind === 'sale'" class="mt-4 text-left">
+                        <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">{{ t("sales.verify_password_message") }}</p>
+                        <label class="theme-form-label">{{ t("auth.password") }}</label>
+                        <input v-model="receiptForm.password" type="password" class="theme-form-input w-full" autocomplete="current-password" />
+                        <InputError :message="receiptForm.errors.password" class="mt-1" />
+                    </div>
+                </div>
+                <div class="flex justify-center gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/50">
+                    <button type="button" class="theme-btn-secondary min-w-[110px]" :disabled="receiptForm.processing" @click="cancelPrintReceipt">{{ t("common.no") }}</button>
+                    <button type="button" class="theme-btn-primary min-w-[110px]" :disabled="receiptForm.processing || printing" @click="confirmPrintReceipt">{{ printing ? t("common.loading") : t("common.yes") }}</button>
                 </div>
             </div>
         </div>

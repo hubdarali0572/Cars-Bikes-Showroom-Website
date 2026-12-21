@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Purchase;
+use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\PaymentService;
 use App\Services\BookingService;
+use App\Services\PurchaseService;
 use App\Support\Money;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
@@ -22,13 +24,11 @@ use Inertia\Inertia;
 
 class PurchaseController extends Controller implements HasMiddleware
 {
-    private const TIMEZONE = 'Asia/Karachi';
-
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:'.Permissions::VIEW_PURCHASE, only: ['index', 'show', 'paymentReceipt', 'downloadAttachment']),
-            new Middleware('permission:'.Permissions::CREATE_PURCHASE, only: ['create', 'store', 'recordPayment']),
+            new Middleware('permission:'.Permissions::VIEW_PURCHASE, only: ['index', 'show', 'paymentReceipt', 'downloadAttachment', 'invoice']),
+            new Middleware('permission:'.Permissions::CREATE_PURCHASE, only: ['create', 'store', 'recordPayment', 'cancel']),
         ];
     }
 
@@ -43,10 +43,10 @@ class PurchaseController extends Controller implements HasMiddleware
         ]);
 
         $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
 
         $purchases = Purchase::query()
@@ -94,7 +94,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 ->get()
                 ->map(fn (Vehicle $vehicle) => $this->formatVehicleOption($vehicle)),
             'paymentMethods' => Payment::METHODS,
-            'defaultPurchasedAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultPurchasedAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -114,7 +114,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 Rule::exists('parties', 'id')->where('is_supplier', true),
             ],
             'purchased_at' => ['required', 'date'],
-            'purchase_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'purchase_price' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             'additional_charges' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'initial_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'payment_method' => ['nullable', Rule::in(Payment::METHODS)],
@@ -132,7 +132,7 @@ class PurchaseController extends Controller implements HasMiddleware
             ]);
         }
 
-        $purchasedAt = Carbon::parse($data['purchased_at'], self::TIMEZONE);
+        $purchasedAt = Carbon::parse($data['purchased_at'], Setting::timezone());
         $bookings->expireDueBookings();
 
         $purchase = DB::transaction(function () use ($data, $additionalCharges, $initialPayment, $purchasedAt, $payments, $bookings, $request) {
@@ -145,14 +145,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 ]);
             }
 
-            $vehiclePurchasePrice = $vehicle->purchase_price;
-            if ($vehiclePurchasePrice === null || (float) $vehiclePurchasePrice <= 0) {
-                throw ValidationException::withMessages([
-                    'purchase_price' => __('ui.purchases.vehicle_purchase_price_missing'),
-                ]);
-            }
-
-            $purchasePrice = Money::toMinorUnits((string) $vehiclePurchasePrice);
+            $purchasePrice = Money::toMinorUnits((string) $data['purchase_price']);
             $totalAmount = $purchasePrice + $additionalCharges;
             if ($totalAmount > Money::toMinorUnits('9999999999.99')) {
                 throw ValidationException::withMessages([
@@ -182,9 +175,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            $purchase->invoice_number = 'PUR-'.$purchasedAt->copy()
-                ->timezone(self::TIMEZONE)
-                ->format('Ymd').'-'.str_pad((string) $purchase->id, 6, '0', STR_PAD_LEFT);
+            $purchase->invoice_number = Setting::referenceNumber('purchase', $purchasedAt, $purchase->id);
             $purchase->save();
 
             $vehicle->purchase_price = Money::fromMinorUnits($purchasePrice);
@@ -263,8 +254,8 @@ class PurchaseController extends Controller implements HasMiddleware
                 return [
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'direction' => $payment->direction,
@@ -281,17 +272,11 @@ class PurchaseController extends Controller implements HasMiddleware
 
         return Inertia::render('Purchases/Show', [
             'purchase' => $this->formatPurchase($purchase, false),
-            'showroom' => [
-                'name' => config('app.name', 'Showroom'),
-                'logo' => asset('images/technofog.png'),
-                'phone' => config('showroom.phone'),
-                'email' => config('showroom.email'),
-                'address' => config('showroom.address'),
-            ],
+            'showroom' => Setting::showroomDetails(),
             'payments' => $payments,
             'paymentFilters' => ['payment_search' => $paymentSearch],
             'paymentMethods' => Payment::METHODS,
-            'defaultPaidAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'defaultPaidAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -308,8 +293,8 @@ class PurchaseController extends Controller implements HasMiddleware
         ]);
 
         $paidAt = isset($data['paid_at'])
-            ? Carbon::parse($data['paid_at'], self::TIMEZONE)
-            : now(self::TIMEZONE);
+            ? Carbon::parse($data['paid_at'], Setting::timezone())
+            : now(Setting::timezone());
 
         $payment = $payments->recordPurchasePayment(
             $purchase,
@@ -375,8 +360,8 @@ class PurchaseController extends Controller implements HasMiddleware
         $receipt = [
             'payment' => [
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'method' => $payment->method,
@@ -385,17 +370,11 @@ class PurchaseController extends Controller implements HasMiddleware
                 'reversal_reason' => $payment->reversal_reason,
                 'created_by' => $payment->creator?->name,
             ],
-            'showroom' => [
-                'name' => config('app.name', 'Showroom'),
-                'logo' => asset('images/technofog.png'),
-                'phone' => config('showroom.phone'),
-                'email' => config('showroom.email'),
-                'address' => config('showroom.address'),
-            ],
+            'showroom' => Setting::showroomDetails(),
             'purchase' => [
                 'invoice_number' => $purchase->invoice_number,
-                'purchased_at' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'purchased_at_display' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'purchased_at' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'purchased_at_display' => $purchase->purchased_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'supplier' => $purchase->party?->name,
                 'supplier_phone' => $purchase->party?->phone,
                 'supplier_address' => $purchase->party?->address,
@@ -415,6 +394,40 @@ class PurchaseController extends Controller implements HasMiddleware
         return $request->expectsJson()
             ? response()->json($receipt)
             : Inertia::render('Purchases/PaymentReceipt', $receipt);
+    }
+
+    public function invoice(Purchase $purchase)
+    {
+        $this->authorize(Permissions::VIEW_PURCHASE);
+        $purchase->load(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'creator']);
+
+        return Inertia::render('Purchases/Invoice', [
+            'purchase' => $this->formatPurchase($purchase, true),
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
+        ]);
+    }
+
+    public function cancel(Request $request, Purchase $purchase, PurchaseService $purchaseService)
+    {
+        $this->authorize(Permissions::CREATE_PURCHASE);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:5000'],
+            'refund_method' => ['nullable', Rule::in(Payment::METHODS)],
+            'refund_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $purchaseService->cancel(
+            $purchase,
+            $data['refund_method'] ?? null,
+            now(Setting::timezone()),
+            $data['refund_reference'] ?? null,
+            $data['reason'],
+            $request->user()->id,
+        );
+
+        return redirect()->route('purchases.show', $purchase)->with('success', 'Purchase cancelled successfully.');
     }
     private function formatVehicleOption(Vehicle $vehicle): array
     {
@@ -439,8 +452,8 @@ class PurchaseController extends Controller implements HasMiddleware
         $data = [
             'id' => $purchase->id,
             'invoice_number' => $purchase->invoice_number,
-            'purchased_at' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-            'purchased_at_display' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+            'purchased_at' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+            'purchased_at_display' => $purchase->purchased_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
             'purchase_price' => $purchase->purchase_price,
             'additional_charges' => $purchase->additional_charges,
             'total_amount' => $purchase->total_amount,
@@ -468,8 +481,8 @@ class PurchaseController extends Controller implements HasMiddleware
             $data['payments'] = $purchase->payments->map(fn (Payment $payment) => [
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'direction' => $payment->direction,

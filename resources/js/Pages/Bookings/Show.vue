@@ -305,14 +305,19 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
             <TransactionReceipt :showroom="receiptData.showroom" :receipt="receipt" />
         </div>
 
-        <div v-if="showPrintConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog" aria-modal="true">
-            <div class="w-full max-w-md rounded-lg bg-white p-5 dark:bg-slate-900">
-                <h2 class="text-lg font-semibold">{{ t("bookings.print_receipt") }}</h2>
-                <p class="mt-2 text-sm">{{ t("common.print_confirmation") }}</p>
-                <p v-if="printError" class="mt-2 text-sm text-red-600" role="alert">{{ printError }}</p>
-                <div class="mt-5 flex justify-center gap-2">
-                    <button type="button" class="theme-btn-secondary" :disabled="printing" @click="cancelPrint">{{ t("common.no") }}</button>
-                    <button type="button" class="theme-btn-primary" :disabled="printing" @click="confirmPrint">{{ printing ? t("common.loading") : t("common.yes") }}</button>
+        <div v-if="showPrintConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <div class="p-6 text-center">
+                    <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" /></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ t("bookings.print_receipt") }}</h2>
+                    <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ t("common.print_confirmation") }}</p>
+                    <p v-if="printError" class="mt-2 text-sm text-red-600" role="alert">{{ printError }}</p>
+                </div>
+                <div class="flex justify-center gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/50">
+                    <button type="button" class="theme-btn-secondary min-w-[110px]" :disabled="printing" @click="cancelPrint">{{ t("common.no") }}</button>
+                    <button type="button" class="theme-btn-primary min-w-[110px]" :disabled="printing" @click="confirmPrint">{{ printing ? t("common.loading") : t("common.yes") }}</button>
                 </div>
             </div>
         </div>

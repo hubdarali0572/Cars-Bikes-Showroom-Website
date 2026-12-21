@@ -15,3 +15,5 @@ Schedule::command('app:cache-clear')->hourly();
 // Schedule your cache clear command to run daily
 //The scheduler needs this cron entry on the server:> * * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1
 Schedule::command('sitemap:generate')->hourly();
+// Automatically expire overdue vehicle bookings and release stock.
+Schedule::command('bookings:expire')->everyFifteenMinutes();

@@ -4,10 +4,12 @@ import ConfirmModal from "@/Components/ConfirmModal.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
 import PageHeader from "@/Components/PageHeader.vue";
 import PaginationFooter from "@/Components/PaginationFooter.vue";
-import { Head, Link, router } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { computed, ref, watch } from "vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useI18n } from "@/composables/useI18n";
+
+const page = usePage();
 
 const props = defineProps({
     logs: {
@@ -147,6 +149,7 @@ const formatDate = (value) => {
     }
 
     return new Date(value).toLocaleString(dateLocale.value, {
+        timeZone: page.props.timezone,
         month: "short",
         day: "numeric",
         year: "numeric",

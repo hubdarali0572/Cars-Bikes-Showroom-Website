@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Category;
 use App\Models\Service;
 use App\Support\Permissions;
@@ -101,9 +103,9 @@ class ServiceController extends Controller implements HasMiddleware
         $service->cta_url           = $request->cta_url;
         $service->status            = $request->input('status', 'draft');
         if ($service->status === 'published') {
-            $service->published_at = $request->filled('published_at') ? $request->published_at : now();
+            $service->published_at = $request->filled('published_at') ? Setting::localDateTime($request->input('published_at')) : now();
         } elseif ($service->status === 'scheduled') {
-            $service->published_at = $request->published_at;
+            $service->published_at = Setting::localDateTime($request->input('published_at'));
         } else {
             $service->published_at = null;
         }
@@ -229,10 +231,10 @@ class ServiceController extends Controller implements HasMiddleware
 
         if ($service->status === 'published') {
             $service->published_at = $request->filled('published_at')
-                ? $request->published_at
+                ? Setting::localDateTime($request->input('published_at'))
                 : ($service->published_at ?? now());
         } elseif ($service->status === 'scheduled') {
-            $service->published_at = $request->published_at;
+            $service->published_at = Setting::localDateTime($request->input('published_at'));
         } else {
             $service->published_at = null;
         }
@@ -387,12 +389,12 @@ class ServiceController extends Controller implements HasMiddleware
             'cta_text'            => $item->cta_text,
             'cta_url'             => $item->cta_url,
             'status'              => $item->status ?? 'draft',
-            'published_at'        => $item->published_at?->format('Y-m-d\\TH:i') ?? '',
+            'published_at'        => $item->published_at?->timezone(Setting::timezone())->format('Y-m-d\\TH:i') ?? '',
             'is_featured'         => (bool) $item->is_featured,
             'meta_title'          => $item->meta_title,
             'meta_description'    => $item->meta_description,
-            'created_at'          => $item->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at'          => $item->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at'          => $item->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at'          => $item->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Vehicle;
@@ -82,10 +84,11 @@ class VehicleController extends Controller implements HasMiddleware
         $vehicle = new Vehicle();
         $vehicle->user_id = auth()->id();
         $vehicle->fill($this->payload($request, $data));
+        $vehicle->status = 'available';
         $vehicle->title = $this->resolveVehicleTitle($data);
         $vehicle->price = $request->filled('price') ? $data['price'] : 0;
         $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $vehicle->title);
-        $vehicle->published_at = $request->filled('published_at') ? $request->published_at : now();
+        $vehicle->published_at = $request->filled('published_at') ? Setting::localDateTime($request->input('published_at')) : now();
         $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
 
         DB::transaction(fn () => $vehicle->save());
@@ -125,13 +128,15 @@ class VehicleController extends Controller implements HasMiddleware
 
         $data = $request->validate($this->rules($vehicle));
 
+        $existingStatus = $vehicle->status ?? 'available';
         $vehicle->fill($this->payload($request, $data));
+        $vehicle->status = $existingStatus;
         $vehicle->title = $this->resolveVehicleTitle($data);
         if ($request->filled('price')) {
             $vehicle->price = $data['price'];
         }
         $vehicle->slug = $this->uniqueSlug($request->input('slug') ?: $vehicle->title, $vehicle->id);
-        $vehicle->published_at = $request->filled('published_at') ? $request->published_at : $vehicle->published_at;
+        $vehicle->published_at = $request->filled('published_at') ? Setting::localDateTime($request->input('published_at')) : $vehicle->published_at;
 
         if ($request->has('status_checking')) {
             $vehicle->status_checking = $request->input('status_checking') === 'inactive' ? 'inactive' : 'active';
@@ -535,9 +540,9 @@ class VehicleController extends Controller implements HasMiddleware
             'gallery'             => $this->galleryUrls($item),
 
             'view_count'   => $item->view_count,
-            'published_at' => $item->published_at?->format('Y-m-d\TH:i') ?? '',
-            'created_at'   => $item->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at'   => $item->updated_at?->format('Y-m-d H:i') ?? '',
+            'published_at' => $item->published_at?->timezone(Setting::timezone())->format('Y-m-d\TH:i') ?? '',
+            'created_at'   => $item->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at'   => $item->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }

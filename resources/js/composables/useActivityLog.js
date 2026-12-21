@@ -17,6 +17,7 @@ export function useActivityLog() {
         }
 
         return new Date(date).toLocaleString(dateLocale(), {
+            timeZone: page.props.timezone,
             month: "short",
             day: "numeric",
             year: "numeric",

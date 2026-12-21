@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Expense;
 use App\Models\Booking;
 use App\Models\Party;
@@ -22,8 +24,6 @@ use Inertia\Inertia;
 
 class PaymentHistoryController extends Controller
 {
-    private const TIMEZONE = 'Asia/Karachi';
-
     public function index(Request $request)
     {
         abort_unless(
@@ -44,10 +44,10 @@ class PaymentHistoryController extends Controller
         ]);
 
         $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
 
         $applyFilters = function (Builder $query) use ($filters, $from, $to): Builder {
@@ -191,7 +191,7 @@ class PaymentHistoryController extends Controller
         return Inertia::render('Payments/Receipt', [
             'payment' => [
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                 'amount' => $payment->amount,
                 'direction' => $payment->direction,
                 'type' => $payment->payment_type,
@@ -225,7 +225,7 @@ class PaymentHistoryController extends Controller
             $payment,
             (string) $data['amount'],
             $data['method'],
-            now(self::TIMEZONE),
+            now(Setting::timezone()),
             $data['reference'] ?? null,
             $data['reason'],
             $request->user()->id,
@@ -267,7 +267,7 @@ class PaymentHistoryController extends Controller
         return [
             'id' => $payment->id,
             'payment_number' => $payment->payment_number,
-            'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'amount' => $payment->amount,
             'direction' => $payment->direction,
             'type' => $payment->payment_type,

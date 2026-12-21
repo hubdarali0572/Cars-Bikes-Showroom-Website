@@ -2,6 +2,7 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import PageHeader from "@/Components/PageHeader.vue";
 import { Head, Link } from "@inertiajs/vue3";
+import { usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import { useI18n } from "@/composables/useI18n";
 
@@ -13,6 +14,7 @@ const props = defineProps({
 });
 
 const { t, locale } = useI18n();
+const page = usePage();
 
 const dateLocale = computed(() => {
     if (locale.value === "ur") return "ur-PK";
@@ -24,6 +26,7 @@ const formatDate = (value) => {
     if (!value) return "—";
 
     return new Date(value).toLocaleString(dateLocale.value, {
+        timeZone: page.props.timezone,
         month: "short",
         day: "numeric",
         year: "numeric",

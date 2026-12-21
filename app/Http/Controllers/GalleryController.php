@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Gallery;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
@@ -259,7 +261,7 @@ class GalleryController extends Controller implements HasMiddleware
             'preview'         => $item->preview_url,
             'caption'         => $item->caption,
             'status_checking' => $item->status_checking ?? 'active',
-            'created_at'      => $item->created_at?->format('Y-m-d H:i') ?? '',
+            'created_at'      => $item->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }

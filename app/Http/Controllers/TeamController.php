@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Team;
 use App\Support\Permissions;
 use App\Support\OwnerScope;
@@ -76,7 +78,7 @@ class TeamController extends Controller implements HasMiddleware
         $team->status_checking  = $request->input('status_checking', 'active');
         $team->published_at     = $team->status === 'published'
             ? now()
-            : ($team->status === 'scheduled' ? $request->input('published_at') : null);
+            : ($team->status === 'scheduled' ? Setting::localDateTime($request->input('published_at')) : null);
         $team->skills           = $this->cleanStrings($request->input('skills'));
 
         $team->slug = $this->uniqueSlug(
@@ -136,7 +138,7 @@ class TeamController extends Controller implements HasMiddleware
         if ($team->status === 'published') {
             $team->published_at = now();
         } elseif ($team->status === 'scheduled') {
-            $team->published_at = $request->input('published_at');
+            $team->published_at = Setting::localDateTime($request->input('published_at'));
         } else {
             $team->published_at = null;
         }
@@ -245,10 +247,10 @@ class TeamController extends Controller implements HasMiddleware
             'status'           => in_array($item->status, ['draft', 'scheduled', 'published'], true)
                 ? $item->status
                 : ($item->status === 'inactive' ? 'draft' : 'published'),
-            'published_at'     => $item->published_at?->format('Y-m-d\\TH:i') ?? '',
+            'published_at'     => $item->published_at?->timezone(Setting::timezone())->format('Y-m-d\\TH:i') ?? '',
             'status_checking'  => $item->status_checking ?? (in_array($item->status, ['inactive', 'draft'], true) ? 'inactive' : 'active'),
-            'created_at'       => $item->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at'       => $item->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at'       => $item->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at'       => $item->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
+
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Booking;
@@ -412,9 +414,7 @@ class PaymentService
             'created_by' => $createdBy,
         ]);
 
-        $payment->payment_number = 'PAY-'.$paidAt->copy()
-            ->timezone('Asia/Karachi')
-            ->format('Ymd').'-'.str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT);
+        $payment->payment_number = Setting::referenceNumber('payment', $paidAt, $payment->id);
         $payment->save();
 
         return $payment;

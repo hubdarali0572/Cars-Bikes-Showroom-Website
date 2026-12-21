@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Client;
@@ -31,9 +33,9 @@ class DashboardController extends Controller
         $filters = $request->validate([
             'month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
         ]);
-        $month = $filters['month'] ?? now('Asia/Karachi')->format('Y-m');
-        $monthStart = Carbon::createFromFormat('Y-m', $month, 'Asia/Karachi')->startOfMonth()->utc();
-        $monthEnd = Carbon::createFromFormat('Y-m', $month, 'Asia/Karachi')->endOfMonth()->utc();
+        $month = $filters['month'] ?? now(Setting::timezone())->format('Y-m');
+        $monthStart = Carbon::createFromFormat('Y-m', $month, Setting::timezone())->startOfMonth()->utc();
+        $monthEnd = Carbon::createFromFormat('Y-m', $month, Setting::timezone())->endOfMonth()->utc();
 
         $canView = [
             'users' => $user->can(Permissions::VIEW_USER),
@@ -168,8 +170,8 @@ class DashboardController extends Controller
                     ->map(fn (Vehicle $vehicle) => [
                         'title' => $vehicle->title,
                         'status' => $vehicle->status,
-                        'published_at' => $vehicle->published_at?->format('Y-m-d H:i:s'),
-                        'created_at' => $vehicle->created_at?->format('Y-m-d H:i:s'),
+                        'published_at' => $vehicle->published_at?->toISOString(),
+                        'created_at' => $vehicle->created_at?->toISOString(),
                     ])
                 : [],
             'sales' => $canView['total_sales']
@@ -183,7 +185,7 @@ class DashboardController extends Controller
                         'vehicle' => $sale->vehicle?->title,
                         'amount' => $sale->total_amount,
                         'status' => $sale->status,
-                        'created_at' => $sale->sold_at?->format('Y-m-d H:i:s'),
+                        'created_at' => $sale->sold_at?->toISOString(),
                     ])
                 : [],
             'purchases' => $canView['total_purchases']
@@ -196,7 +198,7 @@ class DashboardController extends Controller
                         'party' => $purchase->party?->name,
                         'vehicle' => $purchase->vehicle?->title,
                         'amount' => $purchase->total_amount,
-                        'created_at' => $purchase->purchased_at?->format('Y-m-d H:i:s'),
+                        'created_at' => $purchase->purchased_at?->toISOString(),
                     ])
                 : [],
             'payments' => ($user->isSuperAdmin() || $user->can(Permissions::VIEW_PAYMENT))
@@ -210,7 +212,7 @@ class DashboardController extends Controller
                         'vehicle' => $payment->vehicle?->title,
                         'amount' => $payment->amount,
                         'direction' => $payment->direction,
-                        'created_at' => $payment->paid_at?->format('Y-m-d H:i:s'),
+                        'created_at' => $payment->paid_at?->toISOString(),
                     ])
                 : [],
         ];

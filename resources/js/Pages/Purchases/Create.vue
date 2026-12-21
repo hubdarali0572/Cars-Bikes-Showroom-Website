@@ -52,7 +52,6 @@ watch(
             form.purchase_price = String(vehicle.purchase_price);
         } else {
             form.purchase_price = "";
-            form.setError("purchase_price", t("purchases.vehicle_purchase_price_missing"));
         }
     },
     { immediate: true },
@@ -163,8 +162,7 @@ const submit = () => {
                     </div>
                     <div>
                         <label for="purchase-price" class="theme-form-label">{{ t("purchases.purchase_price") }}</label>
-                        <input id="purchase-price" v-model="form.purchase_price" type="number" min="0" step="0.01" class="theme-form-input w-full bg-slate-50 dark:bg-slate-800/60" readonly />
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("purchases.auto_filled_from_vehicle") }}</p>
+                        <input id="purchase-price" v-model="form.purchase_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full" required />
                         <InputError :message="form.errors.purchase_price" class="mt-1" />
                     </div>
                     <div>

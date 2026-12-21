@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
+
 use App\Models\Booking;
 use App\Models\Party;
 use App\Models\Sale;
@@ -98,9 +100,7 @@ class BookingService
                 'notes' => $notes,
             ]);
 
-            $booking->booking_number = 'BOK-'.$bookedAt->copy()
-                ->timezone('Asia/Karachi')
-                ->format('Ymd').'-'.str_pad((string) $booking->id, 6, '0', STR_PAD_LEFT);
+            $booking->booking_number = Setting::referenceNumber('booking', $bookedAt, $booking->id);
             $booking->save();
 
             $vehicle->setStatusChangeContext($bookedAt, 'booking', $booking->id);

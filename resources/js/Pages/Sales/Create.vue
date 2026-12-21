@@ -23,7 +23,7 @@ const bookingVehicle = props.booking
     : null;
 const bookingVehicleSalePrice = (v) => {
     if (!v) return "";
-    const raw = v.price_note ?? v.price ?? "";
+    const raw = v.price ?? "";
     const n = Number(raw);
     return Number.isFinite(n) && n > 0 ? String(raw) : "";
 };
@@ -76,7 +76,7 @@ watch(
             form.sale_price = "";
             return;
         }
-        const raw = vehicle.price_note;
+        const raw = vehicle.price;
         const numeric = raw !== null && raw !== undefined && String(raw).trim() !== "" && !Number.isNaN(Number(String(raw).replace(/,/g, "")))
             ? Number(String(raw).replace(/,/g, ""))
             : NaN;
@@ -84,7 +84,6 @@ watch(
             form.sale_price = String(numeric);
         } else {
             form.sale_price = "";
-            form.setError("sale_price", t("sales.vehicle_sale_price_missing"));
         }
     },
     { immediate: !props.booking },
@@ -207,8 +206,7 @@ const submit = () => {
                     </div>
                     <div>
                         <label for="sale-price" class="theme-form-label">{{ t("sales.sale_price") }}</label>
-                        <input id="sale-price" v-model="form.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full bg-slate-50 dark:bg-slate-800/60" readonly />
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("sales.auto_filled_from_vehicle") }}</p>
+                        <input id="sale-price" v-model="form.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full" required />
                         <InputError :message="form.errors.sale_price" class="mt-1" />
                     </div>
                     <div>

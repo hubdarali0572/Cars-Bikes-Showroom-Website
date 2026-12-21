@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Brand;
 use App\Support\Permissions;
 use App\Support\OwnerScope;
@@ -202,8 +204,8 @@ class BrandController extends Controller implements HasMiddleware
             'display_order' => $brand->display_order ?? 0,
             'image' => $brand->image_url,
             'status_checking' => $brand->status_checking ?? 'active',
-            'created_at' => $brand->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at' => $brand->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at' => $brand->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at' => $brand->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }

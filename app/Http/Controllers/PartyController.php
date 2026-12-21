@@ -6,9 +6,12 @@ use App\Models\Party;
 use App\Models\Payment;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Models\Setting;
+use App\Services\PartyLedgerService;
 use App\Support\Money;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -61,18 +64,13 @@ class PartyController extends Controller
         $purchaseHistory = null;
         $totalPayable = null;
         if ($canViewPurchases) {
-            $purchaseIds = Purchase::query()->where('party_id', $party->id)->select('id');
-            $purchaseTotal = Purchase::query()->where('party_id', $party->id)->get(['total_amount'])
-                ->sum(fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount));
-            $paidTotal = Payment::query()
+            $openPurchases = Purchase::query()
                 ->where('party_id', $party->id)
-                ->where('payable_type', (new Purchase)->getMorphClass())
-                ->whereIn('payable_id', $purchaseIds)
-                ->where('payment_type', 'purchase')
-                ->where('direction', 'out')
-                ->get(['amount'])
-                ->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount));
-            $totalPayable = Money::fromMinorUnits(max(0, $purchaseTotal - $paidTotal));
+                ->with(['payments'])
+                ->get();
+            $totalPayable = Money::fromMinorUnits($openPurchases->sum(
+                fn (Purchase $purchase) => $purchase->dueAmountInMinorUnits()
+            ));
 
             $purchaseHistory = $party->purchases()
                 ->with(['vehicle', 'payments'])
@@ -82,7 +80,7 @@ class PartyController extends Controller
                 ->through(fn (Purchase $purchase) => [
                     'id' => $purchase->id,
                     'invoice_number' => $purchase->invoice_number,
-                    'date' => $purchase->purchased_at?->timezone('Asia/Karachi')->format('Y-m-d H:i'),
+                    'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                     'vehicle' => $purchase->vehicle?->title,
                     'total_amount' => $purchase->total_amount,
                     'paid_amount' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
@@ -110,7 +108,7 @@ class PartyController extends Controller
                 ->through(fn (Sale $sale) => [
                     'id' => $sale->id,
                     'invoice_number' => $sale->invoice_number,
-                    'date' => $sale->sold_at?->timezone('Asia/Karachi')->format('Y-m-d H:i'),
+                    'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                     'vehicle' => $sale->vehicle?->title,
                     'total_amount' => $sale->total_amount,
                     'paid_amount' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
@@ -125,6 +123,37 @@ class PartyController extends Controller
             'saleHistory' => $saleHistory,
             'totalPayable' => $totalPayable,
             'totalReceivable' => $totalReceivable,
+        ]);
+    }
+
+    public function ledger(Request $request, Party $party, PartyLedgerService $ledgerService)
+    {
+        $this->authorizePartyType($party, 'show');
+
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $from = isset($filters['from'])
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
+            : null;
+        $to = isset($filters['to'])
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
+            : null;
+
+        $ledger = $ledgerService->build($party, $from, $to);
+
+        return Inertia::render('Parties/Ledger', [
+            'party' => $this->formatParty($party, true),
+            'rows' => $ledger['rows'],
+            'totals' => $ledger['totals'],
+            'filters' => [
+                'from' => $filters['from'] ?? '',
+                'to' => $filters['to'] ?? '',
+            ],
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
         ]);
     }
 
@@ -304,7 +333,7 @@ class PartyController extends Controller
             'notes' => $withDetails ? $party->notes : null,
             'is_customer' => $party->is_customer,
             'is_supplier' => $party->is_supplier,
-            'created_at' => $withDetails ? $party->created_at?->format('Y-m-d H:i') : null,
+            'created_at' => $withDetails ? $party->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') : null,
         ];
     }
 

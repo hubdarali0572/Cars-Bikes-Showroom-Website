@@ -73,14 +73,14 @@ class UserController extends Controller implements HasMiddleware
         return redirect()->route('users.index')->with('success', __('ui.flash.user_created'));
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $this->authorize(Permissions::SHOW_USER);
 
-        return $this->edit($id);
+        return $this->edit($request, $id);
     }
 
-    public function edit(string $id)
+    public function edit(Request $request, string $id)
     {
         $this->authorize(Permissions::EDIT_USER);
         $this->authorize(Permissions::VIEW_USER);

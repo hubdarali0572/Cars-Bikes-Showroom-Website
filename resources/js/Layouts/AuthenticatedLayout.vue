@@ -136,6 +136,12 @@ watch(
             || route().current("expense-categories.*")
         ) {
             openNavGroup.value = "expenses";
+        } else if (
+            route().current("roles.*")
+            || route().current("activity.*")
+            || route().current("settings.*")
+        ) {
+            openNavGroup.value = "settings";
         }
     },
     { immediate: true },
@@ -160,14 +166,6 @@ const allNavItems = computed(() => [
         route: "dashboard",
         active: route().current("dashboard"),
         show: true,
-    },
-    { category: t("nav.main_modules") },
-    {
-        name: t("nav.users"),
-        icon: "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
-        route: "users.index",
-        active: route().current("users.*"),
-        show: can("view user"),
     },
     {
         name: t("nav.vehicles"),
@@ -266,12 +264,26 @@ const allNavItems = computed(() => [
          active: route().current("payments.*"),
          show: can("view payment"),
      },
+    //  {
+    //      name: "Cash & Bank Accounts",
+    //      icon: "M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z",
+    //      route: "accounts.index",
+    //      active: route().current("accounts.*"),
+    //      show: isSuperAdmin.value || can("view payment"),
+    //  },
      {
          name: t("nav.reports"),
          icon: "M3 3h18v18H3V3Zm4 14V9m4 8V6m4 11v-5m4 5V8",
          route: "reports.index",
          active: route().current("reports.*"),
          show: can("view financial report"),
+     },
+     {
+         name: "Workshop Jobs",
+         icon: "M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26",
+         route: "workshop-jobs.index",
+         active: route().current("workshop-jobs.*"),
+         show: isSuperAdmin.value || can("view service"),
      },
     {
         name: t("sidebar.our_services"),
@@ -308,42 +320,81 @@ const allNavItems = computed(() => [
         active: route().current("faqs.*"),
         show: can("view faq"),
     },
-    {
-        name: t("sidebar.access_control"),
-        icon: "M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z",
-        route: "roles.index",
-        active: route().current("roles.*"),
-        show: can("view role"),
-    },
-    {
-        name: t("sidebar.system_logs"),
-        icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01",
-        route: "activity.index",
-        active: route().current("activity.*"),
-        show: isSuperAdmin.value,
-    },
-    {
-        name: t("sidebar.error_logs"),
-        icon: "M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z",
-        route: "not-found-logs.index",
-        active: route().current("not-found-logs.*"),
-        show: can("view not found log"),
-    },
+   {
+    name: t("sidebar.settings"),
+    group: "settings",
+    icon: "M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z",
+    active:
+        route().current("users.*") ||
+        route().current("roles.*") ||
+        route().current("activity.*") ||
+        route().current("settings.*"),
+    show: can("view user") || can("view role") || isSuperAdmin.value,
+    children: [
+        {
+            name: t("nav.users"),
+            route: "users.index",
+            active: route().current("users.*"),
+            show: can("view user"),
+        },
+        {
+            name: t("sidebar.access_control"),
+            route: "roles.index",
+            active: route().current("roles.*"),
+            show: can("view role"),
+        },
+        {
+            name: t("sidebar.system_logs"),
+            route: "activity.index",
+            active: route().current("activity.*"),
+            show: isSuperAdmin.value,
+        },
+        {
+            name: t("sidebar.system_configuration"),
+            route: "settings.index",
+            active: route().current("settings.*"),
+            show: isSuperAdmin.value,
+        },
+    ],
+},
 ]);
 
 const navItems = computed(() => {
-    const visible = allNavItems.value.filter(
-        (item) => item.category || item.show,
-    );
+    const visible = allNavItems.value.filter((item) => item.show);
+    const sections = [
+        {
+            title: t("sidebar.showroom_management"),
+            items: ["vehicles", "parties.index", "purchases.index", "bookings.index", "sales.index", "workshop-jobs.index"],
+        },
+        {
+            title: t("sidebar.financial_management"),
+            items: ["expenses", "payments.index", "reports.index"],
+        },
+        {
+            title: t("sidebar.website_management"),
+            items: ["services.index", "galleries.index", "clients.index", "teams.index", "faqs.index"],
+        },
+        {
+            title: t("sidebar.system_management"),
+            items: ["settings"],
+        },
+    ];
+    const byKey = new Map(visible.map((item) => [item.group || item.route, item]));
+    const result = [byKey.get("dashboard")].filter(Boolean);
+    const included = new Set(["dashboard"]);
 
-    return visible.filter((item, index, items) => {
-        if (!item.category) {
-            return true;
-        }
+    for (const section of sections) {
+        const entries = section.items.map((key) => {
+            included.add(key);
+            return byKey.get(key);
+        }).filter(Boolean);
+        if (entries.length) result.push({ category: section.title }, ...entries);
+    }
 
-        const next = items[index + 1];
-        return next && !next.category;
-    });
+    // Keep any future navigation entries visible until they are assigned a section.
+    const remaining = visible.filter((item) => !included.has(item.group || item.route));
+    if (remaining.length) result.push({ category: t("nav.main_modules") }, ...remaining);
+    return result;
 });
 
 const pageTitle = computed(() => {
@@ -352,7 +403,7 @@ const pageTitle = computed(() => {
     );
 
     if (activeModule) {
-        return activeModule.name;
+        return activeModule.children?.find((child) => child.show && child.active)?.name || activeModule.name;
     }
 
     if (route().current("profile.*")) {
@@ -400,8 +451,8 @@ const pageTitle = computed(() => {
                     class="flex items-center justify-center py-1 transition-opacity hover:opacity-90"
                 >
                     <img
-                        src="/images/technofog.png"
-                        alt="Technofog"
+                        :src="page.props.showroom?.logo || '/images/technofog.png'"
+                        :alt="page.props.showroom?.name || 'Showroom'"
                         width="211"
                         height="60"
                         class="h-10 w-auto max-w-[190px] object-contain mx-auto"
@@ -432,7 +483,7 @@ const pageTitle = computed(() => {
                 >
                     <div
                         v-if="item.category"
-                        class="theme-sidebar-category px-5 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.15em]"
+                        class="theme-sidebar-category mx-3 mt-3 border-t border-slate-300/70 px-2 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] dark:border-slate-700"
                     >
                         {{ item.category }}
                     </div>

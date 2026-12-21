@@ -42,7 +42,12 @@ const submitPayment = () =>
                 <h1 class="theme-page-title">{{ expense.expense_number }}</h1>
                 <p class="theme-page-subtitle">{{ t("expenses.details") }}</p>
             </div>
-            <Link :href="route('expenses.index')" class="theme-btn-secondary">{{ t("common.back") }}</Link>
+            <div class="flex flex-wrap items-center gap-2">
+                <a :href="route('expenses.voucher', expense.id)" target="_blank" class="theme-btn-primary">
+                    Print Voucher
+                </a>
+                <Link :href="route('expenses.index')" class="theme-btn-secondary">{{ t("common.back") }}</Link>
+            </div>
         </div>
 
         <section class="theme-table-card p-5">

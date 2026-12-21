@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use App\Support\Locales;
 use App\Support\Permissions;
 use App\Support\Translation\DatabaseContentTranslator;
@@ -54,6 +55,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'isPublicSite' => $isPublicSite,
+            'showroom' => fn () => Setting::showroomDetails(),
+            'timezone' => fn () => Setting::timezone(),
             'institution' => $isPublicSite ? (object) [] : null,
             'auth' => [
                 'user' => $user ? [

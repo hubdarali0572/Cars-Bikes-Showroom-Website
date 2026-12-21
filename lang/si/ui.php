@@ -97,6 +97,12 @@ return [
         'reports' => 'رپورٽن',
     ],
     'sidebar' => [
+        'showroom_management' => 'شو روم انتظام',
+        'financial_management' => 'مالي انتظام',
+        'website_management' => 'ويب سائيٽ انتظام',
+        'system_management' => 'سسٽم انتظام',
+        'settings' => 'سيٽنگون',
+        'system_configuration' => 'سسٽم جي ترتيب',
         'our_services' => 'اسان جون خدمتون',
         'vehicle_models' => 'گاڏي ماڊلز',
         'our_clients' => 'اسان جا ڪلائنٽ',

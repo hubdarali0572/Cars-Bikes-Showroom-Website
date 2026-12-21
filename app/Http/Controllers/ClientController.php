@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Client;
 use App\Support\Permissions;
 use App\Support\OwnerScope;
@@ -75,10 +77,10 @@ class ClientController extends Controller implements HasMiddleware
         $client->status          = $request->input('status', 'published');
         if ($client->status === 'published') {
             $client->published_at = $request->filled('published_at')
-                ? $request->published_at
+                ? Setting::localDateTime($request->input('published_at'))
                 : now();
         } elseif ($client->status === 'scheduled') {
-            $client->published_at = $request->published_at;
+            $client->published_at = Setting::localDateTime($request->input('published_at'));
         } else {
             $client->published_at = null;
         }
@@ -144,10 +146,10 @@ class ClientController extends Controller implements HasMiddleware
 
         if ($client->status === 'published') {
             $client->published_at = $request->filled('published_at')
-                ? $request->published_at
+                ? Setting::localDateTime($request->input('published_at'))
                 : ($client->published_at ?? now());
         } elseif ($client->status === 'scheduled') {
-            $client->published_at = $request->published_at;
+            $client->published_at = Setting::localDateTime($request->input('published_at'));
         } else {
             $client->published_at = null;
         }
@@ -243,10 +245,10 @@ class ClientController extends Controller implements HasMiddleware
             'person_role'     => $item->person_role,
             'rating'          => $item->rating,
             'status'          => $item->status ?? 'draft',
-            'published_at'    => $item->published_at?->format('Y-m-d\\TH:i') ?? '',
+            'published_at'    => $item->published_at?->timezone(Setting::timezone())->format('Y-m-d\\TH:i') ?? '',
             'status_checking' => $item->status_checking ?? 'active',
-            'created_at'      => $item->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at'      => $item->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at'      => $item->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at'      => $item->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }

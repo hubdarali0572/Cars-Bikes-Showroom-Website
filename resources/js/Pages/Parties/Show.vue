@@ -30,9 +30,14 @@ const formatMoney = (value) =>
                 <h1 class="theme-page-title">{{ party.name }}</h1>
                 <p class="theme-page-subtitle">{{ t("parties.details") }}</p>
             </div>
-            <Link :href="route('parties.index')" class="theme-btn-secondary">
-                {{ t("common.back") }}
-            </Link>
+            <div class="flex flex-wrap items-center gap-2">
+                <Link :href="route('parties.ledger', party.id)" class="theme-btn-primary">
+                    Ledger Statement
+                </Link>
+                <Link :href="route('parties.index')" class="theme-btn-secondary">
+                    {{ t("common.back") }}
+                </Link>
+            </div>
         </div>
 
         <section class="theme-table-card p-5">

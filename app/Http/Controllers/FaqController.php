@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Faq;
 use App\Support\OwnerScope;
 use App\Support\Permissions;
@@ -70,7 +72,7 @@ class FaqController extends Controller implements HasMiddleware
         $faq->status_checking  = $request->input('status_checking', 'active');
         $faq->published_at     = $faq->status === 'published'
             ? now()
-            : ($faq->status === 'scheduled' ? $request->input('published_at') : null);
+            : ($faq->status === 'scheduled' ? Setting::localDateTime($request->input('published_at')) : null);
 
         $faq->slug = $this->uniqueSlug(
             $request->filled('slug') ? $request->slug : $request->question
@@ -125,7 +127,7 @@ class FaqController extends Controller implements HasMiddleware
         if ($faq->status === 'published') {
             $faq->published_at = $faq->published_at ?? now();
         } elseif ($faq->status === 'scheduled') {
-            $faq->published_at = $request->input('published_at');
+            $faq->published_at = Setting::localDateTime($request->input('published_at'));
         } else {
             $faq->published_at = null;
         }
@@ -220,10 +222,10 @@ class FaqController extends Controller implements HasMiddleware
             'status'           => in_array($item->status, ['draft', 'scheduled', 'published'], true)
                 ? $item->status
                 : ($item->status === 'archived' ? 'draft' : 'published'),
-            'published_at'     => $item->published_at?->format('Y-m-d\TH:i') ?? '',
+            'published_at'     => $item->published_at?->timezone(Setting::timezone())->format('Y-m-d\TH:i') ?? '',
             'status_checking'  => $item->status_checking ?? 'active',
-            'created_at'       => $item->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at'       => $item->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at'       => $item->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at'       => $item->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }

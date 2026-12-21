@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Party;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\BookingService;
 use App\Support\Money;
@@ -19,8 +20,6 @@ use Inertia\Inertia;
 
 class BookingController extends Controller implements HasMiddleware
 {
-    private const TIMEZONE = 'Asia/Karachi';
-
     public static function middleware(): array
     {
         return [
@@ -105,8 +104,8 @@ class BookingController extends Controller implements HasMiddleware
                     'color' => $vehicle->color,
                 ]),
             'paymentMethods' => Payment::METHODS,
-            'defaultBookedAt' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
-            'defaultExpiresAt' => now(self::TIMEZONE)->addDays(3)->format('Y-m-d\TH:i'),
+            'defaultBookedAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
+            'defaultExpiresAt' => now(Setting::timezone())->addDays(3)->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -133,13 +132,13 @@ class BookingController extends Controller implements HasMiddleware
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $bookedAt = Carbon::parse($data['booked_at'], self::TIMEZONE);
+        $bookedAt = Carbon::parse($data['booked_at'], Setting::timezone());
         $bookings->expireDueBookings();
         $booking = $bookings->create(
             (int) $data['vehicle_id'],
             (int) $data['customer_id'],
             $bookedAt,
-            Carbon::parse($data['expires_at'], self::TIMEZONE),
+            Carbon::parse($data['expires_at'], Setting::timezone()),
             (string) $data['token_amount'],
             $data['payment_method'],
             $data['payment_reference'] ?? null,
@@ -193,11 +192,15 @@ class BookingController extends Controller implements HasMiddleware
         }
         unset($details['payments']);
 
-        return response()->json([
+        $payload = [
             'booking' => $details,
             'payment' => $payment,
             'showroom' => $this->showroomDetails(),
-        ]);
+        ];
+
+        return $request->expectsJson()
+            ? response()->json($payload)
+            : Inertia::render('Bookings/Receipt', $payload);
     }
 
     private function loadDetails(Booking $booking): void
@@ -211,10 +214,7 @@ class BookingController extends Controller implements HasMiddleware
 
     private function showroomDetails(): array
     {
-        return [
-            'name' => config('app.name', 'Showroom'),
-            'logo' => asset('images/technofog.png'),
-        ];
+        return Setting::showroomDetails();
     }
 
     public function cancel(Request $request, Booking $booking, BookingService $bookings)
@@ -233,7 +233,7 @@ class BookingController extends Controller implements HasMiddleware
             $data['reason'],
             $data['refund_method'] ?? null,
             $data['refund_reference'] ?? null,
-            now(self::TIMEZONE),
+            now(Setting::timezone()),
             $request->user()->id,
         );
 
@@ -263,7 +263,7 @@ class BookingController extends Controller implements HasMiddleware
             $data['method'] ?? null,
             $data['reference'] ?? null,
             $data['reason'],
-            now(self::TIMEZONE),
+            now(Setting::timezone()),
             $request->user()->id,
         );
 
@@ -275,20 +275,20 @@ class BookingController extends Controller implements HasMiddleware
         $data = [
             'id' => $booking->id,
             'booking_number' => $booking->booking_number,
-            'booked_at' => $booking->booked_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-            'booked_at_display' => $booking->booked_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
-            'expires_at' => $booking->expires_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-            'expires_at_display' => $booking->expires_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+            'booked_at' => $booking->booked_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+            'booked_at_display' => $booking->booked_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
+            'expires_at' => $booking->expires_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+            'expires_at_display' => $booking->expires_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
             'token_amount' => $booking->token_amount,
             'token_received' => Money::fromMinorUnits(max(0, $booking->tokenReceivedAmountInMinorUnits())),
             'token_resolution' => $booking->token_resolution,
             'token_resolution_reason' => $booking->token_resolution_reason,
-            'token_resolved_at' => $booking->token_resolved_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'token_resolved_at' => $booking->token_resolved_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'token_resolved_by' => $booking->tokenResolver?->name,
             'status' => $booking->status,
             'notes' => $booking->notes,
             'cancellation_reason' => $booking->cancellation_reason,
-            'cancelled_at' => $booking->cancelled_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'cancelled_at' => $booking->cancelled_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'cancelled_by' => $booking->canceller?->name,
             'created_by' => $booking->creator?->name,
             'sale_invoice' => $booking->sale?->invoice_number,
@@ -312,8 +312,8 @@ class BookingController extends Controller implements HasMiddleware
             $data['payments'] = $booking->payments->map(fn (Payment $payment) => [
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
-                'paid_at' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(self::TIMEZONE)->format('d M - Y h:i A'),
+                'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'direction' => $payment->direction,
                 'payment_type' => $payment->payment_type,

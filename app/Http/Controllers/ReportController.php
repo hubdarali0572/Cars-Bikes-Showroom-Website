@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Party;
@@ -22,8 +24,6 @@ use Inertia\Inertia;
 
 class ReportController extends Controller
 {
-    private const TIMEZONE = 'Asia/Karachi';
-
     public const REPORT_TYPES = [
         'stock',
         'purchases',
@@ -46,10 +46,10 @@ class ReportController extends Controller
         $filters = $this->validateFilters($request);
         $reportType = $filters['report'] ?? 'stock';
         $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
 
         $built = $this->buildReport($reportType, $filters, $from, $to);
@@ -96,14 +96,14 @@ class ReportController extends Controller
         $filters = $this->validateFilters($request);
         $reportType = $filters['report'] ?? 'stock';
         $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], self::TIMEZONE)->startOfDay()->utc()
+            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], self::TIMEZONE)->endOfDay()->utc()
+            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
         $built = $this->buildReport($reportType, $filters, $from, $to);
 
-        $filename = 'report-'.$reportType.'-'.now(self::TIMEZONE)->format('Y-m-d-His').'.csv';
+        $filename = 'report-'.$reportType.'-'.now(Setting::timezone())->format('Y-m-d-His').'.csv';
 
         return response()->streamDownload(function () use ($built) {
             $output = fopen('php://output', 'w');
@@ -206,7 +206,7 @@ class ReportController extends Controller
                     ->reject(fn (VehicleStatusHistory $history) => $history->source_type === 'legacy_snapshot')
                     ->map(fn (VehicleStatusHistory $history) => sprintf(
                         '%s: %s -> %s',
-                        $history->changed_at->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                        $history->changed_at->timezone(Setting::timezone())->format('Y-m-d H:i'),
                         $history->from_status ? ucwords(str_replace('_', ' ', $history->from_status)) : '-',
                         ucwords(str_replace('_', ' ', $history->to_status)),
                     ))
@@ -292,7 +292,7 @@ class ReportController extends Controller
                     fn (Sale $sale) => Money::toMinorUnits($sale->total_amount),
                 )),
             ],
-            'stockAsOf' => $snapshotAt->timezone(self::TIMEZONE)->toDateString(),
+            'stockAsOf' => $snapshotAt->timezone(Setting::timezone())->toDateString(),
         ];
     }
 
@@ -329,7 +329,7 @@ class ReportController extends Controller
             ->get();
 
         $rows = $purchases->map(fn (Purchase $purchase) => [
-            'date' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'invoice' => $purchase->invoice_number,
             'supplier' => $purchase->party?->name ?: '-',
             'vehicle' => $purchase->vehicle?->title ?: '-',
@@ -387,7 +387,7 @@ class ReportController extends Controller
 
         $completed = $sales->where('status', 'completed');
         $rows = $sales->map(fn (Sale $sale) => [
-            'date' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'invoice' => $sale->invoice_number,
             'customer' => $sale->party?->name ?: '-',
             'vehicle' => $sale->vehicle?->title ?: '-',
@@ -448,7 +448,7 @@ class ReportController extends Controller
             $saleMinor = Money::toMinorUnits($sale->total_amount);
 
             return [
-                'date' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+                'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                 'invoice' => $sale->invoice_number,
                 'vehicle' => $vehicle?->title ?: '-',
                 'sale_total' => $sale->total_amount,
@@ -501,13 +501,13 @@ class ReportController extends Controller
             ->get();
 
         $months = collect();
-        $sales->each(fn (Sale $sale) => $months->push($sale->sold_at->timezone(self::TIMEZONE)->format('Y-m')));
-        $generalExpenses->each(fn (Expense $expense) => $months->push($expense->expense_at->timezone(self::TIMEZONE)->format('Y-m')));
+        $sales->each(fn (Sale $sale) => $months->push($sale->sold_at->timezone(Setting::timezone())->format('Y-m')));
+        $generalExpenses->each(fn (Expense $expense) => $months->push($expense->expense_at->timezone(Setting::timezone())->format('Y-m')));
         $months = $months->unique()->sortDesc();
 
         $rows = $months->map(function (string $month) use ($sales, $generalExpenses) {
             $grossMinor = $sales
-                ->filter(fn (Sale $sale) => $sale->sold_at->timezone(self::TIMEZONE)->format('Y-m') === $month)
+                ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(function (Sale $sale) {
                     $vehicle = $sale->vehicle;
                     $purchaseMinor = $vehicle?->purchase
@@ -519,7 +519,7 @@ class ReportController extends Controller
                     return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $expenseMinor;
                 });
             $generalMinor = $generalExpenses
-                ->filter(fn (Expense $expense) => $expense->expense_at->timezone(self::TIMEZONE)->format('Y-m') === $month)
+                ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
 
             return [
@@ -581,7 +581,7 @@ class ReportController extends Controller
             ->get();
 
         $rows = $expenses->map(fn (Expense $expense) => [
-            'date' => $expense->expense_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'date' => $expense->expense_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'expense_number' => $expense->expense_number,
             'category' => $expense->category?->name ?: '-',
             'vehicle' => $expense->vehicle?->title ?: '-',
@@ -632,7 +632,7 @@ class ReportController extends Controller
 
         $rows = $sales->map(fn (Sale $sale) => [
             'invoice' => $sale->invoice_number,
-            'date' => $sale->sold_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'customer' => $sale->party?->name ?: '-',
             'vehicle' => $sale->vehicle?->title ?: '-',
             'total' => $sale->total_amount,
@@ -679,7 +679,7 @@ class ReportController extends Controller
 
         $rows = $purchases->map(fn (Purchase $purchase) => [
             'invoice' => $purchase->invoice_number,
-            'date' => $purchase->purchased_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'supplier' => $purchase->party?->name ?: '-',
             'vehicle' => $purchase->vehicle?->title ?: '-',
             'total' => $purchase->total_amount,
@@ -738,7 +738,7 @@ class ReportController extends Controller
             ->get();
 
         $rows = $payments->map(fn (Payment $payment) => [
-            'date' => $payment->paid_at?->timezone(self::TIMEZONE)->format('Y-m-d H:i'),
+            'date' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'payment_number' => $payment->payment_number,
             'direction' => strtoupper($payment->direction),
             'type' => str_replace('_', ' ', ucwords($payment->payment_type, '_')),
@@ -795,22 +795,22 @@ class ReportController extends Controller
             ->get();
 
         $months = collect()
-            ->merge($purchases->map(fn (Purchase $purchase) => $purchase->purchased_at->timezone(self::TIMEZONE)->format('Y-m')))
-            ->merge($sales->map(fn (Sale $sale) => $sale->sold_at->timezone(self::TIMEZONE)->format('Y-m')))
-            ->merge($expenses->map(fn (Expense $expense) => $expense->expense_at->timezone(self::TIMEZONE)->format('Y-m')))
-            ->merge($payments->map(fn (Payment $payment) => $payment->paid_at->timezone(self::TIMEZONE)->format('Y-m')))
+            ->merge($purchases->map(fn (Purchase $purchase) => $purchase->purchased_at->timezone(Setting::timezone())->format('Y-m')))
+            ->merge($sales->map(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m')))
+            ->merge($expenses->map(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m')))
+            ->merge($payments->map(fn (Payment $payment) => $payment->paid_at->timezone(Setting::timezone())->format('Y-m')))
             ->unique()
             ->sortDesc();
 
         $rows = $months->map(function (string $month) use ($purchases, $sales, $expenses, $payments) {
             $purchaseMinor = $purchases
-                ->filter(fn (Purchase $purchase) => $purchase->purchased_at->timezone(self::TIMEZONE)->format('Y-m') === $month)
+                ->filter(fn (Purchase $purchase) => $purchase->purchased_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount));
             $saleMinor = $sales
-                ->filter(fn (Sale $sale) => $sale->sold_at->timezone(self::TIMEZONE)->format('Y-m') === $month)
+                ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(fn (Sale $sale) => Money::toMinorUnits($sale->total_amount));
             $grossMinor = $sales
-                ->filter(fn (Sale $sale) => $sale->sold_at->timezone(self::TIMEZONE)->format('Y-m') === $month)
+                ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(function (Sale $sale) {
                     $vehicle = $sale->vehicle;
                     $purchaseMinor = $vehicle?->purchase
@@ -822,14 +822,14 @@ class ReportController extends Controller
                     return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $vehicleExpenseMinor;
                 });
             $vehicleExpenseMinor = $expenses
-                ->filter(fn (Expense $expense) => $expense->expense_at->timezone(self::TIMEZONE)->format('Y-m') === $month
+                ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month
                     && $expense->category?->type === 'vehicle')
                 ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
             $generalExpenseMinor = $expenses
-                ->filter(fn (Expense $expense) => $expense->expense_at->timezone(self::TIMEZONE)->format('Y-m') === $month
+                ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month
                     && $expense->category?->type === 'general')
                 ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
-            $monthPayments = $payments->filter(fn (Payment $payment) => $payment->paid_at->timezone(self::TIMEZONE)->format('Y-m') === $month);
+            $monthPayments = $payments->filter(fn (Payment $payment) => $payment->paid_at->timezone(Setting::timezone())->format('Y-m') === $month);
             $moneyIn = $monthPayments->where('direction', 'in')->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount));
             $moneyOut = $monthPayments->where('direction', 'out')->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount));
 

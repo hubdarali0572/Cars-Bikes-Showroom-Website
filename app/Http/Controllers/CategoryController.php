@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Category;
 use App\Support\Permissions;
 use App\Support\OwnerScope;
@@ -202,8 +204,8 @@ class CategoryController extends Controller implements HasMiddleware
             'display_order' => $cat->display_order ?? 0,
             'image' => $cat->image_url,
             'status_checking' => $cat->status_checking ?? 'active',
-            'created_at' => $cat->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at' => $cat->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at' => $cat->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at' => $cat->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }

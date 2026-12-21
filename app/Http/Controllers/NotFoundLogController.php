@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NotFoundLog;
 use App\Models\User;
+use App\Models\Setting;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -79,11 +80,11 @@ class NotFoundLogController extends Controller implements HasMiddleware
     }
 
     if ($dateFrom) {
-        $query->where('created_at', '>=', $dateFrom->copy()->startOfDay());
+        $query->where('created_at', '>=', $dateFrom->copy()->startOfDay()->utc());
     }
 
     if ($dateTo) {
-        $query->where('created_at', '<=', $dateTo->copy()->endOfDay());
+        $query->where('created_at', '<=', $dateTo->copy()->endOfDay()->utc());
     }
 
     if ($sort === 'user') {
@@ -171,7 +172,7 @@ private function canViewAll(?User $user): bool
         }
 
         try {
-            return Carbon::parse($value);
+            return Carbon::parse($value, Setting::timezone());
         } catch (\Throwable) {
             return null;
         }

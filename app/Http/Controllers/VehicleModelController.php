@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
+
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\VehicleModel;
@@ -209,8 +211,8 @@ class VehicleModelController extends Controller implements HasMiddleware
             'description' => $m->description ?? '',
             'image' => $m->image_url,
             'status_checking' => $m->status_checking ?? 'active',
-            'created_at' => $m->created_at?->format('Y-m-d H:i') ?? '',
-            'updated_at' => $m->updated_at?->format('Y-m-d H:i') ?? '',
+            'created_at' => $m->created_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
+            'updated_at' => $m->updated_at?->timezone(Setting::timezone())->format('Y-m-d H:i') ?? '',
         ];
     }
 }
