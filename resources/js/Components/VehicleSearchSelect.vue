@@ -18,11 +18,10 @@ const isOpen = ref(false);
 const isTyping = ref(false);
 const activeIndex = ref(-1);
 
-const vehicleLabel = (vehicle) =>
-    [vehicleDisplayName(vehicle), vehicle.registration_number].filter(Boolean).join(" - ");
+const vehicleLabel = (vehicle) => vehicleDisplayName(vehicle);
 
 const vehicleDetails = (vehicle) =>
-    [...vehicleNameParts(vehicle), vehicle.year].filter(Boolean).join(" · ");
+    [vehicle.year, vehicle.color].filter(Boolean).join(" · ");
 
 const filteredVehicles = computed(() => {
     const query = search.value.trim().toLowerCase();
@@ -137,7 +136,10 @@ const selectActiveVehicle = () => {
                 @mousedown.prevent="selectVehicle(vehicle)"
             >
                 <span class="block font-medium">{{ vehicleLabel(vehicle) }}</span>
-                <span class="block text-xs text-slate-500 dark:text-slate-400">
+                <span
+                    v-if="vehicleDetails(vehicle)"
+                    class="block text-xs text-slate-500 dark:text-slate-400"
+                >
                     {{ vehicleDetails(vehicle) }}
                 </span>
             </button>

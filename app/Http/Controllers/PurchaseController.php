@@ -429,11 +429,44 @@ class PurchaseController extends Controller implements HasMiddleware
 
         return redirect()->route('purchases.show', $purchase)->with('success', 'Purchase cancelled successfully.');
     }
+    private function vehicleDisplayTitle(?Vehicle $vehicle): ?string
+    {
+        if (!$vehicle) {
+            return null;
+        }
+
+        $title = trim((string) ($vehicle->title ?? ''));
+        $category = trim((string) ($vehicle->category?->name ?? ''));
+        $brand = trim((string) ($vehicle->brand?->name ?? ''));
+        $model = trim((string) ($vehicle->model?->name ?? ''));
+
+        // Remove duplicated leading category (common in stored titles).
+        if ($title !== '' && $category !== '') {
+            $prefix = $category . ' ';
+            if (\Illuminate\Support\Str::startsWith(\Illuminate\Support\Str::lower($title), \Illuminate\Support\Str::lower($prefix))) {
+                $title = trim(substr($title, strlen($prefix)));
+            }
+        }
+
+        // Collapse duplicated adjacent brand/model tokens, e.g. "Road Prince Road Prince Passenger Rickshaw".
+        foreach ([$brand, $model] as $token) {
+            if ($token === '') {
+                continue;
+            }
+            $escaped = preg_quote($token, '/');
+            $title = preg_replace('/^(?:' . $escaped . '\s+)+' . $escaped . '(\s+|$)/iu', $token . '$1', $title) ?? $title;
+            $title = preg_replace('/\b(' . $escaped . ')(\s+\1\b)+/iu', '$1', $title) ?? $title;
+        }
+
+        $title = trim(preg_replace('/\s+/', ' ', $title) ?? $title);
+        return $title !== '' ? $title : null;
+    }
+
     private function formatVehicleOption(Vehicle $vehicle): array
     {
         return [
             'id' => $vehicle->id,
-            'title' => $vehicle->title,
+            'title' => $this->vehicleDisplayTitle($vehicle) ?? $vehicle->title,
             'price' => $vehicle->price,
             'purchase_price' => $vehicle->purchase_price,
             'year' => $vehicle->year,
@@ -468,7 +501,7 @@ class PurchaseController extends Controller implements HasMiddleware
             ] : null,
             'vehicle' => $purchase->vehicle ? [
                 'id' => $purchase->vehicle->id,
-                'title' => $purchase->vehicle->title,
+                'title' => $this->vehicleDisplayTitle($purchase->vehicle),
                 'year' => $purchase->vehicle->year,
                 'registration_number' => $purchase->vehicle->registration_number,
                 'category' => $purchase->vehicle->category?->name,

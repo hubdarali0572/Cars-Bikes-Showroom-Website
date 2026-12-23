@@ -85,4 +85,18 @@ class Booking extends Model
         return $payments->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount)
             * ($payment->direction === 'in' ? 1 : -1));
     }
+
+    public function refundedAmountInMinorUnits(): int
+    {
+        $payments = $this->relationLoaded('payments') ? $this->getRelation('payments') : $this->payments()->get();
+
+        return $payments->sum(fn (Payment $payment) => $payment->direction === 'out'
+            ? Money::toMinorUnits($payment->amount)
+            : 0);
+    }
+
+    public function refundableBalanceInMinorUnits(): int
+    {
+        return max(0, $this->tokenReceivedAmountInMinorUnits());
+    }
 }

@@ -14,6 +14,7 @@ const props = defineProps({
     paymentMethods: { type: Array, default: () => [] },
     canCancel: { type: Boolean, default: false },
     canResolveToken: { type: Boolean, default: false },
+    canIssueRefund: { type: Boolean, default: false },
     canConvert: { type: Boolean, default: false },
     paymentFilters: { type: Object, default: () => ({ payment_search: "" }) },
 });
@@ -110,14 +111,29 @@ const cancelPrint = () => {
     printTarget.value = null;
     printError.value = "";
 };
-const cancelForm = useForm({ reason: "", refund_method: "cash", refund_reference: "" });
+const cancelForm = useForm({ reason: "", refund_method: "cash", refund_amount: "" });
 const showCancelModal = ref(false);
-const resolutionForm = useForm({ resolution: "refund", reason: "", method: "cash", reference: "" });
+const resolutionForm = useForm({ resolution: "refund", reason: "", method: "cash", amount: "" });
+const refundForm = useForm({ amount: "", method: "cash", reason: "" });
+const refundableBalance = computed(() =>
+    Math.max(0, Number(props.booking.refundable_balance ?? props.booking.token_received ?? 0)));
+const formatAmountForInput = (value) => Number(value || 0).toFixed(2);
+const setCancelAmount = (fraction) => {
+    cancelForm.refund_amount = formatAmountForInput(refundableBalance.value * fraction);
+};
+const setResolutionAmount = (fraction) => {
+    resolutionForm.amount = formatAmountForInput(refundableBalance.value * fraction);
+};
+const setRefundAmount = (fraction) => {
+    refundForm.amount = formatAmountForInput(refundableBalance.value * fraction);
+};
 const formatMoney = (value) =>
     new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 2 }).format(Number(value || 0));
 const openCancelModal = () => {
     cancelForm.clearErrors();
     cancelForm.reset();
+    cancelForm.refund_method = "cash";
+    setCancelAmount(1);
     showCancelModal.value = true;
 };
 const closeCancelModal = () => {
@@ -136,6 +152,13 @@ const cancelBooking = () => {
     });
 };
 const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", props.booking.id), { preserveScroll: true });
+const issueRefund = () => {
+    if (refundForm.processing) return;
+    refundForm.post(route("bookings.refunds.store", props.booking.id), {
+        preserveScroll: true,
+        onSuccess: () => refundForm.reset(),
+    });
+};
 </script>
 
 <template>
@@ -172,6 +195,8 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                             <p class="text-sm font-medium">{{ booking.expires_at_display || booking.expires_at }}</p>
                             <div class="mt-2 flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ t("bookings.token_amount") }}</span><span class="font-semibold">{{ formatMoney(booking.token_amount) }}</span></div>
                             <div class="mt-1.5 flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ t("bookings.token_received") }}</span><span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ formatMoney(booking.token_received) }}</span></div>
+                            <div v-if="Number(booking.total_refunded || 0) > 0" class="mt-1.5 flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ t("bookings.total_refunded") }}</span><span class="font-semibold text-red-600 dark:text-red-400">{{ formatMoney(booking.total_refunded) }}</span></div>
+                            <div class="mt-1.5 flex justify-between gap-2 text-xs"><span class="text-slate-500">{{ t("bookings.refundable_balance") }}</span><span class="font-semibold text-amber-700 dark:text-amber-300">{{ formatMoney(booking.refundable_balance ?? booking.token_received) }}</span></div>
                         </div>
                         <div v-if="booking.sale_invoice || booking.notes" class="px-3 py-2.5 text-sm">
                             <p v-if="booking.sale_invoice">{{ t("bookings.converted_sale") }}: {{ booking.sale_invoice }}</p>
@@ -198,6 +223,7 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                             <thead><tr class="theme-table-header">
                                 <th class="theme-table-header-cell">{{ t("bookings.date") }}</th>
                                 <th class="theme-table-header-cell">{{ t("bookings.payment_number") }}</th>
+                                <th class="theme-table-header-cell">{{ t("bookings.reference") }}</th>
                                 <th class="theme-table-header-cell">{{ t("bookings.payment_method") }}</th>
                                 <th class="theme-table-header-cell text-end">{{ t("bookings.amount") }}</th>
                                 <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">{{ t("common.actions") }}</th>
@@ -206,6 +232,7 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                                 <tr v-for="payment in booking.payments || []" :key="payment.id" class="theme-table-row">
                                     <td class="theme-table-cell whitespace-nowrap">{{ payment.paid_at_display || payment.paid_at }}</td>
                                     <td class="theme-table-cell"><div class="font-medium">{{ payment.payment_number }}</div><div class="text-xs text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
+                                    <td class="theme-table-cell whitespace-nowrap">{{ payment.reference || "-" }}</td>
                                     <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
                                     <td class="theme-table-cell text-end font-semibold" :class="payment.direction === 'out' ? 'text-red-600' : 'text-emerald-700'">{{ formatMoney(payment.amount) }}</td>
                                     <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
@@ -216,7 +243,7 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                                         </div>
                                     </td>
                                 </tr>
-                                <tr v-if="!booking.payments?.length"><td colspan="5" class="theme-table-empty">{{ t("bookings.no_payments") }}</td></tr>
+                                <tr v-if="!booking.payments?.length"><td colspan="6" class="theme-table-empty">{{ t("bookings.no_payments") }}</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -237,6 +264,66 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
             <p class="mt-2 whitespace-pre-line text-sm">{{ booking.cancellation_reason }}</p>
         </section>
 
+        <section v-if="booking.refunds?.length" class="theme-table-card mt-4 overflow-hidden print:hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                <h2 class="text-sm font-semibold">{{ t("bookings.refund_history") }}</h2>
+                <span class="text-xs text-slate-500">{{ t("bookings.total_refunded") }}: {{ formatMoney(booking.total_refunded) }}</span>
+            </div>
+            <div class="theme-table-wrap">
+                <table class="theme-table">
+                    <thead><tr class="theme-table-header">
+                        <th class="theme-table-header-cell">{{ t("bookings.date") }}</th>
+                        <th class="theme-table-header-cell">{{ t("bookings.refund_reference") }}</th>
+                        <th class="theme-table-header-cell">{{ t("bookings.payment_method") }}</th>
+                        <th class="theme-table-header-cell text-end">{{ t("bookings.amount") }}</th>
+                    </tr></thead>
+                    <tbody class="theme-table-divide">
+                        <tr v-for="refund in booking.refunds" :key="refund.id" class="theme-table-row">
+                            <td class="theme-table-cell whitespace-nowrap">{{ refund.paid_at_display || refund.paid_at }}</td>
+                            <td class="theme-table-cell whitespace-nowrap font-medium">{{ refund.reference || refund.payment_number }}</td>
+                            <td class="theme-table-cell">{{ t(`purchases.methods.${refund.method}`) }}</td>
+                            <td class="theme-table-cell text-end font-semibold text-red-600 dark:text-red-400">{{ formatMoney(refund.amount) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section v-if="canIssueRefund" class="theme-form-card print:hidden mt-4">
+            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("bookings.issue_refund") }}</h2></div>
+            <form class="theme-form-body grid gap-3 sm:grid-cols-2" @submit.prevent="issueRefund">
+                <div class="sm:col-span-2 text-sm">
+                    {{ t("bookings.refundable_balance") }}:
+                    <strong class="text-amber-700 dark:text-amber-300">{{ formatMoney(booking.refundable_balance) }}</strong>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="booking-issue-amount" class="theme-form-label">{{ t("bookings.refund_amount") }}</label>
+                        <div class="flex gap-1">
+                            <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setRefundAmount(1)">{{ t("bookings.refund_full") }}</button>
+                            <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setRefundAmount(0.5)">{{ t("bookings.refund_half") }}</button>
+                        </div>
+                    </div>
+                    <input id="booking-issue-amount" v-model="refundForm.amount" type="number" step="0.01" min="0.01" :max="refundableBalance" class="theme-form-input w-full" required />
+                    <InputError :message="refundForm.errors.amount || refundForm.errors.booking" class="mt-1" />
+                </div>
+                <div>
+                    <label for="booking-issue-method" class="theme-form-label">{{ t("bookings.refund_method") }}</label>
+                    <select id="booking-issue-method" v-model="refundForm.method" class="theme-form-input w-full" required>
+                        <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
+                    </select>
+                    <InputError :message="refundForm.errors.method" class="mt-1" />
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="booking-issue-reason" class="theme-form-label">{{ t("bookings.resolution_reason") }}</label>
+                    <textarea id="booking-issue-reason" v-model="refundForm.reason" rows="2" class="theme-form-input w-full" />
+                </div>
+                <div class="flex justify-end sm:col-span-2">
+                    <button type="submit" class="theme-btn-primary" :disabled="refundForm.processing">{{ t("bookings.issue_refund") }}</button>
+                </div>
+            </form>
+        </section>
+
         <section v-if="canResolveToken" class="theme-form-card print:hidden mt-4">
             <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("bookings.resolve_token") }}</h2></div>
             <form class="theme-form-body grid gap-3 sm:grid-cols-2" @submit.prevent="resolveToken">
@@ -255,8 +342,16 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                     <InputError :message="resolutionForm.errors.method" class="mt-1" />
                 </div>
                 <div v-if="resolutionForm.resolution === 'refund'">
-                    <label for="booking-refund-reference" class="theme-form-label">{{ t("bookings.refund_reference") }}</label>
-                    <input id="booking-refund-reference" v-model="resolutionForm.reference" class="theme-form-input w-full" maxlength="255" />
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="booking-refund-amount" class="theme-form-label">{{ t("bookings.refund_amount") }}</label>
+                        <div class="flex gap-1">
+                            <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setResolutionAmount(1)">{{ t("bookings.refund_full") }}</button>
+                            <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setResolutionAmount(0.5)">{{ t("bookings.refund_half") }}</button>
+                        </div>
+                    </div>
+                    <input id="booking-refund-amount" v-model="resolutionForm.amount" type="number" step="0.01" min="0.01" :max="refundableBalance" class="theme-form-input w-full" />
+                    <p class="mt-1 text-xs text-slate-500">{{ t("bookings.refundable_balance") }}: {{ formatMoney(booking.refundable_balance) }}</p>
+                    <InputError :message="resolutionForm.errors.amount" class="mt-1" />
                 </div>
                 <div class="sm:col-span-2">
                     <label for="booking-resolution-reason" class="theme-form-label">{{ t("bookings.resolution_reason") }}</label>
@@ -275,18 +370,27 @@ const resolveToken = () => resolutionForm.post(route("bookings.resolve-token", p
                     <h2 id="cancel-booking-title" class="text-base font-semibold">{{ t("bookings.confirm_cancel") }}</h2>
                 </div>
             <form class="space-y-3 p-4" @submit.prevent="cancelBooking">
-                <p class="text-sm text-amber-700 dark:text-amber-300">{{ t("bookings.cancel_warning") }}</p>
-                <div class="grid gap-3 sm:grid-cols-2">
+               <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/50">
+                    {{ t("bookings.refundable_balance") }}: <strong>{{ formatMoney(booking.refundable_balance ?? booking.token_received) }}</strong>
+                </div>
+                <div v-if="refundableBalance > 0" class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="booking-cancel-amount" class="theme-form-label">{{ t("bookings.refund_amount") }}</label>
+                            <div class="flex gap-1">
+                                <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setCancelAmount(1)">{{ t("bookings.refund_full") }}</button>
+                                <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setCancelAmount(0.5)">{{ t("bookings.refund_half") }}</button>
+                            </div>
+                        </div>
+                        <input id="booking-cancel-amount" v-model="cancelForm.refund_amount" type="number" step="0.01" min="0.01" :max="refundableBalance" class="theme-form-input w-full" required />
+                        <InputError :message="cancelForm.errors.refund_amount" class="mt-1" />
+                    </div>
                     <div>
                         <label for="booking-cancel-method" class="theme-form-label">{{ t("bookings.refund_method") }}</label>
                         <select id="booking-cancel-method" v-model="cancelForm.refund_method" class="theme-form-input w-full" required>
                             <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
                         </select>
                         <InputError :message="cancelForm.errors.refund_method" class="mt-1" />
-                    </div>
-                    <div>
-                        <label for="booking-cancel-reference" class="theme-form-label">{{ t("bookings.refund_reference") }}</label>
-                        <input id="booking-cancel-reference" v-model="cancelForm.refund_reference" class="theme-form-input w-full" maxlength="255" />
                     </div>
                 </div>
                 <div>

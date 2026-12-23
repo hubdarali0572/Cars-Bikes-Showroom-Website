@@ -196,7 +196,8 @@ class ReportController extends Controller
 
         $vehicles = $vehicles->map(function (Vehicle $vehicle) use ($histories, $filters, $from, $snapshotAt) {
             $vehicleHistory = $histories->get($vehicle->id, collect());
-            $status = $vehicleHistory->last()?->to_status ?? 'unknown';
+            $status = $vehicleHistory->last()?->to_status
+                ?? ($snapshotAt->timestamp >= now()->timestamp - 1 ? ($vehicle->status ?? 'unknown') : 'unknown');
 
             return [
                 'vehicle_model' => $vehicle,
@@ -240,7 +241,7 @@ class ReportController extends Controller
                 'brand' => $vehicle->brand?->name ?: '-',
                 'model' => $vehicle->model?->name ?: '-',
                 'status' => ucwords(str_replace('_', ' ', $item['status_value'])),
-                'asking_price' => Money::fromMinorUnits(Money::toMinorUnits((string) $vehicle->price)),
+                'asking_price' => Money::fromMinorUnits($this->moneyToMinorUnitsSafe($vehicle->price_note)),
                 'purchase_total' => $purchaseTotal,
                 'vehicle_cost' => Money::fromMinorUnits($purchaseCost + $vehicleExpenses),
                 'status_history' => $item['history'] ?: '-',
@@ -248,7 +249,7 @@ class ReportController extends Controller
         });
 
         $vehicleModels = $vehicles->pluck('vehicle_model');
-        $askingTotal = $vehicleModels->sum(fn (Vehicle $vehicle) => Money::toMinorUnits((string) $vehicle->price));
+        $askingTotal = $vehicleModels->sum(fn (Vehicle $vehicle) => $this->moneyToMinorUnitsSafe($vehicle->price_note));
         $purchaseTotal = $vehicleModels->sum(function (Vehicle $vehicle) use ($snapshotAt) {
             if ($vehicle->purchase) {
                 return $vehicle->purchase->purchased_at?->lte($snapshotAt)
@@ -896,5 +897,29 @@ class ReportController extends Controller
             return "'".$value;
         }
         return $value;
+    }
+
+    private function moneyToMinorUnitsSafe(mixed $value): int
+    {
+        $amount = trim((string) ($value ?? ''));
+        if ($amount === '' || strtolower($amount) === 'null') {
+            return 0;
+        }
+
+        // Accept common numeric formats (commas/spaces/currency symbols) for price_note.
+        $normalized = preg_replace('/[,\sRsPKR₨]/i', '', $amount) ?? $amount;
+        $normalized = trim($normalized);
+
+        if (preg_match('/^-?\d+(?:\.\d+)?$/', $normalized) !== 1) {
+            return 0;
+        }
+
+        $negative = str_starts_with($normalized, '-');
+        $normalized = ltrim($normalized, '-');
+        [$whole, $fraction] = array_pad(explode('.', $normalized, 2), 2, '');
+        $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
+        $minor = ((int) $whole * 100) + (int) $fraction;
+
+        return $negative ? -$minor : $minor;
     }
 }

@@ -30,40 +30,6 @@ const openNavGroup = ref("");
 const profileMenuRef = ref(null);
 const isLogoutModalOpen = ref(false);
 const isLoggingOut = ref(false);
-const isMainContentLoading = ref(false);
-const mainContentLoadingMessage = ref(t("loading.loading"));
-
-const resourceLoadingKeys = {
-    categories: "category",
-    contents: "content",
-    users: "user",
-    roles: "role",
-};
-
-const removeVisitStartListener = router.on("start", (event) => {
-    isMainContentLoading.value = true;
-    const visit = event.detail.visit;
-    const pathSegments = visit.url.pathname.split("/").filter(Boolean);
-    const resource = resourceLoadingKeys[pathSegments[0]];
-    const method = visit.method.toLowerCase();
-    const isCreate = method === "post" && pathSegments.length === 1;
-    const isUpdate =
-        ["put", "patch"].includes(method) ||
-        (method === "post" && pathSegments.length > 1);
-
-    if (resource && (isCreate || isUpdate)) {
-        mainContentLoadingMessage.value = t(
-            `loading.${isCreate ? "creating" : "updating"}_${resource}`,
-        );
-    } else if (["post", "put", "patch", "delete"].includes(method)) {
-        mainContentLoadingMessage.value = t("loading.processing");
-    } else {
-        mainContentLoadingMessage.value = t("loading.loading");
-    }
-});
-const removeVisitFinishListener = router.on("finish", () => {
-    isMainContentLoading.value = false;
-});
 
 const openLogoutModal = () => {
     isProfileMenuOpen.value = false;
@@ -109,8 +75,6 @@ onMounted(() => {
 
 onUnmounted(() => {
     document.removeEventListener("mousedown", closeProfileMenuOnOutsideClick);
-    removeVisitStartListener();
-    removeVisitFinishListener();
 });
 
 watch(
@@ -443,20 +407,25 @@ const pageTitle = computed(() => {
                     : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'
             "
         >
-            <div
-                class="theme-sidebar-brand relative flex items-center justify-center"
-            >
+            <div class="theme-sidebar-brand relative flex items-center">
                 <Link
                     :href="route('dashboard')"
-                    class="flex items-center justify-center py-1 transition-opacity hover:opacity-90"
+                    class="flex min-w-0 flex-1 items-center gap-3 pe-8 transition-opacity hover:opacity-90 lg:pe-0"
                 >
-                    <img
-                        :src="page.props.showroom?.logo || '/images/technofog.png'"
-                        :alt="page.props.showroom?.name || 'Showroom'"
-                        width="211"
-                        height="60"
-                        class="h-10 w-auto max-w-[190px] object-contain mx-auto"
-                    />
+                    <div class="theme-sidebar-brand-logo-wrap">
+                        <img
+                            :src="page.props.showroom?.logo || '/images/technofog.png'"
+                            :alt="page.props.showroom?.name || 'Showroom'"
+                            width="40"
+                            height="40"
+                            class="theme-sidebar-brand-logo"
+                        />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="theme-sidebar-brand-name truncate">
+                            {{ page.props.showroom?.name || "Showroom" }}
+                        </p>
+                    </div>
                 </Link>
                 <button
                     type="button"
@@ -777,28 +746,9 @@ const pageTitle = computed(() => {
 
             <main
                 class="theme-content-bg custom-scrollbar relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto transition-colors"
-                :aria-busy="isMainContentLoading"
             >
                 <div class="theme-page-shell">
                     <slot />
-                </div>
-                <div
-                    v-if="isMainContentLoading"
-                    class="absolute inset-0 z-30 flex items-center justify-center bg-white/70 p-6 text-center backdrop-blur-[2px] dark:bg-slate-950/60"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <div class="flex flex-col items-center gap-3">
-                        <span
-                            class="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-700 dark:border-slate-700 dark:border-t-indigo-400"
-                            aria-hidden="true"
-                        ></span>
-                        <span
-                            class="text-sm font-semibold text-slate-700 dark:text-slate-200"
-                        >
-                            {{ mainContentLoadingMessage }}
-                        </span>
-                    </div>
                 </div>
             </main>
 

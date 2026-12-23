@@ -17,6 +17,7 @@ const props = defineProps({
     paymentMethods: { type: Array, default: () => [] },
     defaultPaidAt: { type: String, required: true },
     canCancel: { type: Boolean, default: false },
+    canIssueRefund: { type: Boolean, default: false },
     canRecordPayment: { type: Boolean, default: false },
     showroom: { type: Object, default: () => ({}) },
 });
@@ -31,7 +32,8 @@ const printTarget = ref(null);
 const paymentSearch = ref(props.paymentFilters.payment_search || "");
 
 const paymentForm = useForm({ amount: "", method: "cash", paid_at: props.defaultPaidAt, notes: "" });
-const cancelForm = useForm({ reason: "", refund_method: "cash", refund_reference: "" });
+const cancelForm = useForm({ reason: "", refund_method: "cash", refund_amount: "" });
+const refundForm = useForm({ amount: "", method: "cash", reason: "" });
 const receiptForm = useForm({ password: "" });
 
 const toNumber = (value) => {
@@ -44,6 +46,19 @@ const formatMoney = (value) =>
 const totalAmount = computed(() => toNumber(props.sale.total_amount));
 const paidAmount = computed(() => toNumber(props.sale.paid_amount));
 const dueAmount = computed(() => toNumber(props.sale.due_amount));
+const refundableBalance = computed(() => Math.max(0, toNumber(props.sale.refundable_balance)));
+const formatAmountForInput = (value) => Number(value || 0).toFixed(2);
+const setCancelAmount = (fraction) => {
+    cancelForm.refund_amount = formatAmountForInput(refundableBalance.value * fraction);
+};
+const setRefundAmount = (fraction) => {
+    refundForm.amount = formatAmountForInput(refundableBalance.value * fraction);
+};
+watch(refundableBalance, (balance) => {
+    if (props.sale.status === 'completed' && balance > 0 && !cancelForm.refund_amount) {
+        setCancelAmount(1);
+    }
+}, { immediate: true });
 
 let searchTimer = null;
 const applyPaymentSearch = () => {
@@ -179,6 +194,13 @@ const cancelSale = () => {
     if (!window.confirm(t("sales.confirm_cancel"))) return;
     cancelForm.post(route("sales.cancel", props.sale.id), { preserveScroll: true });
 };
+const issueRefund = () => {
+    if (refundForm.processing) return;
+    refundForm.post(route("sales.refunds.store", props.sale.id), {
+        preserveScroll: true,
+        onSuccess: () => refundForm.reset(),
+    });
+};
 </script>
 
 <template>
@@ -239,6 +261,7 @@ const cancelSale = () => {
                             <thead><tr class="theme-table-header">
                                 <th class="theme-table-header-cell">{{ t("sales.date_time") }}</th>
                                 <th class="theme-table-header-cell">{{ t("sales.reference_number") }}</th>
+                                <th class="theme-table-header-cell">{{ t("sales.refund_reference") }}</th>
                                 <th class="theme-table-header-cell">{{ t("sales.payment_method") }}</th>
                                 <th class="theme-table-header-cell text-end">{{ t("sales.amount") }}</th>
                                 <th class="theme-table-header-cell text-end">{{ t("sales.previous_due") }}</th>
@@ -248,7 +271,8 @@ const cancelSale = () => {
                             <tbody class="theme-table-divide">
                                 <tr v-for="payment in payments.data || []" :key="payment.id" class="theme-table-row">
                                     <td class="theme-table-cell whitespace-nowrap">{{ payment.paid_at }}</td>
-                                    <td class="theme-table-cell"><div class="font-medium">{{ payment.payment_number || payment.reference || "-" }}</div><div class="text-xs text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
+                                    <td class="theme-table-cell"><div class="font-medium">{{ payment.payment_number || "-" }}</div><div class="text-xs text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
+                                    <td class="theme-table-cell whitespace-nowrap">{{ payment.reference || "-" }}</td>
                                     <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
                                     <td class="theme-table-cell text-end font-semibold" :class="payment.direction === 'out' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-300'">{{ payment.direction === "out" ? "-" : "" }}{{ formatMoney(payment.amount) }}</td>
                                     <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(payment.previous_due) }}</td>
@@ -263,7 +287,7 @@ const cancelSale = () => {
                                         </div>
                                     </td>
                                 </tr>
-                                <tr v-if="!(payments.data || []).length"><td colspan="7" class="theme-table-empty">{{ t("sales.no_payments") }}</td></tr>
+                                <tr v-if="!(payments.data || []).length"><td colspan="8" class="theme-table-empty">{{ t("sales.no_payments") }}</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -289,12 +313,65 @@ const cancelSale = () => {
             <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.cancel_sale") }}</h2></div>
             <form class="theme-form-body space-y-3" @submit.prevent="cancelSale">
                 <p class="text-sm text-amber-700">{{ t("sales.cancel_warning") }}</p>
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <div><label class="theme-form-label">{{ t("sales.refund_method") }}</label><select v-model="cancelForm.refund_method" class="theme-form-input w-full"><option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option></select></div>
-                    <div><label class="theme-form-label">{{ t("sales.refund_reference") }}</label><input v-model="cancelForm.refund_reference" class="theme-form-input w-full" /></div>
+                <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/50">
+                    {{ t("sales.refundable_balance") }}: <strong>{{ formatMoney(refundableBalance) }}</strong>
+                </div>
+                <div v-if="refundableBalance > 0" class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="sale-cancel-amount" class="theme-form-label">{{ t("sales.refund_amount") }}</label>
+                            <div class="flex gap-1">
+                                <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setCancelAmount(1)">{{ t("sales.refund_full") }}</button>
+                                <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setCancelAmount(0.5)">{{ t("sales.refund_half") }}</button>
+                            </div>
+                        </div>
+                        <input id="sale-cancel-amount" v-model="cancelForm.refund_amount" type="number" step="0.01" min="0.01" :max="refundableBalance" class="theme-form-input w-full" required />
+                        <InputError :message="cancelForm.errors.refund_amount" class="mt-1" />
+                    </div>
+                    <div>
+                        <label for="sale-cancel-method" class="theme-form-label">{{ t("sales.refund_method") }}</label>
+                        <select id="sale-cancel-method" v-model="cancelForm.refund_method" class="theme-form-input w-full" required>
+                            <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
+                        </select>
+                        <InputError :message="cancelForm.errors.refund_method" class="mt-1" />
+                    </div>
                 </div>
                 <div><label class="theme-form-label">{{ t("sales.cancel_reason") }}</label><textarea v-model="cancelForm.reason" rows="2" class="theme-form-input w-full" required></textarea><InputError :message="cancelForm.errors.reason || cancelForm.errors.sale" /></div>
                 <div class="flex justify-end"><button type="submit" class="theme-btn-danger" :disabled="cancelForm.processing">{{ t("sales.confirm_cancel") }}</button></div>
+            </form>
+        </section>
+
+        <section v-if="canIssueRefund" class="theme-form-card mt-4 print:hidden">
+            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.issue_refund") }}</h2></div>
+            <form class="theme-form-body grid gap-3 sm:grid-cols-2" @submit.prevent="issueRefund">
+                <div class="sm:col-span-2 text-sm">
+                    {{ t("sales.refundable_balance") }}: <strong class="text-amber-700 dark:text-amber-300">{{ formatMoney(refundableBalance) }}</strong>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="sale-issue-amount" class="theme-form-label">{{ t("sales.refund_amount") }}</label>
+                        <div class="flex gap-1">
+                            <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setRefundAmount(1)">{{ t("sales.refund_full") }}</button>
+                            <button type="button" class="theme-btn-secondary !h-6 !min-w-0 !rounded !px-2 !text-[11px]" @click="setRefundAmount(0.5)">{{ t("sales.refund_half") }}</button>
+                        </div>
+                    </div>
+                    <input id="sale-issue-amount" v-model="refundForm.amount" type="number" step="0.01" min="0.01" :max="refundableBalance" class="theme-form-input w-full" required />
+                    <InputError :message="refundForm.errors.amount || refundForm.errors.sale" class="mt-1" />
+                </div>
+                <div>
+                    <label for="sale-issue-method" class="theme-form-label">{{ t("sales.refund_method") }}</label>
+                    <select id="sale-issue-method" v-model="refundForm.method" class="theme-form-input w-full" required>
+                        <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
+                    </select>
+                    <InputError :message="refundForm.errors.method" class="mt-1" />
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="sale-issue-reason" class="theme-form-label">{{ t("sales.cancel_reason") }}</label>
+                    <textarea id="sale-issue-reason" v-model="refundForm.reason" rows="2" class="theme-form-input w-full" />
+                </div>
+                <div class="flex justify-end sm:col-span-2">
+                    <button type="submit" class="theme-btn-primary" :disabled="refundForm.processing">{{ t("sales.issue_refund") }}</button>
+                </div>
             </form>
         </section>
 

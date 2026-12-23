@@ -12,6 +12,7 @@ use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 class BookingService
 {
@@ -125,11 +126,11 @@ class BookingService
         Booking $booking,
         string $reason,
         ?string $refundMethod,
-        ?string $reference,
+        ?string $refundAmount,
         Carbon $cancelledAt,
         ?int $cancelledBy
     ): Booking {
-        return DB::transaction(function () use ($booking, $reason, $refundMethod, $reference, $cancelledAt, $cancelledBy) {
+        return DB::transaction(function () use ($booking, $reason, $refundMethod, $refundAmount, $cancelledAt, $cancelledBy) {
             $vehicle = Vehicle::withTrashed()->whereKey($booking->vehicle_id)->lockForUpdate()->firstOrFail();
             $lockedBooking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
@@ -139,31 +140,37 @@ class BookingService
                 ]);
             }
 
-            $tokenReceived = $lockedBooking->tokenReceivedAmountInMinorUnits();
-            if ($tokenReceived > 0 && ! $refundMethod) {
+            $refundable = $lockedBooking->refundableBalanceInMinorUnits();
+            $refundMinor = $refundable > 0
+                ? $this->parseRefundAmount($refundAmount, $refundable, 'refund_amount')
+                : 0;
+
+            if ($refundMinor > 0 && ! $refundMethod) {
                 throw ValidationException::withMessages([
                     'refund_method' => __('validation.required', ['attribute' => __('ui.bookings.refund_method')]),
                 ]);
             }
 
-            if ($tokenReceived > 0) {
+            if ($refundMinor > 0) {
                 $this->payments->recordBookingRefund(
                     $lockedBooking,
-                    $tokenReceived,
+                    $refundMinor,
                     $refundMethod,
                     $cancelledAt,
-                    $reference,
+                    null,
                     $reason,
                     $cancelledBy,
                 );
             }
 
+            $remaining = $refundable - $refundMinor;
+            $lockedBooking->unsetRelation('payments');
             $lockedBooking->update([
                 'status' => 'cancelled',
-                'token_resolution' => $tokenReceived > 0 ? 'refunded' : null,
-                'token_resolution_reason' => $tokenReceived > 0 ? $reason : null,
-                'token_resolved_by' => $tokenReceived > 0 ? $cancelledBy : null,
-                'token_resolved_at' => $tokenReceived > 0 ? $cancelledAt->copy()->utc() : null,
+                'token_resolution' => $refundable > 0 ? ($remaining === 0 ? 'refunded' : 'partial') : null,
+                'token_resolution_reason' => $refundMinor > 0 ? $reason : null,
+                'token_resolved_by' => $refundMinor > 0 ? $cancelledBy : null,
+                'token_resolved_at' => $refundMinor > 0 ? $cancelledAt->copy()->utc() : null,
                 'cancellation_reason' => $reason,
                 'cancelled_by' => $cancelledBy,
                 'cancelled_at' => $cancelledAt->copy()->utc(),
@@ -179,12 +186,12 @@ class BookingService
         Booking $booking,
         string $resolution,
         ?string $method,
-        ?string $reference,
         string $reason,
         Carbon $resolvedAt,
-        ?int $resolvedBy
+        ?int $resolvedBy,
+        ?string $refundAmount = null
     ): Booking {
-        return DB::transaction(function () use ($booking, $resolution, $method, $reference, $reason, $resolvedAt, $resolvedBy) {
+        return DB::transaction(function () use ($booking, $resolution, $method, $reason, $resolvedAt, $resolvedBy, $refundAmount) {
             $lockedBooking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedBooking->status !== 'expired' || $lockedBooking->token_resolution !== 'pending') {
@@ -193,27 +200,34 @@ class BookingService
                 ]);
             }
 
-            $tokenReceived = $lockedBooking->tokenReceivedAmountInMinorUnits();
+            $refundable = $lockedBooking->refundableBalanceInMinorUnits();
+            $tokenResolution = 'retained';
+
             if ($resolution === 'refund') {
-                if (! $method || $tokenReceived <= 0) {
+                if (! $method || $refundable <= 0) {
                     throw ValidationException::withMessages([
-                        'refund_method' => __('ui.bookings.invalid_token_refund'),
+                        'method' => __('ui.bookings.invalid_token_refund'),
                     ]);
                 }
 
+                $refundMinor = $this->parseRefundAmount($refundAmount, $refundable, 'amount');
                 $this->payments->recordBookingRefund(
                     $lockedBooking,
-                    $tokenReceived,
+                    $refundMinor,
                     $method,
                     $resolvedAt,
-                    $reference,
+                    null,
                     $reason,
                     $resolvedBy,
                 );
+
+                $remaining = $refundable - $refundMinor;
+                $lockedBooking->unsetRelation('payments');
+                $tokenResolution = $remaining === 0 ? 'refunded' : 'partial';
             }
 
             $lockedBooking->update([
-                'token_resolution' => $resolution === 'refund' ? 'refunded' : 'retained',
+                'token_resolution' => $tokenResolution,
                 'token_resolution_reason' => $reason,
                 'token_resolved_by' => $resolvedBy,
                 'token_resolved_at' => $resolvedAt->copy()->utc(),
@@ -221,6 +235,77 @@ class BookingService
 
             return $lockedBooking->fresh();
         });
+    }
+
+    public function issueRefund(
+        Booking $booking,
+        string $amount,
+        string $method,
+        ?string $reason,
+        Carbon $refundedAt,
+        ?int $createdBy
+    ): Booking {
+        return DB::transaction(function () use ($booking, $amount, $method, $reason, $refundedAt, $createdBy) {
+            $lockedBooking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $lockedBooking->unsetRelation('payments');
+
+            if (! in_array($lockedBooking->status, ['cancelled', 'expired'], true)
+                || $lockedBooking->token_resolution === 'retained') {
+                throw ValidationException::withMessages([
+                    'booking' => __('ui.bookings.refund_not_available'),
+                ]);
+            }
+
+            $refundable = $lockedBooking->refundableBalanceInMinorUnits();
+            $refundMinor = $this->parseRefundAmount($amount, $refundable, 'amount');
+
+            $this->payments->recordBookingRefund(
+                $lockedBooking,
+                $refundMinor,
+                $method,
+                $refundedAt,
+                null,
+                $reason,
+                $createdBy,
+            );
+
+            $remaining = $refundable - $refundMinor;
+            $lockedBooking->unsetRelation('payments');
+            $lockedBooking->update([
+                'token_resolution' => $remaining === 0 ? 'refunded' : 'partial',
+                'token_resolution_reason' => $reason ?: $lockedBooking->token_resolution_reason,
+                'token_resolved_by' => $createdBy,
+                'token_resolved_at' => $refundedAt->copy()->utc(),
+            ]);
+
+            return $lockedBooking->fresh();
+        });
+    }
+
+    private function parseRefundAmount(?string $amount, int $available, string $field): int
+    {
+        $raw = trim((string) ($amount ?? ''));
+        if ($raw === '') {
+            return $available;
+        }
+
+        try {
+            $minor = Money::toMinorUnits($raw);
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages([
+                $field => __('ui.bookings.invalid_refund_amount'),
+            ]);
+        }
+
+        if ($minor <= 0 || $minor > $available) {
+            throw ValidationException::withMessages([
+                $field => __('ui.bookings.refund_exceeds_balance', [
+                    'amount' => Money::fromMinorUnits($available),
+                ]),
+            ]);
+        }
+
+        return $minor;
     }
 
     public function lockForSale(int $bookingId, int $vehicleId, int $customerId): Booking

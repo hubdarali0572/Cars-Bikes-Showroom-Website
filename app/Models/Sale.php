@@ -93,4 +93,24 @@ class Sale extends Model
 
         return max(0, Money::toMinorUnits($this->total_amount) - $this->receivedAmountInMinorUnits());
     }
+
+    public function refundedAmountInMinorUnits(): int
+    {
+        $payments = $this->relationLoaded('payments') ? $this->getRelation('payments') : $this->payments()->get();
+        $bookings = ($this->relationLoaded('bookings')
+            ? $this->getRelation('bookings')
+            : $this->bookings()->where('status', 'cancelled')->with('payments')->get())
+            ->where('status', 'cancelled');
+
+        return $payments->sum(fn (Payment $payment) => $payment->direction === 'out'
+            && in_array($payment->payment_type, ['sale_refund', 'sale_refund_reversal'], true)
+            ? Money::toMinorUnits($payment->amount) * ($payment->payment_type === 'sale_refund' ? 1 : -1)
+            : 0)
+            + $bookings->sum(fn (Booking $booking) => $booking->refundedAmountInMinorUnits());
+    }
+
+    public function refundableBalanceInMinorUnits(): int
+    {
+        return max(0, $this->receivedAmountInMinorUnits());
+    }
 }

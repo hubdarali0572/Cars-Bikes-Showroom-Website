@@ -86,7 +86,7 @@ const submit = () =>
                 <select id="expense-vehicle" v-model="form.vehicle_id" class="theme-form-input w-full" required>
                     <option value="">{{ t("expenses.select_vehicle") }}</option>
                     <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">
-                        {{ vehicle.title }}{{ vehicle.registration_number ? ` · ${vehicle.registration_number}` : "" }}
+                        {{ vehicle.title }}
                     </option>
                 </select>
                 <InputError :message="form.errors.vehicle_id" class="mt-1" />

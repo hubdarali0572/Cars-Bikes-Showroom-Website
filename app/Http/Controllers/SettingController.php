@@ -38,6 +38,7 @@ class SettingController extends Controller
             'booking_prefix' => ['required', 'string', 'max:12'],
             'payment_prefix' => ['required', 'string', 'max:12'],
             'expense_prefix' => ['required', 'string', 'max:12'],
+            'job_prefix' => ['required', 'string', 'max:12'],
             'default_booking_expiry_days' => ['required', 'integer', 'min:1', 'max:90'],
             'invoice_terms' => ['nullable', 'string', 'max:5000'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],

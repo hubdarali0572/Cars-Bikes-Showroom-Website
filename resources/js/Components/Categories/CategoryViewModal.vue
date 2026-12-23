@@ -181,35 +181,6 @@ const handleEdit = () => {
                                 </div>
                             </div>
 
-                            <!-- Details (slug, type, display order) -->
-                            <div
-                                v-if="details.length"
-                                class="grid grid-cols-1 gap-2 sm:grid-cols-3"
-                            >
-                                <div
-                                    v-for="row in details"
-                                    :key="row.key"
-                                    class="flex min-w-0 items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                                >
-                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
-                                            <path v-for="(d, i) in icons[row.icon]" :key="i" stroke-linecap="round" stroke-linejoin="round" :d="d" />
-                                        </svg>
-                                    </span>
-                                    <div class="min-w-0">
-                                        <div class="theme-text-muted text-[11px] font-medium">
-                                            {{ row.label }}
-                                        </div>
-                                        <div
-                                            class="theme-heading truncate text-xs font-semibold"
-                                            :class="{ 'font-mono': row.mono, capitalize: row.capitalize }"
-                                            :title="String(row.value)"
-                                        >
-                                            {{ row.value }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
 
                             <!-- Description -->
                             <div

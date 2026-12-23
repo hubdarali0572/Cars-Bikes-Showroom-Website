@@ -2,6 +2,7 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import ConfirmModal from "@/Components/ConfirmModal.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
+import PageHeader from "@/Components/PageHeader.vue";
 import PaginationFooter from "@/Components/PaginationFooter.vue";
 import CategoryForm from "@/Components/Categories/CategoryForm.vue";
 import CategoryViewModal from "@/Components/Categories/CategoryViewModal.vue";
@@ -167,6 +168,7 @@ const confirmDelete = () => {
         <Head :title="t('categories.title')" />
 
         <FlashMessage />
+        <PageHeader :title="t('categories.title')" :subtitle="t('categories.subtitle')" />
 
         <div class="theme-split-layout category-split-layout">
             <!-- Left Panel: Form -->

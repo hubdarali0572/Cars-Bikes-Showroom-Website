@@ -21,11 +21,12 @@ const { t } = useI18n();
 const bookingVehicle = props.booking
     ? props.vehicles.find((vehicle) => String(vehicle.id) === String(props.booking.vehicle_id))
     : null;
+const vehicleAskingPrice = (v) => v?.price_note ?? v?.price ?? "";
 const bookingVehicleSalePrice = (v) => {
     if (!v) return "";
-    const raw = v.price ?? "";
-    const n = Number(raw);
-    return Number.isFinite(n) && n > 0 ? String(raw) : "";
+    const raw = vehicleAskingPrice(v);
+    const n = Number(String(raw).replace(/,/g, ""));
+    return Number.isFinite(n) && n > 0 ? String(n) : "";
 };
 const form = useForm({
     booking_id: props.booking?.id ?? "",
@@ -76,10 +77,14 @@ watch(
             form.sale_price = "";
             return;
         }
-        const raw = vehicle.price;
-        const numeric = raw !== null && raw !== undefined && String(raw).trim() !== "" && !Number.isNaN(Number(String(raw).replace(/,/g, "")))
-            ? Number(String(raw).replace(/,/g, ""))
-            : NaN;
+        const raw = vehicleAskingPrice(vehicle);
+        const numeric =
+            raw !== null &&
+            raw !== undefined &&
+            String(raw).trim() !== "" &&
+            !Number.isNaN(Number(String(raw).replace(/,/g, "")))
+                ? Number(String(raw).replace(/,/g, ""))
+                : NaN;
         if (Number.isFinite(numeric) && numeric > 0) {
             form.sale_price = String(numeric);
         } else {
@@ -185,14 +190,13 @@ const submit = () => {
                         <InputError :message="form.errors.vehicle_id" class="mt-1" />
                     </div>
                     <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700 md:col-span-2">
-                        <p class="font-semibold">{{ vehicleDisplayName(selectedVehicle) }}</p>
-                        <div class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
                             <p><span class="theme-text-muted">{{ t("vehicles.model") }}:</span> {{ selectedVehicle.model || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.engine_number") }}:</span> {{ selectedVehicle.engine_number || "-" }}</p>
-                            <p><span class="theme-text-muted">{{ t("vehicles.chassis_number") }}:</span> {{ selectedVehicle.chassis_number || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.color") }}:</span> {{ selectedVehicle.color || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.year") }}:</span> {{ selectedVehicle.year || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.registration_number") }}:</span> {{ selectedVehicle.registration_number || "-" }}</p>
+                            <p><span class="theme-text-muted">Asking Price:</span> {{ hasPositivePrice(selectedVehicle.price) ? formatMoney(selectedVehicle.price) : "-" }}</p>
                         </div>
                     </div>
                     <div v-if="booking" class="rounded border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950 md:col-span-2">

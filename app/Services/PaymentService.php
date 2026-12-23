@@ -68,14 +68,14 @@ class PaymentService
         return DB::transaction(function () use ($booking, $amountInMinorUnits, $method, $refundedAt, $reference, $notes, $createdBy) {
             $lockedBooking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $lockedBooking->unsetRelation('payments');
-            $remainingToken = $lockedBooking->tokenReceivedAmountInMinorUnits();
+            $remainingToken = $lockedBooking->refundableBalanceInMinorUnits();
 
-            if (! in_array($lockedBooking->status, ['active', 'expired', 'converted'], true)
-                || in_array($lockedBooking->token_resolution, ['refunded', 'retained'], true)
+            if (! in_array($lockedBooking->status, ['active', 'expired', 'converted', 'cancelled'], true)
+                || $lockedBooking->token_resolution === 'retained'
                 || $amountInMinorUnits <= 0
                 || $amountInMinorUnits > $remainingToken) {
                 throw ValidationException::withMessages([
-                    'refund_method' => __('ui.bookings.invalid_token_refund'),
+                    'refund_amount' => __('ui.bookings.invalid_token_refund'),
                 ]);
             }
 
@@ -88,9 +88,12 @@ class PaymentService
                 $amountInMinorUnits,
                 $method,
                 $refundedAt,
-                $reference,
+                null,
                 $notes,
                 $createdBy,
+                null,
+                null,
+                true,
             );
         });
     }
@@ -197,14 +200,14 @@ class PaymentService
         return DB::transaction(function () use ($sale, $amountInMinorUnits, $method, $paidAt, $reference, $notes, $createdBy) {
             $lockedSale = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedSale->status !== 'completed') {
+            if (! in_array($lockedSale->status, ['completed', 'cancelled'], true)) {
                 throw ValidationException::withMessages([
                     'sale' => __('ui.sales.already_cancelled'),
                 ]);
             }
-            if ($amountInMinorUnits <= 0 || $amountInMinorUnits > $lockedSale->receivedAmountInMinorUnits()) {
+            if ($amountInMinorUnits <= 0 || $amountInMinorUnits > $lockedSale->refundableBalanceInMinorUnits()) {
                 throw ValidationException::withMessages([
-                    'sale' => __('ui.sales.invalid_refund'),
+                    'refund_amount' => __('ui.sales.invalid_refund'),
                 ]);
             }
 
@@ -217,9 +220,12 @@ class PaymentService
                 $amountInMinorUnits,
                 $method,
                 $paidAt,
-                $reference,
+                null,
                 $notes,
                 $createdBy,
+                null,
+                null,
+                true,
             );
         });
     }
@@ -394,7 +400,8 @@ class PaymentService
         ?string $notes,
         ?int $createdBy,
         ?int $reversesPaymentId = null,
-        ?string $reversalReason = null
+        ?string $reversalReason = null,
+        bool $generateRefundReference = false
     ): Payment {
         $payment = Payment::create([
             'payment_number' => null,
@@ -415,8 +422,24 @@ class PaymentService
         ]);
 
         $payment->payment_number = Setting::referenceNumber('payment', $paidAt, $payment->id);
+        if ($generateRefundReference) {
+            $payment->reference = $this->generateRefundReference($paidAt, $payment->id);
+        }
         $payment->save();
 
         return $payment;
+    }
+
+    private function generateRefundReference(Carbon $refundedAt, int $paymentId): string
+    {
+        $base = Setting::referenceNumber('refund', $refundedAt, $paymentId);
+        $reference = $base;
+        $suffix = 1;
+
+        while (Payment::query()->where('reference', $reference)->exists()) {
+            $reference = $base.'-'.$suffix++;
+        }
+
+        return $reference;
     }
 }

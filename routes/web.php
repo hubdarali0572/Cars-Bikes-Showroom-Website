@@ -80,6 +80,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/sales/{sale}/delivery-note', [\App\Http\Controllers\SaleController::class, 'deliveryNote'])->name('sales.delivery-note');
     Route::post('/sales/{sale}/payments', [\App\Http\Controllers\SaleController::class, 'recordPayment'])->name('sales.payments.store');
     Route::post('/sales/{sale}/cancel', [\App\Http\Controllers\SaleController::class, 'cancel'])->name('sales.cancel');
+    Route::post('/sales/{sale}/refunds', [\App\Http\Controllers\SaleController::class, 'issueRefund'])->name('sales.refunds.store');
     Route::post('/sales/{sale}/receipt/verify', [\App\Http\Controllers\SaleController::class, 'verifyReceiptPassword'])->name('sales.receipt.verify');
     Route::get('/sales/{sale}/receipt', [\App\Http\Controllers\SaleController::class, 'receipt'])->name('sales.receipt');
     Route::get('/sale-payments/{payment}/receipt', [\App\Http\Controllers\SaleController::class, 'paymentReceipt'])->name('sales.payments.receipt');
@@ -90,6 +91,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/bookings/{booking}', [\App\Http\Controllers\BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{booking}/receipt', [\App\Http\Controllers\BookingController::class, 'receipt'])->name('bookings.receipt');
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('/bookings/{booking}/refunds', [\App\Http\Controllers\BookingController::class, 'issueRefund'])->name('bookings.refunds.store');
     Route::post('/bookings/{booking}/resolve-token', [\App\Http\Controllers\BookingController::class, 'resolveToken'])->name('bookings.resolve-token');
     // Expense categories and paid/credit expense transactions share the payment ledger.
     Route::resource('expense-categories', \App\Http\Controllers\ExpenseCategoryController::class)->except(['show']);
@@ -105,10 +107,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/accounts', [\App\Http\Controllers\AccountController::class, 'index'])->name('accounts.index');
     Route::post('/accounts', [\App\Http\Controllers\AccountController::class, 'store'])->name('accounts.store');
     Route::post('/accounts/transfers', [\App\Http\Controllers\AccountController::class, 'transfer'])->name('accounts.transfers.store');
-    // Workshop / Service Job Cards
+    // Workshop Job Management (standalone module)
     Route::get('/workshop-jobs', [\App\Http\Controllers\WorkshopJobController::class, 'index'])->name('workshop-jobs.index');
     Route::post('/workshop-jobs', [\App\Http\Controllers\WorkshopJobController::class, 'store'])->name('workshop-jobs.store');
-    Route::patch('/workshop-jobs/{workshopJob}/status', [\App\Http\Controllers\WorkshopJobController::class, 'updateStatus'])->name('workshop-jobs.status');
+    Route::put('/workshop-jobs/{workshopJob}', [\App\Http\Controllers\WorkshopJobController::class, 'update'])->name('workshop-jobs.update');
+    Route::delete('/workshop-jobs/{workshopJob}', [\App\Http\Controllers\WorkshopJobController::class, 'destroy'])->name('workshop-jobs.destroy');
     // Showroom Settings (Superadmin)
     Route::get('/settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [\App\Http\Controllers\SettingController::class, 'update'])->name('settings.update');

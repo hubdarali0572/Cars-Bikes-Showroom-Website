@@ -32,6 +32,8 @@ class Setting extends Model
         'booking_prefix' => 'BOK',
         'payment_prefix' => 'PAY',
         'expense_prefix' => 'EXP',
+        'refund_prefix' => 'REF',
+        'job_prefix' => 'JOB',
         'default_booking_expiry_days' => '3',
         'invoice_terms' => 'All vehicles are sold on an as-is basis subject to agreed inspection.',
     ];

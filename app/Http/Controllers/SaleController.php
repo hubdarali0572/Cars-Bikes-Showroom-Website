@@ -32,7 +32,7 @@ class SaleController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:'.Permissions::VIEW_SALE, only: ['index', 'show', 'paymentReceipt', 'receipt', 'verifyReceiptPassword', 'deliveryNote']),
             new Middleware('permission:'.Permissions::CREATE_SALE, only: ['create', 'store', 'recordPayment']),
-            new Middleware('permission:'.Permissions::CANCEL_SALE, only: ['cancel']),
+            new Middleware('permission:'.Permissions::CANCEL_SALE, only: ['cancel', 'issueRefund']),
         ];
     }
 
@@ -103,7 +103,7 @@ class SaleController extends Controller implements HasMiddleware
                 ->where(function ($query) use ($booking) {
                     $query->where('status', 'available');
                     if ($booking) {
-                        $query->orWhereKey($booking->vehicle_id);
+                        $query->orWhere('id', $booking->vehicle_id);
                     }
                 })
                 ->whereDoesntHave('bookings', fn (Builder $query) => $query
@@ -350,6 +350,9 @@ class SaleController extends Controller implements HasMiddleware
             'paymentMethods' => Payment::METHODS,
             'defaultPaidAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
             'canCancel' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_SALE),
+            'canIssueRefund' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_SALE))
+                && $sale->status === 'cancelled'
+                && $sale->refundableBalanceInMinorUnits() > 0,
             'canRecordPayment' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_SALE))
                 && $sale->status === 'completed'
                 && $sale->dueAmountInMinorUnits() > 0,
@@ -395,19 +398,41 @@ class SaleController extends Controller implements HasMiddleware
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:5000'],
             'refund_method' => ['nullable', Rule::in(Payment::METHODS)],
-            'refund_reference' => ['nullable', 'string', 'max:255'],
+            'refund_amount' => ['nullable', 'decimal:0,2', 'gt:0'],
         ]);
 
         $sales->cancel(
             $sale,
             $data['refund_method'] ?? null,
             now(Setting::timezone()),
-            $data['refund_reference'] ?? null,
+            $data['refund_amount'] ?? null,
             $data['reason'],
             $request->user()->id,
         );
 
         return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.sale_cancelled'));
+    }
+
+    public function issueRefund(Request $request, Sale $sale, SaleService $sales)
+    {
+        $this->authorize(Permissions::CANCEL_SALE);
+
+        $data = $request->validate([
+            'amount' => ['required', 'decimal:0,2', 'gt:0'],
+            'method' => ['required', Rule::in(Payment::METHODS)],
+            'reason' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $sales->issueRefund(
+            $sale,
+            $data['amount'],
+            $data['method'],
+            $data['reason'] ?? null,
+            now(Setting::timezone()),
+            $request->user()->id,
+        );
+
+        return redirect()->route('sales.show', $sale)->with('success', __('ui.flash.refund_issued'));
     }
 
     public function paymentReceipt(Payment $payment, Request $request)
@@ -546,12 +571,44 @@ class SaleController extends Controller implements HasMiddleware
             'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
         ]);
     }
+    private function vehicleDisplayTitle(?Vehicle $vehicle): ?string
+    {
+        if (!$vehicle) {
+            return null;
+        }
+
+        $title = trim((string) ($vehicle->title ?? ''));
+        $category = trim((string) ($vehicle->category?->name ?? ''));
+        $brand = trim((string) ($vehicle->brand?->name ?? ''));
+        $model = trim((string) ($vehicle->model?->name ?? ''));
+
+        if ($title !== '' && $category !== '') {
+            $prefix = $category . ' ';
+            if (\Illuminate\Support\Str::startsWith(\Illuminate\Support\Str::lower($title), \Illuminate\Support\Str::lower($prefix))) {
+                $title = trim(substr($title, strlen($prefix)));
+            }
+        }
+
+        foreach ([$brand, $model] as $token) {
+            if ($token === '') {
+                continue;
+            }
+            $escaped = preg_quote($token, '/');
+            $title = preg_replace('/^(?:' . $escaped . '\s+)+' . $escaped . '(\s+|$)/iu', $token . '$1', $title) ?? $title;
+            $title = preg_replace('/\b(' . $escaped . ')(\s+\1\b)+/iu', '$1', $title) ?? $title;
+        }
+
+        $title = trim(preg_replace('/\s+/', ' ', $title) ?? $title);
+        return $title !== '' ? $title : null;
+    }
+
     private function formatVehicleOption(Vehicle $vehicle): array
     {
         return [
             'id' => $vehicle->id,
-            'title' => $vehicle->title,
-            'price' => $vehicle->price,
+            'title' => $this->vehicleDisplayTitle($vehicle) ?? $vehicle->title,
+            // Sale form uses the vehicle's asking/sale price stored in price_note.
+            'price' => $vehicle->price_note,
             'price_note' => $vehicle->price_note,
             'year' => $vehicle->year,
             'registration_number' => $vehicle->registration_number,
@@ -577,6 +634,8 @@ class SaleController extends Controller implements HasMiddleware
             'total_amount' => $sale->total_amount,
             'paid_amount' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
             'due_amount' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
+            'refundable_balance' => Money::fromMinorUnits($sale->refundableBalanceInMinorUnits()),
+            'total_refunded' => Money::fromMinorUnits($sale->refundedAmountInMinorUnits()),
             'status' => $sale->status,
             'notes' => $sale->notes,
             'cancelled_at' => $sale->cancelled_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
@@ -589,7 +648,7 @@ class SaleController extends Controller implements HasMiddleware
             ] : null,
             'vehicle' => $vehicle ? [
                 'id' => $vehicle->id,
-                'title' => $vehicle->title,
+                'title' => $this->vehicleDisplayTitle($vehicle),
                 'year' => $vehicle->year,
                 'registration_number' => $vehicle->registration_number,
                 'category' => $vehicle->category?->name,

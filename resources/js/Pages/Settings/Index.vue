@@ -23,6 +23,7 @@ const form = useForm({
     booking_prefix: props.settings.booking_prefix ?? "BOK",
     payment_prefix: props.settings.payment_prefix ?? "PAY",
     expense_prefix: props.settings.expense_prefix ?? "EXP",
+    job_prefix: props.settings.job_prefix ?? "JOB",
     default_booking_expiry_days: props.settings.default_booking_expiry_days ?? "3",
     invoice_terms: props.settings.invoice_terms ?? "",
     logo: null,
@@ -96,7 +97,7 @@ const submit = () => {
         </div>
 
         <!-- Row 3 -->
-        <div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-5">
             <div>
                 <label class="theme-form-label">Booking Prefix</label>
                 <input v-model="form.booking_prefix" class="theme-form-input w-full" required />
@@ -111,6 +112,11 @@ const submit = () => {
                 <label class="theme-form-label">Expense Prefix</label>
                 <input v-model="form.expense_prefix" class="theme-form-input w-full" required />
                 <InputError :message="form.errors.expense_prefix" class="mt-1" />
+            </div>
+            <div>
+                <label class="theme-form-label">Job Prefix</label>
+                <input v-model="form.job_prefix" class="theme-form-input w-full" required />
+                <InputError :message="form.errors.job_prefix" class="mt-1" />
             </div>
             <div>
                 <label class="theme-form-label">Default Booking Expiry (Days)</label>

@@ -33,37 +33,63 @@ const changeFinancialMonth = (event) => {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 };
-
 const financialCards = computed(() => [
-    { key: "vehicles", title: t("dashboard.financial_total_vehicles"), subtitle: t("dashboard.financial_stock_count"), icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124" },
-    { key: "total_purchases", title: t("dashboard.financial_total_purchases"), subtitle: t("dashboard.financial_purchase_value"), icon: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2 2.3A1 1 0 006 17h12m-9 4a1 1 0 100-2 1 1 0 000 2Zm8 0a1 1 0 100-2 1 1 0 000 2Z" },
-    { key: "total_sales", title: t("dashboard.financial_total_sales"), subtitle: t("dashboard.financial_sales_value"), icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
-    { key: "vehicles_available", title: t("dashboard.financial_available_stock"), subtitle: t("dashboard.financial_unsold_vehicles"), icon: "M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.501 0V6A2.25 2.25 0 0 1 5.25 3.75h13.5A2.25 2.25 0 0 1 21 6v3.776" },
-    { key: "total_receivable", title: t("dashboard.financial_total_receivable"), subtitle: t("dashboard.financial_customer_dues"), icon: "M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m-10-6h10" },
-    { key: "total_payable", title: t("dashboard.financial_total_payable"), subtitle: t("dashboard.financial_supplier_dues"), icon: "M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72" },
-    { key: "monthly_expenses", title: t("dashboard.financial_monthly_expenses"), subtitle: t("dashboard.financial_expense_amount"), icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" },
-    { key: "monthly_gross_profit", title: t("dashboard.financial_monthly_gross_profit"), subtitle: t("dashboard.financial_gross_profit_hint"), icon: "M3 3v18h18M7 16l4-4 3 3 5-7" },
-    { key: "monthly_net_profit", title: t("dashboard.financial_monthly_net_profit"), subtitle: t("dashboard.financial_net_profit_hint"), icon: "M3 3v18h18M7 15l3-3 3 2 5-6" },
+        {
+        key: "vehicles",
+        title: t("dashboard.total_vehicles"),
+        icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"
+    },
+    {
+        key: "vehicles_sold",
+        title: t("dashboard.total_vehicles_sold"),
+        icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+    },
+    {
+        key: "vehicles_available",
+        title: t("dashboard.total_vehicles_available"),
+        icon: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
+    },
+    {
+        key: "vehicles_booked",
+        title: t("dashboard.total_vehicles_booked"),
+        icon: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+    },
+    {
+        key: "total_sales",
+        title: t("dashboard.financial_total_sales"),
+        subtitle: t("dashboard.financial_sales_value"),
+        icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+    },
+    {
+        key: "total_receivable",
+        title: t("dashboard.financial_total_receivable"),
+        subtitle: t("dashboard.financial_customer_dues"),
+        icon: "M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m-10-6h10"
+    },
+    {
+        key: "total_payable",
+        title: t("dashboard.financial_total_payable"),
+        subtitle: t("dashboard.financial_supplier_dues"),
+        icon: "M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72"
+    },
+    {
+        key: "monthly_expenses",
+        title: t("dashboard.financial_monthly_expenses"),
+        subtitle: t("dashboard.financial_expense_amount"),
+        icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
+    },
+    // {
+    //     key: "monthly_net_profit",
+    //     title: t("dashboard.financial_monthly_net_profit"),
+    //     subtitle: t("dashboard.financial_net_profit_hint"),
+    //     icon: "M3 3v18h18M7 15l3-3 3 2 5-6"
+    // },
 ].filter((card) => props.canView[card.key]));
 
-// Returns the first rich-text value that has real content (ignores empty tags like <p></p>)
+// Returns the first rich-text value that has real content
+// (ignores empty tags like <p></p>)
 const pick = (...values) => values.find((value) => !!plainText(value)) ?? null;
 
-const statCards = computed(() => [
-    { key: "users", title: t("dashboard.total_users"), icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-3a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11 10v-2a4 4 0 0 0-3-3.87" },
-    { key: "categories", title: t("dashboard.total_categories"), icon: "M3 7h18M3 12h18M3 17h18" },
-    { key: "brands", title: t("dashboard.total_brands"), icon: "M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a1.5 1.5 0 0 0 2.122 0l5.657-5.657a1.5 1.5 0 0 0 0-2.122l-9.581-9.581A2.25 2.25 0 0 0 9.568 3ZM6.75 7.5h.008v.008H6.75V7.5Z" },
-    { key: "vehicle_models", title: t("dashboard.total_vehicle_models"), icon: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" },
-    { key: "vehicles", title: t("dashboard.total_vehicles"), icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" },
-    { key: "vehicles_sold", title: t("dashboard.total_vehicles_sold"), icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
-    { key: "vehicles_available", title: t("dashboard.total_vehicles_available"), icon: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" },
-    { key: "vehicles_booked", title: t("dashboard.total_vehicles_booked"), icon: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" },
-    { key: "clients", title: t("dashboard.total_clients"), icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm-12 10a8 8 0 0 1 16 0M3 4h4m-2-2v4" },
-    { key: "teams", title: t("dashboard.total_team_members"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0m-1-12a3 3 0 0 0 0-6m3 18a6 6 0 0 0-3-5.2" },
-].filter((stat) =>
-    props.canView[stat.key] &&
-    (stat.key !== "users" || page.props.auth?.is_superadmin),
-));
 
 const statusLabel = (status) => {
     const key = `dashboard.status_${status}`;
@@ -180,32 +206,6 @@ const recentActivity = computed(() =>
         .sort((a, b) => toDate(b.date) - toDate(a.date)),
 );
 
-const quickActionItems = computed(() => {
-    const modules = [
-        ["users", t("dashboard.add_user"), t("nav.users"), "users.create", "users.index"],
-        ["roles", t("dashboard.add_role"), t("nav.roles"), "roles.create", "roles.index"],
-        ["categories", t("dashboard.add_category"), t("nav.categories"), "categories.create", "categories.index"],
-        ["brands", t("dashboard.add_brand"), t("nav.brands"), "brands.create", "brands.index"],
-        ["vehicle_models", t("dashboard.add_vehicle_model"), t("nav.vehicle_models"), "vehicle_models.create", "vehicle_models.index"],
-        ["vehicles", t("dashboard.add_vehicle"), t("nav.vehicles"), "vehicles.create", "vehicles.index"],
-        ["purchases", t("dashboard.add_purchase"), t("nav.purchases"), "purchases.create", "purchases.index"],
-        ["sales", t("dashboard.add_sale"), t("nav.sales"), "sales.create", "sales.index"],
-        ["expenses", t("dashboard.add_expense"), t("nav.expenses"), "expenses.create", "expenses.index"],
-        ["payments", t("dashboard.view_payments"), t("nav.payments"), "payments.index", "payments.index"],
-        ["blogs", t("dashboard.add_blog"), t("nav.contents"), "contents.create", "contents.index"],
-        ["services", t("dashboard.add_service"), t("nav.services"), "services.create", "services.index"],
-        ["galleries", t("dashboard.add_gallery"), t("nav.galleries"), "galleries.create", "galleries.index"],
-        ["clients", t("dashboard.add_client"), t("nav.clients"), "clients.create", "clients.index"],
-        ["teams", t("dashboard.add_team_member"), t("nav.team"), "teams.create", "teams.index"],
-        ["faqs", t("dashboard.add_faq"), t("nav.faqs"), "faqs.create", "faqs.index"],
-    ];
-
-    return modules.flatMap(([key, addLabel, viewLabel, createRoute, indexRoute]) => {
-        if (props.quickActions[key]) return [[key, addLabel, createRoute]];
-        if (props.canView[key]) return [[key, viewLabel, indexRoute]];
-        return [];
-    });
-});
 
 const formatDate = (value) => {
     if (!value) return "—";
@@ -260,91 +260,7 @@ const formatDate = (value) => {
                 </article>
             </section>
 
-            <!-- ROW 1: compact stat cards -->
-            <section
-                class="dashboard-stats"
-                :aria-label="t('dashboard.statistics')"
-            >
-                <article v-for="stat in statCards" :key="stat.key" class="dashboard-card stat-card">
-                    <span class="stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path :d="stat.icon" />
-                        </svg>
-                    </span>
-                    <div class="stat-copy">
-                        <strong class="stat-value">{{ stats[stat.key] ?? "—" }}</strong>
-                        <p class="stat-label" :title="stat.title">{{ stat.title }}</p>
-                    </div>
-                </article>
-            </section>
 
-            <!-- ROW 2: quick links (50%) + recent activity (50%) -->
-            <section class="dashboard-bottom-grid">
-                <article class="dashboard-card panel-card">
-                    <header class="panel-head">
-                        <h3>{{ t("dashboard.quick_actions") }}</h3>
-                    </header>
-
-                    <ul v-if="quickActionItems.length" class="row-list">
-                        <li v-for="[key, label, routeName] in quickActionItems" :key="key">
-                            <Link :href="route(routeName)" class="list-row quick-action">
-                                <span class="row-badge" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                        <path d="M12 5v14m-7-7h14" />
-                                    </svg>
-                                </span>
-                                <span class="row-title">{{ label }}</span>
-                                <span class="row-arrow" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                        <path d="m9 6 6 6-6 6" />
-                                    </svg>
-                                </span>
-                            </Link>
-                        </li>
-                    </ul>
-                    <p v-else class="empty-state">{{ t("dashboard.no_quick_actions") }}</p>
-                </article>
-
-                <article class="dashboard-card panel-card">
-                    <header class="panel-head">
-                        <h3>{{ t("dashboard.recent_activity") }}</h3>
-                    </header>
-
-                    <ul v-if="recentActivity.length" class="row-list">
-                        <li v-for="item in recentActivity" :key="item.key">
-                            <div class="list-row activity-row">
-                                <span class="row-badge" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                        <path :d="item.icon" />
-                                    </svg>
-                                </span>
-                                <div class="row-main">
-                                    <!-- stored HTML tags render here -->
-                                    <strong class="row-title rich-content" v-html="item.title"></strong>
-                                    <span class="row-sub rich-content" v-html="item.detail"></span>
-                                </div>
-                                <div class="row-meta">
-                                    <span class="type-chip">{{ item.typeLabel }}</span>
-                                    <time :datetime="item.date ? item.date.replace(' ', 'T') : undefined">
-                                        {{ formatDate(item.date) }}
-                                    </time>
-                                </div>
-                                <Link
-                                    :href="route(item.route)"
-                                    class="view-action"
-                                    :aria-label="`${t('dashboard.view')} ${item.typeLabel}`"
-                                    :title="`${t('dashboard.view')} ${item.typeLabel}`"
-                                >
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm7-1a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z" />
-                                    </svg>
-                                </Link>
-                            </div>
-                        </li>
-                    </ul>
-                    <p v-else class="empty-state">{{ t("dashboard.no_recent_records") }}</p>
-                </article>
-            </section>
         </main>
     </AuthenticatedLayout>
 </template>
@@ -401,13 +317,18 @@ const formatDate = (value) => {
 }
 
 /* ---------- ROW 1: small stat cards ---------- */
+/* ---------- ROW 1: Stat cards ---------- */
 .dashboard-stats {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.3rem;
 }
 
+/* ---------- Financial cards ---------- */
 .dashboard-financial-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
     margin: 0.75rem 0 0.3rem;
 }
 

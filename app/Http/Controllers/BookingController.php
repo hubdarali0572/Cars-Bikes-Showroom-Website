@@ -25,7 +25,7 @@ class BookingController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:'.Permissions::VIEW_BOOKING, only: ['index', 'show', 'receipt']),
             new Middleware('permission:'.Permissions::CREATE_BOOKING, only: ['create', 'store']),
-            new Middleware('permission:'.Permissions::CANCEL_BOOKING, only: ['cancel']),
+            new Middleware('permission:'.Permissions::CANCEL_BOOKING, only: ['cancel', 'issueRefund']),
             new Middleware('permission:'.Permissions::RESOLVE_BOOKING_TOKEN, only: ['resolveToken']),
         ];
     }
@@ -94,7 +94,9 @@ class BookingController extends Controller implements HasMiddleware
                     'id' => $vehicle->id,
                     'title' => $vehicle->title,
                     'year' => $vehicle->year,
-                    'price' => $vehicle->price,
+                    // Asking/sale price is stored in price_note.
+                    'price' => $vehicle->price_note,
+                    'price_note' => $vehicle->price_note,
                     'registration_number' => $vehicle->registration_number,
                     'category' => $vehicle->category?->name,
                     'brand' => $vehicle->brand?->name,
@@ -175,6 +177,10 @@ class BookingController extends Controller implements HasMiddleware
             'canResolveToken' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::RESOLVE_BOOKING_TOKEN))
                 && $booking->status === 'expired'
                 && $booking->token_resolution === 'pending',
+            'canIssueRefund' => ($request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_BOOKING))
+                && in_array($booking->status, ['cancelled', 'expired'], true)
+                && $booking->token_resolution !== 'retained'
+                && $booking->refundableBalanceInMinorUnits() > 0,
             'canConvert' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CREATE_SALE),
         ]);
     }
@@ -225,19 +231,41 @@ class BookingController extends Controller implements HasMiddleware
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:5000'],
             'refund_method' => ['nullable', Rule::in(Payment::METHODS)],
-            'refund_reference' => ['nullable', 'string', 'max:255'],
+            'refund_amount' => ['nullable', 'decimal:0,2', 'gt:0'],
         ]);
 
         $bookings->cancel(
             $booking,
             $data['reason'],
             $data['refund_method'] ?? null,
-            $data['refund_reference'] ?? null,
+            $data['refund_amount'] ?? null,
             now(Setting::timezone()),
             $request->user()->id,
         );
 
         return redirect()->route('bookings.show', $booking)->with('success', __('ui.flash.booking_cancelled'));
+    }
+
+    public function issueRefund(Request $request, Booking $booking, BookingService $bookings)
+    {
+        $this->authorize(Permissions::CANCEL_BOOKING);
+
+        $data = $request->validate([
+            'amount' => ['required', 'decimal:0,2', 'gt:0'],
+            'method' => ['required', Rule::in(Payment::METHODS)],
+            'reason' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $bookings->issueRefund(
+            $booking,
+            $data['amount'],
+            $data['method'],
+            $data['reason'] ?? null,
+            now(Setting::timezone()),
+            $request->user()->id,
+        );
+
+        return redirect()->route('bookings.show', $booking)->with('success', __('ui.flash.refund_issued'));
     }
 
     public function resolveToken(Request $request, Booking $booking, BookingService $bookings)
@@ -249,7 +277,7 @@ class BookingController extends Controller implements HasMiddleware
             'resolution' => ['required', Rule::in(['refund', 'retain'])],
             'reason' => ['required', 'string', 'max:5000'],
             'method' => ['nullable', Rule::in(Payment::METHODS)],
-            'reference' => ['nullable', 'string', 'max:255'],
+            'amount' => ['nullable', 'decimal:0,2', 'gt:0'],
         ]);
         if ($data['resolution'] === 'refund' && empty($data['method'])) {
             return back()->withErrors([
@@ -261,10 +289,10 @@ class BookingController extends Controller implements HasMiddleware
             $booking,
             $data['resolution'],
             $data['method'] ?? null,
-            $data['reference'] ?? null,
             $data['reason'],
             now(Setting::timezone()),
             $request->user()->id,
+            $data['amount'] ?? null,
         );
 
         return redirect()->route('bookings.show', $booking)->with('success', __('ui.flash.booking_token_resolved'));
@@ -281,6 +309,8 @@ class BookingController extends Controller implements HasMiddleware
             'expires_at_display' => $booking->expires_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
             'token_amount' => $booking->token_amount,
             'token_received' => Money::fromMinorUnits(max(0, $booking->tokenReceivedAmountInMinorUnits())),
+            'refundable_balance' => Money::fromMinorUnits($booking->refundableBalanceInMinorUnits()),
+            'total_refunded' => Money::fromMinorUnits($booking->refundedAmountInMinorUnits()),
             'token_resolution' => $booking->token_resolution,
             'token_resolution_reason' => $booking->token_resolution_reason,
             'token_resolved_at' => $booking->token_resolved_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
@@ -324,6 +354,9 @@ class BookingController extends Controller implements HasMiddleware
                 'reverses_payment_number' => $payment->reversesPayment?->payment_number,
                 'created_by' => $payment->creator?->name,
             ])->values()->all();
+            $data['refunds'] = collect($data['payments'])
+                ->filter(fn (array $payment) => $payment['payment_type'] === 'booking_refund' && $payment['direction'] === 'out')
+                ->values()->all();
         }
 
         return $data;

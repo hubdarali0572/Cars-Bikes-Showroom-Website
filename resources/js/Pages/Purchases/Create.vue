@@ -7,7 +7,6 @@ import VehicleSearchSelect from "@/Components/VehicleSearchSelect.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import { computed, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
-import { vehicleDisplayName } from "@/utils/vehicleDisplay";
 
 const props = defineProps({
     suppliers: { type: Array, default: () => [] },
@@ -145,11 +144,9 @@ const submit = () => {
                         <InputError :message="form.errors.vehicle_id" class="mt-1" />
                     </div>
                     <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700 md:col-span-2">
-                        <p class="font-semibold">{{ vehicleDisplayName(selectedVehicle) }}</p>
-                        <div class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
                             <p><span class="theme-text-muted">{{ t("vehicles.model") }}:</span> {{ selectedVehicle.model || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.engine_number") }}:</span> {{ selectedVehicle.engine_number || "-" }}</p>
-                            <p><span class="theme-text-muted">{{ t("vehicles.chassis_number") }}:</span> {{ selectedVehicle.chassis_number || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.color") }}:</span> {{ selectedVehicle.color || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.year") }}:</span> {{ selectedVehicle.year || "-" }}</p>
                             <p><span class="theme-text-muted">{{ t("vehicles.registration_number") }}:</span> {{ selectedVehicle.registration_number || "-" }}</p>
