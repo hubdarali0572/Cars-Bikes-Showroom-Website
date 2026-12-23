@@ -17,11 +17,12 @@ use App\Models\Team;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleModel;
+use App\Support\DashboardAnalytics;
 use App\Support\Money;
 use App\Support\Permissions;
 use App\Support\OwnerScope;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,11 +32,18 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $filters = $request->validate([
+            'period' => ['nullable', Rule::in(['weekly', 'monthly', 'yearly', 'custom'])],
+            'week' => ['nullable', 'regex:/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/'],
             'month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+            'chart_view' => ['nullable', Rule::in(['weekly', 'monthly'])],
         ]);
-        $month = $filters['month'] ?? now(Setting::timezone())->format('Y-m');
-        $monthStart = Carbon::createFromFormat('Y-m', $month, Setting::timezone())->startOfMonth()->utc();
-        $monthEnd = Carbon::createFromFormat('Y-m', $month, Setting::timezone())->endOfMonth()->utc();
+
+        $analyticsService = new DashboardAnalytics($filters);
+        $period = $analyticsService->period();
+        $month = $period['month'];
 
         $canView = [
             'users' => $user->can(Permissions::VIEW_USER),
@@ -46,6 +54,7 @@ class DashboardController extends Controller
             'vehicles_sold' => $user->can(Permissions::VIEW_VEHICLE),
             'vehicles_available' => $user->can(Permissions::VIEW_VEHICLE),
             'vehicles_booked' => $user->can(Permissions::VIEW_VEHICLE),
+            'bookings' => $user->isSuperAdmin() || $user->can(Permissions::VIEW_BOOKING),
             'faqs' => $user->can(Permissions::VIEW_FAQ),
             'services' => $user->can(Permissions::VIEW_SERVICE),
             'galleries' => $user->can(Permissions::VIEW_GALLERY),
@@ -67,13 +76,8 @@ class DashboardController extends Controller
                     && $user->can(Permissions::VIEW_EXPENSE)),
         ];
 
-        // One grouped query keeps the vehicle status counts consistent.
-        $vehicleStatusCounts = $canView['vehicles']
-            ? OwnerScope::apply(Vehicle::query())
-                ->selectRaw('status, COUNT(*) as total')
-                ->groupBy('status')
-                ->pluck('total', 'status')
-            : collect();
+        $analytics = $analyticsService->build($canView);
+        $periodMetrics = $analytics['metrics'];
 
         $purchaseQuery = Purchase::query()->with(['party', 'vehicle', 'payments']);
 
@@ -95,49 +99,6 @@ class DashboardController extends Controller
                 ->sum(fn (Purchase $purchase) => $purchase->dueAmountInMinorUnits())
             : null;
 
-        $monthlyExpenses = $canView['monthly_expenses']
-            ? Expense::query()->with(['category', 'vehicle', 'payments'])
-                ->where('expense_at', '>=', $monthStart)
-                ->where('expense_at', '<=', $monthEnd)
-                ->get()
-                ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-            : null;
-
-        $monthlySales = $canView['monthly_gross_profit'] || $canView['monthly_net_profit']
-            ? Sale::query()
-                ->with(['vehicle.purchase', 'vehicle.expenses.category'])
-                ->where('status', 'completed')
-                ->where('sold_at', '>=', $monthStart)
-                ->where('sold_at', '<=', $monthEnd)
-                ->get()
-            : collect();
-
-        $monthlyGrossProfit = $canView['monthly_gross_profit'] || $canView['monthly_net_profit']
-            ? $monthlySales->sum(function (Sale $sale) {
-                $vehicle = $sale->vehicle;
-                $purchaseMinor = $vehicle?->purchase
-                    ? Money::toMinorUnits($vehicle->purchase->total_amount)
-                    : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
-                $vehicleExpenseMinor = $vehicle
-                    ? $vehicle->expenses->where('category.type', 'vehicle')
-                        ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-                    : 0;
-                return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $vehicleExpenseMinor;
-            })
-            : null;
-
-        $monthlyGeneralExpenses = $canView['monthly_net_profit']
-            ? Expense::query()->with(['category'])
-                ->whereHas('category', fn ($query) => $query->where('type', 'general'))
-                ->where('expense_at', '>=', $monthStart)
-                ->where('expense_at', '<=', $monthEnd)
-                ->get()
-                ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-            : null;
-        $monthlyNetProfit = $canView['monthly_net_profit'] && $monthlyGrossProfit !== null
-            ? $monthlyGrossProfit - ($monthlyGeneralExpenses ?? 0)
-            : null;
-
         $stats = [
             'users' => $user->isSuperAdmin() && $canView['users']
                     ? OwnerScope::apply(User::query(), 'created_by')
@@ -148,9 +109,9 @@ class DashboardController extends Controller
             'brands' => $canView['brands'] ? OwnerScope::apply(Brand::query())->count() : null,
             'vehicle_models' => $canView['vehicle_models'] ? OwnerScope::apply(VehicleModel::query())->count() : null,
             'vehicles' => $canView['vehicles'] ? OwnerScope::apply(Vehicle::query())->count() : null,
-            'vehicles_sold' => $canView['vehicles_sold'] ? (int) ($vehicleStatusCounts['sold'] ?? 0) : null,
-            'vehicles_available' => $canView['vehicles_available'] ? (int) ($vehicleStatusCounts['available'] ?? 0) : null,
-            'vehicles_booked' => $canView['vehicles_booked'] ? (int) ($vehicleStatusCounts['booked'] ?? 0) : null,
+            'vehicles_sold' => $canView['vehicles_sold'] ? $periodMetrics['vehicles_sold'] : null,
+            'vehicles_available' => $canView['vehicles_available'] ? $periodMetrics['vehicles_available'] : null,
+            'vehicles_booked' => $canView['vehicles_booked'] ? $periodMetrics['vehicles_booked'] : null,
             'services' => $canView['services'] ? OwnerScope::apply(Service::query())->count() : null,
             'clients' => $canView['clients'] ? OwnerScope::apply(Client::query())->count() : null,
             'teams' => $canView['teams'] ? OwnerScope::apply(Team::query())->count() : null,
@@ -158,9 +119,9 @@ class DashboardController extends Controller
             'total_sales' => $totalSales === null ? null : Money::fromMinorUnits($totalSales),
             'total_receivable' => $totalReceivable === null ? null : Money::fromMinorUnits($totalReceivable),
             'total_payable' => $totalPayable === null ? null : Money::fromMinorUnits($totalPayable),
-            'monthly_expenses' => $monthlyExpenses === null ? null : Money::fromMinorUnits($monthlyExpenses),
-            'monthly_gross_profit' => $monthlyGrossProfit === null ? null : Money::fromMinorUnits($monthlyGrossProfit),
-            'monthly_net_profit' => $monthlyNetProfit === null ? null : Money::fromMinorUnits($monthlyNetProfit),
+            'monthly_expenses' => $canView['monthly_expenses'] ? $periodMetrics['total_expenses'] : null,
+            'monthly_gross_profit' => $canView['monthly_gross_profit'] ? $periodMetrics['gross_profit'] : null,
+            'monthly_net_profit' => $canView['monthly_net_profit'] ? $periodMetrics['net_profit'] : null,
         ];
 
         $recent = [
@@ -231,6 +192,7 @@ class DashboardController extends Controller
             'teams' => $user->can(Permissions::CREATE_TEAM),
             'purchases' => $user->isSuperAdmin() || $user->can(Permissions::CREATE_PURCHASE),
             'sales' => $user->isSuperAdmin() || $user->can(Permissions::CREATE_SALE),
+            'bookings' => $user->isSuperAdmin() || $user->can(Permissions::CREATE_BOOKING),
             'expenses' => $user->isSuperAdmin() || $user->can(Permissions::CREATE_EXPENSE),
             'payments' => $user->isSuperAdmin() || $user->can(Permissions::VIEW_PAYMENT),
         ];
@@ -241,6 +203,8 @@ class DashboardController extends Controller
             'quickActions' => $quickActions,
             'recent' => $recent,
             'financialMonth' => $month,
+            'period' => $period,
+            'analytics' => $analytics,
         ]);
     }
 }

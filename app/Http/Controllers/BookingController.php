@@ -317,6 +317,7 @@ class BookingController extends Controller implements HasMiddleware
             'token_resolved_by' => $booking->tokenResolver?->name,
             'status' => $booking->status,
             'notes' => $booking->notes,
+            'payment_method' => $booking->relationLoaded('payments') ? ($booking->payments->first()?->method ?? null) : null,
             'cancellation_reason' => $booking->cancellation_reason,
             'cancelled_at' => $booking->cancelled_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'cancelled_by' => $booking->canceller?->name,
@@ -326,6 +327,8 @@ class BookingController extends Controller implements HasMiddleware
                 'id' => $booking->party->id,
                 'name' => $booking->party->name,
                 'phone' => $booking->party->phone,
+                'cnic' => $booking->party->cnic,
+                'address' => $booking->party->address,
             ] : null,
             'vehicle' => $booking->vehicle ? [
                 'id' => $booking->vehicle->id,
@@ -335,6 +338,11 @@ class BookingController extends Controller implements HasMiddleware
                 'category' => $booking->vehicle->category?->name,
                 'brand' => $booking->vehicle->brand?->name,
                 'model' => $booking->vehicle->model?->name,
+                'color' => $booking->vehicle->color,
+                'chassis_number' => $booking->vehicle->chassis_number,
+                'engine_number' => $booking->vehicle->engine_number,
+                'price_note' => $booking->vehicle->price_note,
+                'image_url' => $booking->vehicle->image_url,
             ] : null,
         ];
 

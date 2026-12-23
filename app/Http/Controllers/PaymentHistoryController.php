@@ -189,9 +189,12 @@ class PaymentHistoryController extends Controller
         }
 
         return Inertia::render('Payments/Receipt', [
+            'showroom' => Setting::showroomDetails(),
+            'printedAt' => now(Setting::timezone())->format('Y-m-d H:i'),
             'payment' => [
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
                 'amount' => $payment->amount,
                 'direction' => $payment->direction,
                 'type' => $payment->payment_type,
@@ -203,6 +206,23 @@ class PaymentHistoryController extends Controller
                 'created_by' => $payment->creator?->name,
             ],
             'transaction' => $this->formatTransaction($payment, $user),
+            'party' => $payment->party ? [
+                'name' => $payment->party->name,
+                'phone' => $payment->party->phone,
+                'address' => $payment->party->address,
+                'cnic' => $payment->party->cnic,
+            ] : null,
+            'vehicle' => $payment->vehicle ? [
+                'title' => $payment->vehicle->title,
+                'year' => $payment->vehicle->year,
+                'registration_number' => $payment->vehicle->registration_number,
+                'brand' => $payment->vehicle->brand?->name,
+                'model' => $payment->vehicle->model?->name,
+                'color' => $payment->vehicle->color,
+                'chassis_number' => $payment->vehicle->chassis_number,
+                'engine_number' => $payment->vehicle->engine_number,
+                'image_url' => $payment->vehicle->image_url,
+            ] : null,
         ]);
     }
 

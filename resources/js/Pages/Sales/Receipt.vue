@@ -8,13 +8,19 @@ import { useI18n } from "@/composables/useI18n";
 const props = defineProps({
     sale: { type: Object, required: true },
     showroom: { type: Object, default: () => ({}) },
+    printedAt: { type: String, default: "" },
+    printedBy: { type: String, default: "" },
 });
 const { t } = useI18n();
 const { source, printing, printError, printDocument } = useReceiptDocumentPrint();
 const printPage = () => printDocument({});
 const receipt = computed(() => ({
+    termsType: "sale",
+    heading: "Sale Receipt",
     invoiceNumber: props.sale.invoice_number,
     invoiceDate: props.sale.sold_at_display || props.sale.sold_at,
+    printedAt: props.printedAt,
+    partyLabel: "Customer Details",
     party: props.sale.party,
     vehicle: props.sale.vehicle,
     invoiceAmounts: [
@@ -25,6 +31,8 @@ const receipt = computed(() => ({
     paid: props.sale.paid_amount,
     remaining: props.sale.due_amount,
     notes: props.sale.notes,
+    preparedBy: props.printedBy,
+    paymentMethod: props.sale.payment_method ? t(`purchases.methods.${props.sale.payment_method}`) : "",
 }));
 onMounted(() => {
     if (window.self === window.top) printPage();

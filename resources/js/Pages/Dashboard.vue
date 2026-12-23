@@ -1,9 +1,8 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
-import { plainText } from "@/utils/plainText";
 
 const props = defineProps({
     stats: { type: Object, required: true },
@@ -11,215 +10,269 @@ const props = defineProps({
     quickActions: { type: Object, required: true },
     recent: { type: Object, required: true },
     financialMonth: { type: String, required: true },
+    period: { type: Object, required: true },
+    analytics: { type: Object, required: true },
 });
 
 const { t } = useI18n();
 const page = usePage();
 const locale = computed(() => page.props.locale || "en");
-const financialMonth = computed(() => props.financialMonth);
 
-const formatMoney = (value) =>
-    new Intl.NumberFormat("en-PK", {
-        style: "currency",
-        currency: "PKR",
-        maximumFractionDigits: 2,
-    }).format(Number(value || 0));
+const loading = ref(false);
+const activePeriod = ref(props.period.period);
+const week = ref(props.period.week);
+const month = ref(props.period.month);
+const year = ref(props.period.year);
+const from = ref(props.period.from);
+const to = ref(props.period.to);
+const chartView = ref(props.period.chart_view || "monthly");
 
-const changeFinancialMonth = (event) => {
-    const month = event.target.value;
-    router.get(
-        route("dashboard"),
-        month ? { month } : {},
-        { preserveState: true, preserveScroll: true, replace: true },
-    );
-};
-const financialCards = computed(() => [
-        {
-        key: "vehicles",
-        title: t("dashboard.total_vehicles"),
-        icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"
+watch(
+    () => props.period,
+    (period) => {
+        activePeriod.value = period.period;
+        week.value = period.week;
+        month.value = period.month;
+        year.value = period.year;
+        from.value = period.from;
+        to.value = period.to;
+        chartView.value = period.chart_view || (period.period === "weekly" ? "weekly" : "monthly");
     },
-    {
-        key: "vehicles_sold",
-        title: t("dashboard.total_vehicles_sold"),
-        icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-    },
-    {
-        key: "vehicles_available",
-        title: t("dashboard.total_vehicles_available"),
-        icon: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
-    },
-    {
-        key: "vehicles_booked",
-        title: t("dashboard.total_vehicles_booked"),
-        icon: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-    },
-    {
-        key: "total_sales",
-        title: t("dashboard.financial_total_sales"),
-        subtitle: t("dashboard.financial_sales_value"),
-        icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-    },
-    {
-        key: "total_receivable",
-        title: t("dashboard.financial_total_receivable"),
-        subtitle: t("dashboard.financial_customer_dues"),
-        icon: "M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m-10-6h10"
-    },
-    {
-        key: "total_payable",
-        title: t("dashboard.financial_total_payable"),
-        subtitle: t("dashboard.financial_supplier_dues"),
-        icon: "M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72"
-    },
-    {
-        key: "monthly_expenses",
-        title: t("dashboard.financial_monthly_expenses"),
-        subtitle: t("dashboard.financial_expense_amount"),
-        icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
-    },
-    // {
-    //     key: "monthly_net_profit",
-    //     title: t("dashboard.financial_monthly_net_profit"),
-    //     subtitle: t("dashboard.financial_net_profit_hint"),
-    //     icon: "M3 3v18h18M7 15l3-3 3 2 5-6"
-    // },
-].filter((card) => props.canView[card.key]));
-
-// Returns the first rich-text value that has real content
-// (ignores empty tags like <p></p>)
-const pick = (...values) => values.find((value) => !!plainText(value)) ?? null;
-
-
-const statusLabel = (status) => {
-    const key = `dashboard.status_${status}`;
-    const label = t(key);
-    return label === key ? status : label;
-};
-
-const activitySections = computed(() => [
-    {
-        key: "blogs",
-        label: t("nav.contents"),
-        detail: (item) => pick(item.category) ?? t("dashboard.uncategorized"),
-        icon: "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
-        available: props.canView.blogs,
-        route: "contents.index",
-    },
-    {
-        key: "faqs",
-        label: t("nav.faqs"),
-        detail: (item) => statusLabel(item.status),
-        icon: "M8.25 6.75h7.5m-7.5 3h7.5m-7.5 3h4.5M6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75Z",
-        available: props.canView.faqs,
-        route: "faqs.index",
-    },
-    {
-        key: "brands",
-        label: t("nav.brands"),
-        detail: (item) =>
-            item.status_checking === "inactive" ? t("brands.inactive") : t("brands.active"),
-        icon: "M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a1.5 1.5 0 0 0 2.122 0l5.657-5.657a1.5 1.5 0 0 0 0-2.122l-9.581-9.581A2.25 2.25 0 0 0 9.568 3ZM6.75 7.5h.008v.008H6.75V7.5Z",
-        available: props.canView.brands,
-        route: "brands.index",
-    },
-    {
-        key: "vehicles",
-        label: t("nav.vehicles"),
-        detail: (item) => {
-            const key = `vehicles.status_${item.status}`;
-            const label = t(key);
-            return label === key ? statusLabel(item.status) : label;
-        },
-        icon: "M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12",
-        available: props.canView.vehicles,
-        route: "vehicles.index",
-    },
-    {
-        key: "services",
-        label: t("nav.services"),
-        detail: (item) =>
-            pick(item.category, item.short_description) ?? statusLabel(item.status),
-        icon: "M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z",
-        available: props.canView.services,
-        route: "services.index",
-    },
-    {
-        key: "clients",
-        label: t("nav.clients"),
-        detail: (item) =>
-            pick(item.industry, item.person_role) ?? statusLabel(item.status),
-        icon: "M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z",
-        available: props.canView.clients,
-        route: "clients.index",
-    },
-    {
-        key: "teams",
-        label: t("nav.team"),
-        detail: (item) =>
-            pick(item.designation, item.department) ?? statusLabel(item.status),
-        icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0m-1-12a3 3 0 0 0 0-6m3 18a6 6 0 0 0-3-5.2",
-        available: props.canView.teams,
-        route: "teams.index",
-    },
-    {
-        key: "sales",
-        label: t("nav.sales"),
-        detail: (item) => [item.party, item.vehicle].filter(Boolean).join(" · "),
-        icon: "M3 3v18h18M7 14l4-4 4 4 6-7",
-        available: props.canView.total_sales,
-        route: "sales.index",
-    },
-    {
-        key: "purchases",
-        label: t("nav.purchases"),
-        detail: (item) => [item.party, item.vehicle].filter(Boolean).join(" · "),
-        icon: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2 2.3A1 1 0 006 17h12",
-        available: props.canView.total_purchases,
-        route: "purchases.index",
-    },
-    {
-        key: "payments",
-        label: t("nav.payments"),
-        detail: (item) => [item.party, item.vehicle, item.direction ? t(`payments.${item.direction}`) : null].filter(Boolean).join(" · "),
-        icon: "M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 3h6",
-        available: props.canView.payments,
-        route: "payments.index",
-    },
-].filter((section) => section.available));
-
-const toDate = (value) => new Date(String(value || 0).replace(" ", "T"));
-
-const recentActivity = computed(() =>
-    activitySections.value
-        .flatMap((section) =>
-            (props.recent[section.key] || []).map((item, index) => ({
-                key: `${section.key}-${index}-${plainText(item.title || item.name)}`,
-                typeLabel: section.label,
-                icon: section.icon,
-                title: item.title || item.name,
-                detail: section.detail(item),
-                date: item.published_at || item.created_at,
-                route: section.route,
-            })),
-        )
-        .sort((a, b) => toDate(b.date) - toDate(a.date)),
 );
 
+const label = (key, fallback) => {
+    const value = t(key);
+    return value === key ? fallback : value;
+};
 
-const formatDate = (value) => {
+const formatMoney = (value) => {
+    const number = Number(value || 0);
+    return "Rs " + new Intl.NumberFormat("en-PK", {
+        maximumFractionDigits: Number.isInteger(number) ? 0 : 2,
+    }).format(number);
+};
+
+const compactMoney = (value) => {
+    const number = Number(value || 0);
+    const abs = Math.abs(number);
+    if (abs >= 1_000_000_000) return `Rs ${(number / 1_000_000_000).toFixed(abs >= 10_000_000_000 ? 0 : 1).replace(/\.0$/, "")}B`;
+    if (abs >= 1_000_000) return `Rs ${(number / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2).replace(/\.?0+$/, "")}M`;
+    if (abs >= 1_000) return `Rs ${(number / 1_000).toFixed(abs >= 100_000 ? 0 : 1).replace(/\.0$/, "")}K`;
+    return `Rs ${Math.round(number)}`;
+};
+
+const formatShortDate = (value) => {
     if (!value) return "—";
-    const date = toDate(value);
+    const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
-
     return new Intl.DateTimeFormat(locale.value, {
-        timeZone: page.props.timezone,
         month: "short",
         day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
+        year: "numeric",
     }).format(date);
+};
+
+const periodOptions = computed(() => [
+    { key: "weekly", label: label("dashboard.period_weekly", "Weekly") },
+    { key: "monthly", label: label("dashboard.period_monthly", "Monthly") },
+    { key: "yearly", label: label("dashboard.period_yearly", "Yearly") },
+    { key: "custom", label: label("dashboard.period_custom", "Custom") },
+]);
+
+const isoWeekOf = (dateStr) => {
+    const date = new Date(`${dateStr}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) return props.period.week;
+    const day = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const week = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+};
+
+const switchPeriod = (key) => {
+    if (key === activePeriod.value) return;
+    activePeriod.value = key;
+    if (key === "weekly") week.value = isoWeekOf(props.period.to);
+    if (key === "monthly") month.value = String(props.period.to).slice(0, 7);
+    if (key === "yearly") year.value = Number(String(props.period.to).slice(0, 4));
+    if (key === "custom") {
+        from.value = props.period.from;
+        to.value = props.period.to;
+    }
+    applyFilters();
+};
+
+const applyFilters = () => {
+    const query = { period: activePeriod.value, chart_view: chartView.value };
+    if (activePeriod.value === "weekly" && week.value) query.week = week.value;
+    if (activePeriod.value === "monthly" && month.value) query.month = month.value;
+    if (activePeriod.value === "yearly" && year.value) query.year = year.value;
+    if (activePeriod.value === "custom") {
+        if (from.value) query.from = from.value;
+        if (to.value) query.to = to.value;
+    }
+
+    router.get(route("dashboard"), query, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onStart: () => { loading.value = true; },
+        onFinish: () => { loading.value = false; },
+    });
+};
+
+const kpis = computed(() => props.analytics.kpis || {});
+const metrics = computed(() => props.analytics.metrics || {});
+const chartRows = computed(() => props.analytics.chart?.[chartView.value] || []);
+const stock = computed(() => props.analytics.stock || { total: 0, items: [] });
+const incomeSources = computed(() => props.analytics.income_sources || { total: "0.00", items: [] });
+const recentDeals = computed(() => props.analytics.recent_deals || []);
+const quickIncome = computed(() => props.analytics.quick_income || {});
+
+const changeLabel = (change) => {
+    if (change === null || change === undefined) return label("dashboard.change_new", "New");
+    const value = Number(change);
+    return `${value > 0 ? "+" : ""}${value}%`;
+};
+
+const kpiCards = computed(() => [
+    {
+        key: "revenue",
+        icon: "M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 1 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z",
+        title: label("dashboard.kpi_revenue", "Total Revenue (Income)"),
+        value: formatMoney(kpis.value.revenue?.value),
+        hint: [
+            `${label("dashboard.period_weekly", "Weekly")}: ${compactMoney(kpis.value.revenue?.periods?.weekly)}`,
+            `${label("dashboard.period_monthly", "Monthly")}: ${compactMoney(kpis.value.revenue?.periods?.monthly)}`,
+            `${label("dashboard.period_yearly", "Yearly")}: ${compactMoney(kpis.value.revenue?.periods?.yearly)}`,
+        ].join("  |  "),
+        change: kpis.value.revenue?.change,
+    },
+    {
+        key: "sold",
+        icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+        title: label("dashboard.kpi_sold", "Total Vehicles Sold"),
+        value: `${kpis.value.sold?.value ?? 0} ${label("dashboard.sold_suffix", "Sold")}`,
+        hint: [
+            `${label("dashboard.period_weekly", "Weekly")}: ${kpis.value.sold?.periods?.weekly ?? 0}`,
+            `${label("dashboard.period_monthly", "Monthly")}: ${kpis.value.sold?.periods?.monthly ?? 0}`,
+            `${label("dashboard.period_yearly", "Yearly")}: ${kpis.value.sold?.periods?.yearly ?? 0} ${label("dashboard.sold_suffix", "sold")}`,
+        ].join("  |  "),
+        change: kpis.value.sold?.change,
+    },
+    {
+        key: "profit",
+        icon: "M3 3.75v16.5h18M6 15l3.5-3.5 3 2.5L18 8",
+        title: label("dashboard.kpi_profit", "Net Profit & Earnings"),
+        value: formatMoney(kpis.value.profit?.value),
+        hint: [
+            `${label("dashboard.period_weekly", "Weekly")}: ${compactMoney(kpis.value.profit?.periods?.weekly)}`,
+            `${label("dashboard.period_monthly", "Monthly")}: ${compactMoney(kpis.value.profit?.periods?.monthly)}`,
+            `${label("dashboard.period_yearly", "Yearly")}: ${compactMoney(kpis.value.profit?.periods?.yearly)}`,
+        ].join("  |  "),
+        change: kpis.value.profit?.change,
+    },
+    {
+        key: "bookings",
+        icon: "M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5",
+        title: label("dashboard.kpi_bookings", "Total Active Bookings"),
+        value: `${(kpis.value.bookings?.value ?? 0)} ${(kpis.value.bookings?.value ?? 0) === 1 ? label("dashboard.booking_suffix", "Booking") : label("dashboard.bookings_suffix", "Bookings")}`,
+        hint: [
+            `${label("dashboard.period_weekly", "Weekly")}: ${kpis.value.bookings?.periods?.weekly ?? 0}`,
+            `${label("dashboard.period_monthly", "Monthly")}: ${kpis.value.bookings?.periods?.monthly ?? 0}`,
+            `${label("dashboard.period_yearly", "Yearly")}: ${kpis.value.bookings?.periods?.yearly ?? 0}`,
+        ].join("  |  "),
+        change: kpis.value.bookings?.change,
+    },
+]);
+
+const niceStep = (value) => {
+    if (value <= 0) return 1;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
+    const normalized = value / magnitude;
+    const factor = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+    return factor * magnitude;
+};
+
+const chartGeometry = computed(() => {
+    const rows = chartRows.value;
+    const width = 620;
+    const height = 186;
+    const padL = 52;
+    const padR = 12;
+    const padT = 18;
+    const padB = 28;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+    const maxData = Math.max(1, ...rows.flatMap((row) => [Number(row.sales || 0), Number(row.income || 0), Number(row.expenses || 0)]));
+    const step = niceStep(maxData / 4);
+    const axisMax = step * 4;
+    const band = plotW / Math.max(rows.length, 1);
+    const barWidth = Math.min(30, band * 0.55);
+    const xAt = (index) => padL + band * index + band / 2;
+    const yAt = (value) => padT + plotH - (Number(value || 0) / axisMax) * plotH;
+
+    const bars = rows.map((row, index) => ({
+        ...row,
+        x: xAt(index) - barWidth / 2,
+        y: yAt(row.sales),
+        width: barWidth,
+        height: Math.max(0, padT + plotH - yAt(row.sales)),
+    }));
+    const linePoints = (field) => rows.map((row, index) => `${xAt(index)},${yAt(row[field])}`).join(" ");
+    const ticks = [0, 1, 2, 3, 4].map((multiplier) => ({
+        value: step * multiplier,
+        y: yAt(step * multiplier),
+        label: multiplier === 0 ? "0" : compactMoney(step * multiplier).replace("Rs ", ""),
+    }));
+    const peak = bars.reduce((best, bar) => (!best || Number(bar.sales) > Number(best.sales) ? bar : best), null);
+
+    return {
+        width,
+        height,
+        padL,
+        padR,
+        band,
+        bars,
+        ticks,
+        linePoints: {
+            income: linePoints("income"),
+            expenses: linePoints("expenses"),
+        },
+        points: rows.map((row, index) => ({
+            row,
+            x: xAt(index),
+            incomeY: yAt(row.income),
+            expensesY: yAt(row.expenses),
+        })),
+        peak,
+        gridEnd: width - padR,
+        baseline: padT + plotH,
+    };
+});
+
+const donutSegments = computed(() => {
+    const radius = 44;
+    const circumference = 2 * Math.PI * radius;
+    const total = Number(stock.value.total || 0);
+    let offset = 0;
+
+    return (stock.value.items || []).map((item) => {
+        const length = total > 0 ? (item.count / total) * circumference : 0;
+        const segment = {
+            ...item,
+            dasharray: `${length} ${circumference - length}`,
+            dashoffset: -offset,
+        };
+        offset += length;
+        return segment;
+    });
+});
+
+const dealStatusLabel = (status) => {
+    const key = `dashboard.deal_status_${status}`;
+    const value = t(key);
+    return value === key ? String(status || "—").replace(/_/g, " ") : value;
 };
 </script>
 
@@ -227,511 +280,1059 @@ const formatDate = (value) => {
     <Head :title="t('dashboard.title')" />
 
     <AuthenticatedLayout>
-        <main class="dashboard-page">
+        <main class="dashboard-page" :class="{ 'is-loading': loading }">
             <header class="dashboard-heading">
-                <div>
-                    <h2>{{ t("dashboard.overview") }}</h2>
-                    <p>{{ t("dashboard.overview_text") }}</p>
+                <div class="dashboard-heading-copy">
+                    <h2>{{ t("dashboard.title") }}</h2>
+                    <p>{{ label("dashboard.welcome_text", "Welcome back! Here is your showroom overview for the selected period.") }}</p>
                 </div>
-                <label class="text-xs text-slate-500 print:hidden">
-                    {{ t("dashboard.financial_month") }}
-                    <input
-                        :value="financialMonth"
-                        type="month"
-                        class="theme-form-input ml-2"
-                        @change="changeFinancialMonth"
-                    />
-                </label>
+
+                <div class="dashboard-controls">
+                    <div class="period-tabs" role="tablist" :aria-label="label('dashboard.period_filter', 'Period filter')">
+                        <button
+                            v-for="option in periodOptions"
+                            :key="option.key"
+                            type="button"
+                            role="tab"
+                            class="period-tab"
+                            :class="{ 'is-active': activePeriod === option.key }"
+                            :aria-selected="activePeriod === option.key"
+                            @click="switchPeriod(option.key)"
+                        >
+                            {{ option.label }}
+                        </button>
+                    </div>
+
+                    <div class="period-picker">
+                        <input
+                            v-if="activePeriod === 'weekly'"
+                            v-model="week"
+                            type="week"
+                            class="theme-form-input period-input"
+                            :aria-label="label('dashboard.select_week', 'Select week')"
+                            @change="applyFilters"
+                        />
+                        <input
+                            v-else-if="activePeriod === 'monthly'"
+                            v-model="month"
+                            type="month"
+                            class="theme-form-input period-input"
+                            :aria-label="label('dashboard.select_month', 'Select month')"
+                            @change="applyFilters"
+                        />
+                        <input
+                            v-else-if="activePeriod === 'yearly'"
+                            v-model.number="year"
+                            type="number"
+                            min="2000"
+                            max="2100"
+                            class="theme-form-input period-input period-year"
+                            :aria-label="label('dashboard.select_year', 'Select year')"
+                            @change="applyFilters"
+                        />
+                        <template v-else>
+                            <input
+                                v-model="from"
+                                type="date"
+                                class="theme-form-input period-input"
+                                :aria-label="label('dashboard.from_date', 'From date')"
+                                @change="applyFilters"
+                            />
+                            <span class="period-separator">–</span>
+                            <input
+                                v-model="to"
+                                type="date"
+                                class="theme-form-input period-input"
+                                :min="from || undefined"
+                                :aria-label="label('dashboard.to_date', 'To date')"
+                                @change="applyFilters"
+                            />
+                        </template>
+                    </div>
+
+                    <span class="date-range-chip">
+                        {{ label("dashboard.date_label", "Date") }}: {{ analytics.period.display_from }} {{ label("dashboard.to_label", "to") }} {{ analytics.period.display_to }}
+                    </span>
+
+                    <div class="header-actions">
+                        <Link
+                            v-if="quickActions.vehicles"
+                            :href="route('vehicles.create')"
+                            class="header-action-btn"
+                        >
+                            {{ label("dashboard.add_new_vehicle", "Add New Vehicle") }}
+                        </Link>
+                        <Link
+                            v-if="quickActions.sales"
+                            :href="route('sales.create')"
+                            class="header-action-btn is-accent"
+                        >
+                            {{ label("dashboard.new_sale", "New Sale") }}
+                        </Link>
+                        <Link
+                            v-if="quickActions.bookings"
+                            :href="route('bookings.create')"
+                            class="header-action-btn is-primary"
+                        >
+                            {{ label("dashboard.book_vehicle", "Book Vehicle") }}
+                        </Link>
+                    </div>
+                </div>
             </header>
 
-            <section v-if="financialCards.length" class="dashboard-stats dashboard-financial-grid" :aria-label="t('dashboard.financial_statistics')">
-                <article v-for="card in financialCards" :key="card.key" class="dashboard-card stat-card">
-                    <span class="stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path :d="card.icon" />
-                        </svg>
-                    </span>
-                    <div class="stat-copy">
-                        <strong class="stat-value">
-                            {{ props.canView[card.key] ? (["vehicles", "vehicles_available"].includes(card.key) ? (stats[card.key] ?? "—") : formatMoney(stats[card.key])) : "—" }}
-                        </strong>
-                        <p class="stat-label">{{ card.title }}</p>
+            <section class="kpi-grid" :aria-label="t('dashboard.financial_statistics')">
+                <article v-for="card in kpiCards" :key="card.key" class="dashboard-card kpi-card">
+                    <div class="kpi-top">
+                        <span class="kpi-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path :d="card.icon" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <div class="kpi-copy">
+                            <span class="kpi-label">{{ card.title }}</span>
+                            <strong class="kpi-value">{{ card.value }}</strong>
+                        </div>
+                    </div>
+                    <p class="kpi-subtitle">{{ card.hint }}</p>
+                    <p
+                        class="kpi-change"
+                        :class="{ 'is-positive': Number(card.change) > 0, 'is-negative': Number(card.change) < 0 }"
+                    >
+                        {{ changeLabel(card.change) }} {{ label("dashboard.vs_last_period", "vs last period") }}
+                    </p>
+                </article>
+            </section>
+
+            <section class="dashboard-mid-grid">
+                <article class="dashboard-card panel-card">
+                    <div class="panel-head">
+                        <h3>{{ label("dashboard.income_sales_trend", "Income & Sales Trend") }}</h3>
+                        <div class="segmented-toggle" :aria-label="label('dashboard.chart_view', 'Chart view')">
+                            <button
+                                type="button"
+                                :class="{ 'is-active': chartView === 'weekly' }"
+                                @click="chartView = 'weekly'"
+                            >
+                                {{ label("dashboard.weekly_view", "Weekly View") }}
+                            </button>
+                            <button
+                                type="button"
+                                :class="{ 'is-active': chartView === 'monthly' }"
+                                @click="chartView = 'monthly'"
+                            >
+                                {{ label("dashboard.monthly_view", "Monthly View") }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="trend-body">
+                        <div v-if="chartRows.length" class="chart-wrap">
+                            <svg
+                                class="trend-svg"
+                                :viewBox="`0 0 ${chartGeometry.width} ${chartGeometry.height}`"
+                                role="img"
+                                :aria-label="label('dashboard.income_sales_trend', 'Income & Sales Trend')"
+                            >
+                                <g class="chart-grid">
+                                    <line
+                                        v-for="tick in chartGeometry.ticks"
+                                        :key="tick.value"
+                                        :x1="chartGeometry.padL"
+                                        :x2="chartGeometry.gridEnd"
+                                        :y1="tick.y"
+                                        :y2="tick.y"
+                                    />
+                                    <text
+                                        v-for="tick in chartGeometry.ticks"
+                                        :key="`label-${tick.value}`"
+                                        :x="chartGeometry.padL - 8"
+                                        :y="tick.y + 3"
+                                        text-anchor="end"
+                                    >
+                                        {{ tick.label }}
+                                    </text>
+                                </g>
+
+                                <g class="chart-bars">
+                                    <rect
+                                        v-for="bar in chartGeometry.bars"
+                                        :key="`bar-${bar.full_label}`"
+                                        :x="bar.x"
+                                        :y="bar.y"
+                                        :width="bar.width"
+                                        :height="bar.height"
+                                        rx="2"
+                                    >
+                                        <title>{{ bar.full_label }} · {{ label("dashboard.sales_revenue", "Sales Revenue") }}: {{ formatMoney(bar.sales) }}</title>
+                                    </rect>
+                                </g>
+
+                                <polyline class="chart-line-income" :points="chartGeometry.linePoints.income" />
+                                <polyline class="chart-line-expenses" :points="chartGeometry.linePoints.expenses" />
+
+                                <g class="chart-dots">
+                                    <circle
+                                        v-for="(point, index) in chartGeometry.points"
+                                        :key="`dot-${index}`"
+                                        :cx="point.x"
+                                        :cy="point.incomeY"
+                                        r="3.2"
+                                    >
+                                        <title>{{ point.row.full_label }} · {{ label("dashboard.total_income", "Total Income") }}: {{ formatMoney(point.row.income) }}</title>
+                                    </circle>
+                                </g>
+
+                                <g class="chart-x-labels">
+                                    <text
+                                        v-for="(point, index) in chartGeometry.points"
+                                        :key="`x-${index}`"
+                                        :x="point.x"
+                                        :y="chartGeometry.height - 8"
+                                        text-anchor="middle"
+                                    >
+                                        {{ point.row.label }}
+                                    </text>
+                                </g>
+
+                                <g v-if="chartGeometry.peak && Number(chartGeometry.peak.sales) > 0" class="chart-peak">
+                                    <rect
+                                        :x="chartGeometry.peak.x + chartGeometry.peak.width / 2 - 28"
+                                        :y="Math.max(2, chartGeometry.peak.y - 17)"
+                                        width="56"
+                                        height="14"
+                                        rx="3"
+                                    />
+                                    <text
+                                        :x="chartGeometry.peak.x + chartGeometry.peak.width / 2"
+                                        :y="Math.max(12, chartGeometry.peak.y - 7)"
+                                        text-anchor="middle"
+                                    >
+                                        {{ compactMoney(chartGeometry.peak.sales) }}
+                                    </text>
+                                </g>
+                            </svg>
+                        </div>
+                        <p v-else class="empty-state">{{ label("dashboard.no_trend_data", "No trend data for this period.") }}</p>
+
+                        <div class="trend-legend">
+                            <span class="legend-item">
+                                <span class="legend-bar"></span>
+                                {{ label("dashboard.monthly_sales_revenue", "Monthly Sales Revenue") }}
+                            </span>
+                            <span class="legend-stat">
+                                <span class="legend-line"></span>
+                                {{ label("dashboard.total_income", "Total Income") }}: <strong>{{ formatMoney(metrics.total_income) }}</strong>
+                            </span>
+                            <span class="legend-stat">
+                                <span class="legend-line is-expense"></span>
+                                {{ label("dashboard.total_expenses", "Total Expenses") }}: <strong>{{ formatMoney(metrics.total_expenses) }}</strong>
+                            </span>
+                            <span class="legend-stat">
+                                <span class="legend-dot"></span>
+                                {{ label("dashboard.net_profit", "Net Profit") }}: <strong>{{ formatMoney(metrics.net_profit) }}</strong>
+                            </span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="dashboard-card panel-card">
+                    <div class="panel-head">
+                        <h3>{{ label("dashboard.stock_breakdown", "Vehicle Stock & Status Breakdown") }}</h3>
+                    </div>
+
+                    <div class="stock-body">
+                        <div class="stock-donut-wrap">
+                            <svg viewBox="0 0 120 120" class="stock-donut" role="img" :aria-label="label('dashboard.stock_breakdown', 'Vehicle Stock & Status Breakdown')">
+                                <circle class="donut-track" cx="60" cy="60" r="44" />
+                                <circle
+                                    v-for="segment in donutSegments"
+                                    :key="segment.key"
+                                    class="donut-segment"
+                                    :class="`is-${segment.color}`"
+                                    cx="60"
+                                    cy="60"
+                                    r="44"
+                                    :stroke-dasharray="segment.dasharray"
+                                    :stroke-dashoffset="segment.dashoffset"
+                                />
+                                <text x="60" y="57" text-anchor="middle" class="donut-total">{{ stock.total }}</text>
+                                <text x="60" y="70" text-anchor="middle" class="donut-caption">{{ label("dashboard.vehicles", "Vehicles") }}</text>
+                            </svg>
+                            <ul class="stock-legend">
+                                <li v-for="item in stock.items" :key="item.key">
+                                    <span class="stock-swatch" :class="`is-${item.color}`"></span>
+                                    <span class="stock-name">{{ item.label }}: <strong>{{ item.count }}</strong></span>
+                                    <span class="stock-percent">{{ item.percent }}%</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="income-sources">
+                            <h4>{{ label("dashboard.income_sources", "Income Sources") }}</h4>
+                            <div v-for="source in incomeSources.items" :key="source.key" class="source-row">
+                                <div class="source-top">
+                                    <span class="source-name">{{ source.label }}</span>
+                                    <strong class="source-amount">{{ formatMoney(source.amount) }}</strong>
+                                    <span class="source-percent">{{ source.percent }}%</span>
+                                </div>
+                                <div class="source-track">
+                                    <span class="source-fill" :class="`is-${source.color}`" :style="{ width: `${Math.min(100, source.percent)}%` }"></span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </article>
             </section>
 
+            <section class="dashboard-bottom-grid">
+                <article class="dashboard-card panel-card">
+                    <div class="panel-head">
+                        <h3>{{ label("dashboard.recent_deals", "Recent Vehicle Sales & Bookings") }}</h3>
+                        <span class="panel-hint">{{ analytics.period.display_from }} – {{ analytics.period.display_to }}</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="deals-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ label("dashboard.customer", "Customer") }}</th>
+                                    <th>{{ label("dashboard.vehicle", "Vehicle") }}</th>
+                                    <th class="text-end">{{ label("dashboard.total_deal", "Total Deal") }}</th>
+                                    <th class="text-end">{{ label("dashboard.advance_paid", "Advance Paid") }}</th>
+                                    <th class="text-end">{{ label("dashboard.remaining_balance", "Remaining Balance") }}</th>
+                                    <th>{{ label("dashboard.booking_date", "Booking Date") }}</th>
+                                    <th>{{ label("dashboard.status", "Status") }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(deal, index) in recentDeals" :key="`${deal.type}-${deal.reference}-${index}`">
+                                    <td class="cell-strong">{{ deal.customer }}</td>
+                                    <td>{{ deal.vehicle }}</td>
+                                    <td class="text-end tabular-nums">{{ formatMoney(deal.total_deal) }}</td>
+                                    <td class="text-end tabular-nums">{{ formatMoney(deal.advance_paid) }}</td>
+                                    <td class="text-end tabular-nums">{{ formatMoney(deal.remaining_balance) }}</td>
+                                    <td class="tabular-nums">{{ formatShortDate(deal.date) }}</td>
+                                    <td><span class="status-chip" :class="`is-${deal.status}`">{{ dealStatusLabel(deal.status) }}</span></td>
+                                </tr>
+                                <tr v-if="!recentDeals.length">
+                                    <td colspan="7" class="empty-state">{{ label("dashboard.no_recent_deals", "No sales or bookings recorded in this period.") }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
 
+                <article class="dashboard-card panel-card">
+                    <div class="panel-head">
+                        <h3>{{ label("dashboard.quick_income_summary", "Quick Income Summary") }}</h3>
+                    </div>
+                    <ul class="quick-income-list">
+                        <li>
+                            <span>{{ label("dashboard.weekly_income", "Weekly Income") }}</span>
+                            <strong>{{ formatMoney(quickIncome.weekly) }}</strong>
+                        </li>
+                        <li>
+                            <span>{{ label("dashboard.monthly_income", "Monthly Income") }}</span>
+                            <strong>{{ formatMoney(quickIncome.monthly) }}</strong>
+                        </li>
+                        <li>
+                            <span>{{ label("dashboard.yearly_income", "Yearly Income") }}</span>
+                            <strong>{{ formatMoney(quickIncome.yearly) }}</strong>
+                        </li>
+                    </ul>
+                </article>
+            </section>
         </main>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-/* Theme: sidebar palette only — ink, cyan accent, cool greys */
 .dashboard-page {
     --ink: var(--color-heading);
     --accent: var(--color-info-text);
-    --bg-soft: var(--color-badge-bg);
-    --row-hover: var(--color-row-hover);
+    --primary: var(--color-primary);
+    --danger: var(--color-danger);
+    --warning: var(--color-warning);
     --line: var(--color-border);
     --muted: var(--color-text-muted);
     --surface: var(--color-surface);
+    --soft: var(--color-badge-bg);
+    --bar: color-mix(in srgb, var(--accent) 30%, var(--surface));
+    --bar-hover: color-mix(in srgb, var(--accent) 52%, var(--surface));
 
     padding: 0;
     color: var(--color-text);
+    transition: opacity 140ms ease;
 }
 
-/* ---------- Heading ---------- */
+.dashboard-page.is-loading {
+    opacity: 0.65;
+}
+
+.dashboard-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+}
+
+/* ---------- Heading + filter bar ---------- */
 .dashboard-heading {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--line);
 }
 
 .dashboard-heading h2 {
     margin: 0;
     color: var(--ink);
-    font-size: clamp(1.3rem, 2vw, 1.7rem);
+    font-size: clamp(1.2rem, 1.8vw, 1.5rem);
     font-weight: 700;
     letter-spacing: -0.02em;
 }
 
 .dashboard-heading p {
-    margin: 0.15rem 0 0;
-    font-size: 0.82rem;
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+    color: var(--muted);
 }
 
-
-@keyframes live-pulse {
-    0% { box-shadow: 0 0 0 0 rgb(41 182 246 / 45%); }
-    100% { box-shadow: 0 0 0 7px rgb(41 182 246 / 0%); }
-}
-
-/* ---------- Card base ---------- */
-.dashboard-card {
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    background: var(--surface);
-    box-shadow: var(--shadow-card);
-    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
-}
-
-/* ---------- ROW 1: small stat cards ---------- */
-/* ---------- ROW 1: Stat cards ---------- */
-.dashboard-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.3rem;
-}
-
-/* ---------- Financial cards ---------- */
-.dashboard-financial-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.3rem;
-    margin: 0.75rem 0 0.3rem;
-}
-
-.stat-card {
+.dashboard-controls {
     display: flex;
     align-items: center;
-    gap: 0.3rem;
-    min-height: 52px;
-    padding: 0.4rem 0.55rem;
-    border: 1px solid var(--accent);
+    flex-wrap: wrap;
+    gap: 0.45rem;
 }
 
-.stat-card:hover {
-    border-color: var(--accent);
-    box-shadow: var(--shadow-modal);
-    transform: translateY(-2px);
+.period-tabs,
+.segmented-toggle {
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--soft);
 }
 
-.stat-icon {
-    display: grid;
-    width: 1.8rem;
-    height: 1.8rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 10px;
-    background: var(--bg-soft);
+.period-tab,
+.segmented-toggle button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.35rem 0.62rem;
+    transition: background 150ms ease, color 150ms ease;
+    white-space: nowrap;
+}
+
+.period-tab + .period-tab,
+.segmented-toggle button + button {
+    border-left: 1px solid var(--line);
+}
+
+.period-tab:hover,
+.segmented-toggle button:hover {
     color: var(--ink);
-    transition: background 180ms ease, color 180ms ease;
 }
 
-.stat-card .stat-icon {
+.period-tab.is-active,
+.segmented-toggle button.is-active {
     background: var(--accent);
-    color: white;
-}
-
-.stat-card:hover .stat-icon {
-    background: var(--ink);
-    color: var(--accent);
-}
-
-.stat-icon svg {
-    width: 1rem;
-    height: 1rem;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.stat-copy {
-    min-width: 0;
-}
-
-.stat-value {
-    display: block;
-    color: #075985;
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-}
-
-:global(.dark) .stat-value {
     color: #ffffff;
 }
 
-.stat-label {
-    margin: 0.1rem 0 0;
+.period-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.period-input {
+    width: auto;
+    min-height: 1.85rem;
+    height: 1.85rem;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.72rem;
+}
+
+.period-year {
+    width: 5rem;
+}
+
+.period-separator {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.date-range-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-inline-start: auto;
+}
+
+.header-action-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: filter 150ms ease, transform 150ms ease;
+}
+
+.header-action-btn.is-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.header-action-btn.is-accent {
+    background: var(--surface);
+    color: var(--accent);
+}
+
+.header-action-btn:hover {
+    filter: brightness(0.92);
+    transform: translateY(-1px);
+}
+
+/* ---------- KPI row ---------- */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.7rem;
+}
+
+.kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.7rem 0.8rem;
+    min-height: 108px;
+}
+
+.kpi-top {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.kpi-icon {
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.kpi-icon svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.8;
+}
+
+.kpi-copy {
+    min-width: 0;
+    display: grid;
+    gap: 0.1rem;
+}
+
+.kpi-label {
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 600;
     overflow: hidden;
-    font-size: 0.64rem;
-    font-weight: 500;
-    line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* ---------- ROW 2: two equal panels ---------- */
+.kpi-value {
+    color: var(--accent);
+    font-size: 1.22rem;
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.kpi-subtitle {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-size: 0.64rem;
+    line-height: 1.35;
+}
+
+.kpi-change {
+    margin: auto 0 0;
+    color: var(--muted);
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
+.kpi-change.is-positive { color: var(--color-success-text); }
+.kpi-change.is-negative { color: var(--danger); }
+
+/* ---------- Mid row ---------- */
+.dashboard-mid-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 0.65rem;
+    margin-top: 0.65rem;
+    align-items: stretch;
+}
+
 .dashboard-bottom-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.4rem;
-    margin-top: 0.4rem;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: 0.65rem;
+    margin-top: 0.65rem;
     align-items: stretch;
 }
 
 .panel-card {
     min-width: 0;
     overflow: hidden;
-    padding: 0;
 }
 
 .panel-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.4rem 0.5rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--line);
-    background: var(--bg-soft);
+    background: var(--soft);
 }
 
 .panel-head h3 {
     margin: 0;
     color: var(--ink);
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     font-weight: 700;
 }
 
-.panel-head p {
-    margin: 0;
-    overflow: hidden;
-    font-size: 0.72rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Flush, full-width rows separated by hairlines */
-.row-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.row-list li + li {
-    border-top: 1px solid var(--line);
-}
-
-.list-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    min-height: 50px;
-    padding: 0.45rem 0.9rem;
-    color: inherit;
-    text-decoration: none;
-    transition: background 150ms ease;
-}
-
-/* cyan indicator on the left edge, revealed on hover */
-.list-row::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 3px;
-    background: var(--accent);
-    transform: scaleY(0);
-    transition: transform 160ms ease;
-}
-
-a.list-row:hover {
-    background: var(--row-hover);
-}
-
-.list-row:hover::before,
-.activity-row:hover::before {
-    transform: scaleY(1);
-}
-
-.activity-row:hover {
-    background: var(--row-hover);
-}
-
-.row-badge {
-    display: grid;
-    width: 1.9rem;
-    height: 1.9rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 10px;
-    background: var(--accent);
-    color:white;
-    font-size: 0.78rem;
-    font-weight: 700;
-    transition: background 150ms ease, color 150ms ease;
-}
-
-a.list-row:hover .row-badge {
-    background: var(--ink);
-    color: var(--accent);
-}
-
-.row-badge svg {
-    width: 1rem;
-    height: 1rem;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.row-main {
-    display: grid;
-    min-width: 0;
-    flex: 1;
-    gap: 0.1rem;
-}
-
-.row-title {
-    overflow: hidden;
-    color: var(--ink);
-    font-size: 0.84rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/*
- * Rich text in a compact row: keep the SAME tags and their formatting
- * (bold, italic, underline, colors, links, headings stay bold), but lay
- * block tags out inline so each row stays on one line.
- */
-.row-title :deep(h1),
-.row-title :deep(h2),
-.row-title :deep(h3),
-.row-title :deep(h4),
-.row-title :deep(h5),
-.row-title :deep(h6),
-.row-title :deep(p),
-.row-title :deep(div),
-.row-title :deep(li),
-.row-sub :deep(h1),
-.row-sub :deep(h2),
-.row-sub :deep(h3),
-.row-sub :deep(h4),
-.row-sub :deep(h5),
-.row-sub :deep(h6),
-.row-sub :deep(p),
-.row-sub :deep(div),
-.row-sub :deep(li) {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    font-size: inherit;
-    line-height: inherit;
-}
-
-.row-title :deep(ul),
-.row-title :deep(ol),
-.row-sub :deep(ul),
-.row-sub :deep(ol) {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.row-title :deep(strong),
-.row-title :deep(b),
-.row-title :deep(h1),
-.row-title :deep(h2),
-.row-title :deep(h3),
-.row-title :deep(h4),
-.row-title :deep(h5),
-.row-title :deep(h6),
-.row-sub :deep(strong),
-.row-sub :deep(b),
-.row-sub :deep(h1),
-.row-sub :deep(h2),
-.row-sub :deep(h3),
-.row-sub :deep(h4),
-.row-sub :deep(h5),
-.row-sub :deep(h6) {
-    font-weight: 700;
-}
-
-.row-title :deep(em),
-.row-title :deep(i),
-.row-sub :deep(em),
-.row-sub :deep(i) {
-    font-style: italic;
-}
-
-.row-title :deep(u),
-.row-sub :deep(u) {
-    text-decoration: underline;
-}
-
-.row-title :deep(a),
-.row-sub :deep(a) {
-    color: var(--accent);
-    text-decoration: underline;
-    pointer-events: none;
-}
-
-.row-title :deep(br),
-.row-sub :deep(br) {
-    display: none;
-}
-
-.quick-action .row-title {
-    flex: 1;
-}
-
-.row-sub {
-    overflow: hidden;
-    font-size: 0.72rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.row-meta {
-    display: grid;
-    flex: 0 0 auto;
-    justify-items: end;
-    gap: 0.15rem;
-}
-
-.row-meta time {
+.panel-hint {
+    color: var(--muted);
     font-size: 0.68rem;
     white-space: nowrap;
 }
 
-.type-chip {
-    padding: 0.05rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--accent);
-    color: white;
-    font-size: 0.64rem;
-    font-weight: 600;
+.trend-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0.55rem 0.7rem 0.6rem;
+}
+
+.chart-wrap {
+    width: 100%;
+}
+
+.trend-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.chart-grid line {
+    stroke: var(--line);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.chart-grid text,
+.chart-x-labels text {
+    fill: var(--muted);
+    font-size: 9px;
+}
+
+.chart-bars rect {
+    fill: var(--bar);
+    transition: fill 150ms ease;
+}
+
+.chart-bars rect:hover {
+    fill: var(--bar-hover);
+}
+
+.chart-line-income {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.chart-line-expenses {
+    fill: none;
+    stroke: var(--danger);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+}
+
+.chart-dots circle {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+
+.chart-peak rect {
+    fill: var(--primary);
+}
+
+.chart-peak text {
+    fill: #ffffff;
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.trend-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.85rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--line);
+    margin-top: 0.35rem;
+    font-size: 0.68rem;
+    color: var(--muted);
+}
+
+.legend-item,
+.legend-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     white-space: nowrap;
 }
 
-.view-action {
-    display: grid;
-    width: 2rem;
-    height: 2rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 8px;
-    background: var(--accent);
-    color: white;
-    transition: background 150ms ease, color 150ms ease;
-}
-
-.view-action:hover {
-    background: var(--ink);
-    color: white;
-}
-
-.view-action:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.view-action svg {
-    width: 1.05rem;
-    height: 1.05rem;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.row-arrow {
-    display: grid;
-    color: var(--muted);
-    transition: color 150ms ease, transform 150ms ease;
-}
-
-.row-arrow svg {
-    width: 1rem;
-    height: 1rem;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.quick-action .row-arrow {
-    background: var(--accent);
-    color: white;
-}
-
-.quick-action:hover .row-arrow {
+.legend-stat strong {
     color: var(--ink);
-    transform: translateX(3px);
+    font-weight: 700;
+}
+
+.legend-bar {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--bar-hover);
+}
+
+.legend-line {
+    width: 14px;
+    height: 2px;
+    background: var(--accent);
+}
+
+.legend-line.is-expense {
+    background: var(--danger);
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--accent);
+}
+
+/* ---------- Stock donut + income sources ---------- */
+.stock-body {
+    padding: 0.55rem 0.7rem 0.65rem;
+}
+
+.stock-donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.stock-donut {
+    width: 108px;
+    height: 108px;
+    flex: 0 0 108px;
+}
+
+.donut-track {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 15;
+}
+
+.donut-segment {
+    fill: none;
+    stroke-width: 15;
+    transform: rotate(-90deg);
+    transform-origin: 60px 60px;
+}
+
+.donut-segment.is-info { stroke: var(--accent); }
+.donut-segment.is-primary { stroke: var(--primary); }
+.donut-segment.is-warning { stroke: var(--warning); }
+
+.donut-total {
+    fill: var(--ink);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.donut-caption {
+    fill: var(--muted);
+    font-size: 7px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.stock-legend {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    flex: 1;
+    min-width: 0;
+}
+
+.stock-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+.stock-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex: 0 0 auto;
+}
+
+.stock-swatch.is-info { background: var(--accent); }
+.stock-swatch.is-primary { background: var(--primary); }
+.stock-swatch.is-warning { background: var(--warning); }
+
+.stock-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stock-name strong {
+    color: var(--ink);
+}
+
+.stock-percent {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.income-sources {
+    margin-top: 0.7rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+}
+
+.income-sources h4 {
+    margin: 0 0 0.4rem;
+    color: var(--ink);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.source-row + .source-row {
+    margin-top: 0.35rem;
+}
+
+.source-top {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+}
+
+.source-name {
+    flex: 1;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.source-amount {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.source-percent {
+    color: var(--muted);
+    font-size: 0.64rem;
+    min-width: 2.4rem;
+    text-align: right;
+}
+
+.source-track {
+    height: 4px;
+    margin-top: 0.15rem;
+    border-radius: 999px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+.source-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+}
+
+.source-fill.is-primary { background: var(--primary); }
+.source-fill.is-info { background: var(--accent); }
+.source-fill.is-warning { background: var(--warning); }
+
+/* ---------- Recent deals table + quick income ---------- */
+.table-wrap {
+    overflow-x: auto;
+}
+
+.deals-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.7rem;
+}
+
+.deals-table th {
+    padding: 0.45rem 0.6rem;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.deals-table td {
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.deals-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.cell-strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.text-end { text-align: right; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+.status-chip {
+    display: inline-flex;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.status-chip.is-completed,
+.status-chip.is-converted {
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.status-chip.is-active {
+    background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+    color: var(--accent);
+}
+
+.status-chip.is-cancelled,
+.status-chip.is-expired {
+    background: var(--color-danger-bg);
+    color: var(--danger);
+}
+
+.quick-income-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.quick-income-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem 0.8rem;
+    font-size: 0.74rem;
+}
+
+.quick-income-list li + li {
+    border-top: 1px solid var(--line);
+}
+
+.quick-income-list span {
+    color: var(--muted);
+}
+
+.quick-income-list strong {
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 .empty-state {
-    margin: 1.5rem 0;
-    font-size: 0.82rem;
+    padding: 1rem;
+    color: var(--muted);
+    font-size: 0.76rem;
     text-align: center;
 }
 
-/* ---------- Focus + motion ---------- */
-.list-row:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-}
-/* ---------- Responsive ---------- */
-@media (max-width: 991.98px) {
-    .dashboard-bottom-grid {
-        grid-template-columns: 1fr;
-    }
+@media (max-width: 1199.98px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-mid-grid,
+    .dashboard-bottom-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 767.98px) {
-    .dashboard-stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 575.98px) {
-    .panel-head p {
-        display: none;
-    }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .header-actions { margin-inline-start: 0; }
 }
 </style>

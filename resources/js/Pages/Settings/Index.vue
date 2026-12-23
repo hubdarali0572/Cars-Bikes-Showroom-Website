@@ -26,6 +26,9 @@ const form = useForm({
     job_prefix: props.settings.job_prefix ?? "JOB",
     default_booking_expiry_days: props.settings.default_booking_expiry_days ?? "3",
     invoice_terms: props.settings.invoice_terms ?? "",
+    purchase_terms: props.settings.purchase_terms ?? "",
+    sale_terms: props.settings.sale_terms ?? "",
+    booking_terms: props.settings.booking_terms ?? "",
     logo: null,
 });
 
@@ -126,21 +129,34 @@ const submit = () => {
         </div>
 
         <!-- Row 4 -->
-        <div class="grid items-start gap-4 lg:grid-cols-2">
-            <!-- <div>
-                <label class="theme-form-label">Tax / NTN Number</label>
-                <input v-model="form.tax_number" class="theme-form-input w-full" />
-                <InputError :message="form.errors.tax_number" class="mt-1" />
-            </div> -->
+        <div class="grid items-start gap-4 lg:grid-cols-1">
             <div>
                 <label class="theme-form-label">Address</label>
-                <textarea v-model="form.showroom_address" rows="3" class="theme-form-input w-full" />
+                <textarea v-model="form.showroom_address" rows="2" class="theme-form-input w-full" />
                 <InputError :message="form.errors.showroom_address" class="mt-1" />
             </div>
-            <div>
-                <label class="theme-form-label">Invoice Terms & Conditions</label>
-                <textarea v-model="form.invoice_terms" rows="3" class="theme-form-input w-full" />
-                <InputError :message="form.errors.invoice_terms" class="mt-1" />
+        </div>
+
+        <!-- Terms & Conditions -->
+        <div class="border-t border-slate-200 pt-4 dark:border-slate-700">
+            <h3 class="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Receipt Terms &amp; Conditions</h3>
+            <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Add one condition per line. Numbered points (1., 2., 3.) are recommended for a professional receipt layout.</p>
+            <div class="grid items-start gap-4 lg:grid-cols-3">
+                <div>
+                    <label class="theme-form-label">Purchase Terms &amp; Conditions</label>
+                    <textarea v-model="form.purchase_terms" rows="10" class="theme-form-input w-full text-xs leading-5" placeholder="1. Condition one&#10;2. Condition two" />
+                    <InputError :message="form.errors.purchase_terms" class="mt-1" />
+                </div>
+                <div>
+                    <label class="theme-form-label">Sale Terms &amp; Conditions</label>
+                    <textarea v-model="form.sale_terms" rows="10" class="theme-form-input w-full text-xs leading-5" placeholder="1. Condition one&#10;2. Condition two" />
+                    <InputError :message="form.errors.sale_terms" class="mt-1" />
+                </div>
+                <div>
+                    <label class="theme-form-label">Booking Terms &amp; Conditions</label>
+                    <textarea v-model="form.booking_terms" rows="10" class="theme-form-input w-full text-xs leading-5" placeholder="1. Condition one&#10;2. Condition two" />
+                    <InputError :message="form.errors.booking_terms" class="mt-1" />
+                </div>
             </div>
         </div>
 

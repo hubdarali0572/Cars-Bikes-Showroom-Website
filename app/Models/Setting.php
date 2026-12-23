@@ -36,6 +36,9 @@ class Setting extends Model
         'job_prefix' => 'JOB',
         'default_booking_expiry_days' => '3',
         'invoice_terms' => 'All vehicles are sold on an as-is basis subject to agreed inspection.',
+        'purchase_terms' => "1. Purchased vehicle/items are received after inspection and verification.\n2. Any discrepancy must be reported at the time of delivery.\n3. Payment and balance terms are subject to the agreed purchase invoice.",
+        'sale_terms' => "1. Vehicle is sold on an as-is basis subject to agreed inspection.\n2. Registration/transfer responsibility follows the written agreement.\n3. No warranty is implied unless stated in writing on this receipt.",
+        'booking_terms' => "1. Booking token reserves the vehicle for the agreed period only.\n2. Token refund/cancellation is handled according to showroom policy.\n3. Remaining balance must be settled before final delivery/transfer.",
     ];
 
     public static function getValue(string $key, ?string $default = null): ?string
@@ -103,6 +106,9 @@ class Setting extends Model
             'tax_number' => static::getValue('tax_number', ''),
             'currency' => static::getValue('currency', 'PKR'),
             'invoice_terms' => static::getValue('invoice_terms', ''),
+            'purchase_terms' => static::getValue('purchase_terms', ''),
+            'sale_terms' => static::getValue('sale_terms', ''),
+            'booking_terms' => static::getValue('booking_terms', ''),
         ];
     }
 }

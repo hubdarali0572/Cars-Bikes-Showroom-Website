@@ -48,12 +48,13 @@ const receipt = computed(() => {
     const booking = receiptData.value.booking;
     const payment = receiptData.value.payment;
     return {
-        heading: payment ? t("sales.payment_receipt_title") : t("bookings.receipt"),
+        termsType: "booking",
+        heading: payment ? "Payment Receipt" : "Booking Receipt",
         referenceLabel: t("bookings.number"),
         invoiceNumber: booking.booking_number,
         dateLabel: t("bookings.date"),
         invoiceDate: booking.booked_at_display || booking.booked_at,
-        partyLabel: t("bookings.customer"),
+        partyLabel: "Customer Details",
         party: booking.party,
         vehicle: booking.vehicle,
         totalLabel: t("bookings.token_amount"),
@@ -62,7 +63,7 @@ const receipt = computed(() => {
         paid: booking.token_received,
         details: [
             { label: t("bookings.expiry"), value: booking.expires_at_display || booking.expires_at },
-            { label: t("sales.status"), value: t(`bookings.statuses.${booking.status}`) },
+            { label: "Booking Status", value: t(`bookings.statuses.${booking.status}`) },
             ...(payment?.reverses_payment_number ? [{
                 label: t("payments.reverses_payment"), value: payment.reverses_payment_number,
             }] : []),
@@ -79,6 +80,7 @@ const receipt = computed(() => {
             ? [payment.notes, payment.reversal_reason].filter(Boolean).join("\n")
             : booking.notes,
         preparedBy: payment?.created_by || booking.created_by,
+        paymentMethod: booking.payment_method ? t(`purchases.methods.${booking.payment_method}`) : "",
     };
 });
 const askPrint = (payment = null) => {

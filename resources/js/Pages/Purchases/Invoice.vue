@@ -1,70 +1,55 @@
 <script setup>
 import { Head } from "@inertiajs/vue3";
+import { computed } from "vue";
+import TransactionReceipt from "@/Components/TransactionReceipt.vue";
+import { useReceiptDocumentPrint } from "@/composables/useReceiptDocumentPrint";
+import { useI18n } from "@/composables/useI18n";
 
 const props = defineProps({
     purchase: { type: Object, required: true },
     showroom: { type: Object, required: true },
     printedAt: { type: String, required: true },
 });
+const { t } = useI18n();
+const { source, printError, printDocument } = useReceiptDocumentPrint();
+const printPage = () => printDocument({});
 
-const printDoc = () => window.print();
-const formatMoney = (v) =>
-    new Intl.NumberFormat("en-PK", { style: "currency", currency: props.showroom.currency || "PKR", maximumFractionDigits: 2 }).format(Number(v || 0));
+const receipt = computed(() => ({
+    termsType: "purchase",
+    heading: "Purchase Receipt",
+    invoiceNumber: props.purchase.invoice_number,
+    invoiceDate: props.purchase.purchased_at_display || props.purchase.purchased_at,
+    printedAt: props.printedAt,
+    partyLabel: "Supplier Details",
+    party: props.purchase.party,
+    vehicle: props.purchase.vehicle,
+    invoiceAmounts: [
+        { label: t("purchases.purchase_price"), value: props.purchase.purchase_price },
+        { label: t("purchases.additional_charges"), value: props.purchase.additional_charges },
+    ].filter((item) => item.value != null),
+    total: props.purchase.total_amount,
+    paid: props.purchase.paid_amount,
+    remaining: props.purchase.due_amount,
+    notes: props.purchase.notes,
+    paymentMethod: props.purchase.payment_method ? t(`purchases.methods.${props.purchase.payment_method}`) : "",
+}));
 </script>
 
 <template>
-    <div class="mx-auto max-w-3xl bg-white p-8 text-slate-900">
-        <Head :title="`Purchase Invoice — ${purchase.invoice_number}`" />
-        <div class="mb-6 flex items-start justify-between border-b pb-4">
-            <div>
-                <img v-if="showroom.logo" :src="showroom.logo" alt="Logo" class="mb-2 h-12 object-contain" />
-                <h1 class="text-xl font-bold">{{ showroom.name }}</h1>
-                <p class="text-xs text-slate-600">{{ showroom.address }}</p>
-                <p class="text-xs text-slate-600">{{ showroom.phone }} | {{ showroom.email }}</p>
-            </div>
-            <div class="text-right">
-                <h2 class="text-lg font-bold uppercase">Purchase Invoice</h2>
-                <p class="text-sm font-semibold">{{ purchase.invoice_number }}</p>
-                <p class="text-xs text-slate-500">Date: {{ purchase.purchased_at_display || purchase.purchased_at }}</p>
-                <p class="text-xs text-slate-500">Printed: {{ printedAt }}</p>
-            </div>
+    <main class="receipt-page mx-auto max-w-4xl bg-white p-4">
+        <Head :title="`${t('purchases.print_invoice')} ${purchase.invoice_number || ''}`" />
+        <div class="mb-4 flex justify-end print:hidden">
+            <button type="button" class="theme-btn-primary" @click="printPage">{{ t("purchases.print_invoice") }}</button>
         </div>
-
-        <div class="mb-6 grid grid-cols-2 gap-4 text-sm">
-            <div>
-                <h3 class="text-xs font-bold uppercase text-slate-500">Supplier / Seller</h3>
-                <p class="font-semibold">{{ purchase.party?.name }}</p>
-                <p>{{ purchase.party?.phone }}</p>
-            </div>
-            <div>
-                <h3 class="text-xs font-bold uppercase text-slate-500">Vehicle</h3>
-                <p class="font-semibold">{{ purchase.vehicle?.title }}</p>
-                <p>Reg: {{ purchase.vehicle?.registration_number || '-' }}</p>
-            </div>
-        </div>
-
-        <table class="mb-6 w-full border text-sm">
-            <tbody>
-                <tr class="border-b"><td class="p-2">Purchase Price</td><td class="p-2 text-right">{{ formatMoney(purchase.purchase_price) }}</td></tr>
-                <tr class="border-b"><td class="p-2">Additional Charges</td><td class="p-2 text-right">{{ formatMoney(purchase.additional_charges) }}</td></tr>
-                <tr class="border-b bg-slate-50 font-bold"><td class="p-2">Total Amount</td><td class="p-2 text-right">{{ formatMoney(purchase.total_amount) }}</td></tr>
-                <tr class="border-b"><td class="p-2">Paid Amount</td><td class="p-2 text-right">{{ formatMoney(purchase.paid_amount) }}</td></tr>
-                <tr class="font-bold"><td class="p-2">Balance Due</td><td class="p-2 text-right">{{ formatMoney(purchase.due_amount) }}</td></tr>
-            </tbody>
-        </table>
-
-        <p v-if="showroom.invoice_terms" class="mb-6 border-t border-dashed border-slate-300 pt-3 text-xs text-slate-600 whitespace-pre-line">
-            <strong class="block uppercase tracking-wide text-slate-500 mb-1">Terms &amp; Conditions</strong>
-            {{ showroom.invoice_terms }}
-        </p>
-
-        <div class="mt-10 flex justify-between text-xs">
-            <div class="w-40 border-t pt-1 text-center">Seller Signature</div>
-            <div class="w-40 border-t pt-1 text-center">Authorized Signature</div>
-        </div>
-
-        <div class="mt-6 text-center print:hidden">
-            <button type="button" class="rounded bg-slate-900 px-4 py-2 text-sm text-white" @click="printDoc">Print Invoice</button>
-        </div>
-    </div>
+        <p v-if="printError" class="mb-3 text-sm text-red-600" role="alert">{{ printError }}</p>
+        <div ref="source"><TransactionReceipt :showroom="showroom" :receipt="receipt" /></div>
+    </main>
 </template>
+
+<style>
+@page { size: A4; margin: 0; }
+@media print {
+    html, body { background: white !important; }
+    .receipt-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+}
+</style>

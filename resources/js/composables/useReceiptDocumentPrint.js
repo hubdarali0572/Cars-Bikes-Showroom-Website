@@ -40,18 +40,26 @@ export function paymentReceiptDocument(kind, data, t) {
     return {
         showroom: data.showroom,
         receipt: {
+            termsType: purchase ? "purchase" : "sale",
+            heading: "Payment Receipt",
             invoiceNumber: transaction.invoice_number,
             invoiceDate: purchase ? transaction.purchased_at_display : transaction.sold_at_display,
-            partyLabel: t(purchase ? "purchases.supplier" : "sales.customer"),
+            partyLabel: purchase ? "Supplier Details" : "Customer Details",
             party: {
                 name: purchase ? transaction.supplier : transaction.customer,
                 phone: purchase ? transaction.supplier_phone : transaction.customer_phone,
-                address: purchase ? transaction.supplier_address : null,
+                address: purchase ? transaction.supplier_address : transaction.customer_address,
             },
             vehicle: {
                 title: transaction.vehicle,
+                brand: transaction.vehicle_brand,
+                model: transaction.vehicle_model,
                 registration_number: purchase ? transaction.vehicle_registration : transaction.registration_number,
-                year: transaction.vehicle_year,
+                year: purchase ? transaction.vehicle_year : transaction.vehicle_year,
+                color: transaction.vehicle_color,
+                chassis_number: transaction.vehicle_chassis_number,
+                engine_number: transaction.vehicle_engine_number,
+                image_url: transaction.vehicle_image,
             },
             total: transaction.total_amount,
             payment: {
@@ -78,11 +86,13 @@ export function invoiceReceiptDocument(kind, transaction, showroom, t) {
     return {
         showroom,
         receipt: {
+            termsType: purchase ? "purchase" : "sale",
+            heading: purchase ? "Purchase Receipt" : "Sale Receipt",
             invoiceNumber: transaction.invoice_number,
             invoiceDate: purchase
                 ? transaction.purchased_at_display || transaction.purchased_at
                 : transaction.sold_at_display || transaction.sold_at,
-            partyLabel: t(purchase ? "purchases.supplier" : "sales.customer"),
+            partyLabel: purchase ? "Supplier Details" : "Customer Details",
             party: transaction.party,
             vehicle: transaction.vehicle,
             invoiceAmounts: amounts.filter(([, value]) => value != null).map(([label, value]) => ({ label: t(label), value })),
@@ -90,6 +100,7 @@ export function invoiceReceiptDocument(kind, transaction, showroom, t) {
             paid: transaction.paid_amount,
             remaining: transaction.due_amount,
             notes: transaction.notes,
+            paymentMethod: transaction.payment_method ? t(`purchases.methods.${transaction.payment_method}`) : "",
         },
     };
 }

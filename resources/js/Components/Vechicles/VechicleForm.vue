@@ -48,6 +48,46 @@ const SPEC_FIELDS = [
     ...CAR_ONLY_FIELDS, ...BIKE_ONLY_FIELDS,
 ];
 
+/* Multiple colours are stored as a comma-separated string in the single `color` field. */
+const COLOR_PRESETS = [
+    { name: "Red", hex: "#dc2626" },
+    { name: "Black", hex: "#111827" },
+    { name: "Blue", hex: "#2563eb" },
+    { name: "White", hex: "#f8fafc" },
+    { name: "Silver", hex: "#cbd5e1" },
+    { name: "Grey", hex: "#6b7280" },
+    { name: "Green", hex: "#16a34a" },
+    { name: "Yellow", hex: "#eab308" },
+    { name: "Orange", hex: "#f97316" },
+    { name: "Maroon", hex: "#7f1d1d" },
+    { name: "Gold", hex: "#d4af37" },
+    { name: "Brown", hex: "#78350f" },
+];
+const colorDraft = ref("");
+const selectedColors = computed(() =>
+    String(form.color || "")
+        .split(",")
+        .map((color) => color.trim())
+        .filter(Boolean),
+);
+const setSelectedColors = (list) => {
+    form.color = [...new Set(list.map((color) => String(color).trim()).filter(Boolean))].join(", ");
+};
+const colorSwatch = (name) =>
+    COLOR_PRESETS.find((preset) => preset.name.toLowerCase() === String(name).toLowerCase())?.hex || "#94a3b8";
+const removeColor = (name) => {
+    setSelectedColors(selectedColors.value.filter((color) => color.toLowerCase() !== name.toLowerCase()));
+};
+const addColorDraft = () => {
+    const parts = String(colorDraft.value || "")
+        .split(",")
+        .map((color) => color.trim())
+        .filter(Boolean);
+    if (!parts.length) return;
+    setSelectedColors([...selectedColors.value, ...parts]);
+    colorDraft.value = "";
+};
+
 const form = useForm({
     _method: "post",
     category_id: "",
@@ -302,6 +342,7 @@ const fillForm = (item) => {
     form.clearErrors();
     isFormInitializing.value = true;
     form._method = "put";
+    colorDraft.value = "";
 
     form.category_id = item?.category_id ?? "";
     form.brand_id = item?.brand_id ?? "";
@@ -358,6 +399,7 @@ onUnmounted(() => {
 });
 
 const submit = () => {
+    addColorDraft();
     form.transform((data) => {
         const payload = {
             ...data,
@@ -484,7 +526,36 @@ const totalGalleryCount = computed(() => existingGallery.value.length + newGalle
 
                     <div class="flex flex-col md:col-span-3">
                         <InputLabel for="vehicle-color" :value="t('vehicles.color')" class="theme-form-label" />
-                        <input id="vehicle-color" v-model="form.color" type="text" class="theme-form-input" />
+                        <input
+                            id="vehicle-color"
+                            v-model="colorDraft"
+                            type="text"
+                            class="theme-form-input"
+                            :placeholder="tx('vehicles.color_placeholder', 'Type colours e.g. Red, Black, Blue')"
+                            @keydown.enter.prevent="addColorDraft"
+                            @blur="addColorDraft"
+                        />
+                        <div v-if="selectedColors.length" class="mt-1.5 flex flex-wrap gap-1.5">
+                            <span
+                                v-for="color in selectedColors"
+                                :key="color"
+                                class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                            >
+                                <span
+                                    class="h-2.5 w-2.5 rounded-full border border-slate-300"
+                                    :style="{ backgroundColor: colorSwatch(color) }"
+                                ></span>
+                                {{ color }}
+                                <button
+                                    type="button"
+                                    class="ml-0.5 text-slate-400 hover:text-red-600"
+                                    :aria-label="`Remove ${color}`"
+                                    @click="removeColor(color)"
+                                >
+                                    ×
+                                </button>
+                            </span>
+                        </div>
                         <InputError :message="form.errors.color" class="mt-1.5" />
                     </div>
 

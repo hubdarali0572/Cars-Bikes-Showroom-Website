@@ -14,11 +14,23 @@ const { t } = useI18n();
 const { source, printing, printError, printDocument } = useReceiptDocumentPrint();
 const printPage = () => printDocument({});
 const receipt = computed(() => ({
+    termsType: "sale",
+    heading: "Payment Receipt",
     invoiceNumber: props.sale.invoice_number,
     invoiceDate: props.sale.sold_at_display || props.sale.sold_at,
-    partyLabel: t("sales.customer"),
-    party: { name: props.sale.customer, phone: props.sale.customer_phone },
-    vehicle: { title: props.sale.vehicle, registration_number: props.sale.registration_number },
+    partyLabel: "Customer Details",
+    party: { name: props.sale.customer, phone: props.sale.customer_phone, address: props.sale.customer_address },
+    vehicle: {
+        title: props.sale.vehicle,
+        brand: props.sale.vehicle_brand,
+        model: props.sale.vehicle_model,
+        registration_number: props.sale.registration_number,
+        year: props.sale.vehicle_year,
+        color: props.sale.vehicle_color,
+        chassis_number: props.sale.vehicle_chassis_number,
+        engine_number: props.sale.vehicle_engine_number,
+        image_url: props.sale.vehicle_image,
+    },
     total: props.sale.total_amount,
     payment: {
         number: props.payment.payment_number,
@@ -47,7 +59,7 @@ const receipt = computed(() => ({
 </template>
 
 <style>
-@page { size: A4; margin: 12mm; }
+@page { size: A4; margin: 0; }
 @media print {
     html, body { background: white !important; }
     .receipt-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }

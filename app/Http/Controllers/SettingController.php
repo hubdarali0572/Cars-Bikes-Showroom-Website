@@ -41,6 +41,9 @@ class SettingController extends Controller
             'job_prefix' => ['required', 'string', 'max:12'],
             'default_booking_expiry_days' => ['required', 'integer', 'min:1', 'max:90'],
             'invoice_terms' => ['nullable', 'string', 'max:5000'],
+            'purchase_terms' => ['nullable', 'string', 'max:5000'],
+            'sale_terms' => ['nullable', 'string', 'max:5000'],
+            'booking_terms' => ['nullable', 'string', 'max:5000'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
         ]);
 

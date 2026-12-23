@@ -383,6 +383,10 @@ class PurchaseController extends Controller implements HasMiddleware
                 'vehicle_brand' => $purchase->vehicle?->brand?->name,
                 'vehicle_model' => $purchase->vehicle?->model?->name,
                 'vehicle_year' => $purchase->vehicle?->year,
+                'vehicle_color' => $purchase->vehicle?->color,
+                'vehicle_chassis_number' => $purchase->vehicle?->chassis_number,
+                'vehicle_engine_number' => $purchase->vehicle?->engine_number,
+                'vehicle_image' => $purchase->vehicle?->image_url,
                 'total_amount' => $purchase->total_amount,
                 'paid_amount' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
                 'due_amount' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
@@ -493,11 +497,14 @@ class PurchaseController extends Controller implements HasMiddleware
             'paid_amount' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
             'due_amount' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
             'notes' => $purchase->notes,
+            'payment_method' => $purchase->relationLoaded('payments') ? ($purchase->payments->first()?->method ?? null) : null,
             'has_attachment' => (bool) $purchase->attachment_path,
             'party' => $purchase->party ? [
                 'id' => $purchase->party->id,
                 'name' => $purchase->party->name,
                 'phone' => $purchase->party->phone,
+                'cnic' => $purchase->party->cnic,
+                'address' => $purchase->party->address,
             ] : null,
             'vehicle' => $purchase->vehicle ? [
                 'id' => $purchase->vehicle->id,
@@ -507,6 +514,10 @@ class PurchaseController extends Controller implements HasMiddleware
                 'category' => $purchase->vehicle->category?->name,
                 'brand' => $purchase->vehicle->brand?->name,
                 'model' => $purchase->vehicle->model?->name,
+                'color' => $purchase->vehicle->color,
+                'chassis_number' => $purchase->vehicle->chassis_number,
+                'engine_number' => $purchase->vehicle->engine_number,
+                'image_url' => $purchase->vehicle->image_url,
             ] : null,
         ];
 
