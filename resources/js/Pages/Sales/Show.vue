@@ -333,20 +333,40 @@ const issueRefund = () => {
         </div>
 
         <section v-if="sale.vehicle_cost !== undefined" class="theme-table-card mt-4 print:hidden">
-            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.cost_and_profit") }}</h2></div>
-            <div class="grid gap-3 p-4 text-sm sm:grid-cols-2">
-                <p><span class="theme-text-muted">{{ t("sales.vehicle_cost") }}:</span> <strong>{{ sale.vehicle_cost === null ? "-" : formatMoney(sale.vehicle_cost) }}</strong></p>
-                <p><span class="theme-text-muted">{{ t("sales.vehicle_expenses") }}:</span> <strong>{{ formatMoney(sale.vehicle_expenses) }}</strong></p>
-                <p><span class="theme-text-muted">{{ t("sales.gross_profit") }}:</span> <strong>{{ sale.profit === null ? "-" : formatMoney(sale.profit) }}</strong></p>
+            <div class="sale-section-head">
+                <div class="min-w-0">
+                    <h2>{{ t("sales.cost_and_profit") }}</h2>
+                    <p v-if="sale.cost_source">{{ t(`sales.cost_source_${sale.cost_source}`) }}</p>
+                    <p v-else>{{ t("sales.profit_unavailable") }}</p>
+                </div>
+            </div>
+            <div class="sale-detail-grid">
+                <div class="sale-detail-item">
+                    <span class="sale-detail-label">{{ t("sales.vehicle_cost") }}</span>
+                    <strong class="sale-detail-value tabular-nums">{{ sale.vehicle_cost === null ? "-" : formatMoney(sale.vehicle_cost) }}</strong>
+                </div>
+                <div class="sale-detail-item">
+                    <span class="sale-detail-label">{{ t("sales.vehicle_expenses") }}</span>
+                    <strong class="sale-detail-value tabular-nums">{{ formatMoney(sale.vehicle_expenses) }}</strong>
+                </div>
+                <div class="sale-detail-item">
+                    <span class="sale-detail-label">{{ t("sales.gross_profit") }}</span>
+                    <strong
+                        class="sale-detail-value sale-profit-badge tabular-nums"
+                        :class="sale.profit === null ? 'is-neutral' : (sale.profit < 0 ? 'is-loss' : 'is-profit')"
+                    >{{ sale.profit === null ? "-" : formatMoney(sale.profit) }}</strong>
+                </div>
             </div>
         </section>
 
         <section v-if="canCancel && sale.status === 'completed'" class="theme-form-card mt-4 print:hidden">
-            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.cancel_sale") }}</h2></div>
-            <form class="theme-form-body space-y-3" @submit.prevent="cancelSale">
-                <p class="text-sm text-amber-700">{{ t("sales.cancel_warning") }}</p>
-                <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/50">
-                    {{ t("sales.refundable_balance") }}: <strong>{{ formatMoney(refundableBalance) }}</strong>
+            <div class="sale-section-head">
+                <div class="min-w-0"><h2>{{ t("sales.cancel_sale") }}</h2><p>{{ t("sales.cancel_warning") }}</p></div>
+            </div>
+            <form class="sale-form-body space-y-3" @submit.prevent="cancelSale">
+                <div class="sale-balance-strip">
+                    <span>{{ t("sales.refundable_balance") }}</span>
+                    <strong class="tabular-nums">{{ formatMoney(refundableBalance) }}</strong>
                 </div>
                 <div v-if="refundableBalance > 0" class="grid gap-3 sm:grid-cols-2">
                     <div>
@@ -368,13 +388,20 @@ const issueRefund = () => {
                         <InputError :message="cancelForm.errors.refund_method" class="mt-1" />
                     </div>
                 </div>
-                <div><label class="theme-form-label">{{ t("sales.cancel_reason") }}</label><textarea v-model="cancelForm.reason" rows="2" class="theme-form-input w-full" required></textarea><InputError :message="cancelForm.errors.reason || cancelForm.errors.sale" /></div>
-                <div class="flex justify-end"><button type="submit" class="theme-btn-danger" :disabled="cancelForm.processing">{{ t("sales.confirm_cancel") }}</button></div>
+                <div><label for="sale-cancel-reason" class="theme-form-label">{{ t("sales.cancel_reason") }}</label><textarea id="sale-cancel-reason" v-model="cancelForm.reason" rows="2" class="theme-form-input w-full" required></textarea><InputError :message="cancelForm.errors.reason || cancelForm.errors.sale" /></div>
+                <div class="flex justify-end">
+                    <button type="submit" class="theme-btn-danger" :disabled="cancelForm.processing">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        {{ t("sales.confirm_cancel") }}
+                    </button>
+                </div>
             </form>
         </section>
 
         <section v-if="canIssueRefund" class="theme-form-card mt-4 print:hidden">
-            <div class="theme-form-section-header"><h2 class="theme-form-section-title">{{ t("sales.issue_refund") }}</h2></div>
+            <div class="sale-section-head">
+                <div class="min-w-0"><h2>{{ t("sales.issue_refund") }}</h2><p>{{ t("sales.refundable_balance") }}: {{ formatMoney(refundableBalance) }}</p></div>
+            </div>
             <form class="theme-form-body grid gap-3 sm:grid-cols-2" @submit.prevent="issueRefund">
                 <div class="sm:col-span-2 text-sm">
                     {{ t("sales.refundable_balance") }}: <strong class="text-amber-700 dark:text-amber-300">{{ formatMoney(refundableBalance) }}</strong>
@@ -489,4 +516,118 @@ const issueRefund = () => {
 
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.sale-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-badge-bg);
+}
+.sale-section-head h2 {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-heading);
+}
+.sale-section-head p {
+    margin: 0.1rem 0 0;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+}
+.sale-category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+.sale-category-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.sale-category-tab:hover,
+.sale-category-tab.active {
+    border-color: var(--color-info-text);
+    color: var(--color-heading);
+}
+.sale-category-tab.active { background: var(--color-accent-soft); }
+.sale-category-tab em {
+    font-style: normal;
+    font-size: 0.65rem;
+    padding: 0 0.3rem;
+    border-radius: 9999px;
+    background: var(--color-badge-bg);
+    color: var(--color-text-muted);
+}
+.sale-category-tab.active em { background: var(--color-info-text); color: #fff; }
+.sale-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+.sale-empty {
+    padding: 2rem 0.75rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+.sale-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.sale-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.65rem 0.75rem;
+    border-inline-end: 1px solid var(--color-border);
+}
+.sale-detail-item:last-child { border-inline-end: 0; }
+.sale-detail-label { font-size: 0.7rem; color: var(--color-text-muted); }
+.sale-detail-value { font-size: 0.875rem; font-weight: 700; color: var(--color-heading); }
+.sale-profit-badge {
+    align-self: flex-start;
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+}
+.sale-profit-badge.is-profit { color: #0f7a55; background: rgba(15, 122, 85, 0.1); }
+.sale-profit-badge.is-loss { color: #e0533d; background: rgba(224, 83, 61, 0.1); }
+.sale-profit-badge.is-neutral { color: var(--color-text-muted); background: var(--color-badge-bg); }
+.sale-form-body { padding: 0.75rem; }
+.sale-balance-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-badge-bg);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+.sale-balance-strip strong { font-size: 0.8125rem; color: var(--color-heading); }
+.sale-payments-table .theme-table-header-cell { padding: 0.45rem 0.65rem; font-size: 0.7rem; }
+.sale-payments-table .theme-table-cell { padding: 0.3rem 0.65rem; font-size: 0.75rem; }
+@media (max-width: 640px) {
+    .sale-section-head { align-items: flex-start; flex-direction: column; }
+}
+</style>
 
