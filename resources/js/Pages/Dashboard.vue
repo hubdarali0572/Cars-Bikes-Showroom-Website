@@ -121,7 +121,6 @@ const applyFilters = () => {
     });
 };
 
-const kpis = computed(() => props.analytics.kpis || {});
 const metrics = computed(() => props.analytics.metrics || {});
 const chartRows = computed(() => props.analytics.chart?.[chartView.value] || []);
 const stock = computed(() => props.analytics.stock || { total: 0, items: [] });
@@ -135,56 +134,42 @@ const changeLabel = (change) => {
     return `${value > 0 ? "+" : ""}${value}%`;
 };
 
-const kpiCards = computed(() => [
-    {
-        key: "revenue",
-        icon: "M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 1 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z",
-        title: label("dashboard.kpi_revenue", "Total Revenue (Income)"),
-        value: formatMoney(kpis.value.revenue?.value),
+const cardIcons = {
+    money: "M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 1 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z",
+    profit: "M3 3.75v16.5h18M6 15l3.5-3.5 3 2.5L18 8",
+    calendar: "M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5",
+    check: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+};
+
+const cardIconByKey = {
+    total_revenue: "money",
+    net_profit: "profit",
+    vehicle_sales: "money",
+    active_booking_advances: "calendar",
+    converted_bookings: "check",
+    cancelled_bookings: "calendar",
+    total_refunds_paid: "money",
+    retained_cancellation_income: "profit",
+    workshop_revenue: "money",
+    workshop_gross_profit: "profit",
+    total_expenses: "money",
+    customer_receivables: "money",
+};
+
+const financialCards = computed(() =>
+    (props.analytics.financial_cards || []).map((card) => ({
+        key: card.key,
+        icon: cardIcons[cardIconByKey[card.key] || "money"],
+        title: label(`dashboard.card_${card.key}`, card.title),
+        tooltip: label(`dashboard.tooltip_${card.key}`, card.tooltip),
+        value: formatMoney(card.value),
         hint: [
-            `${label("dashboard.period_weekly", "Weekly")}: ${compactMoney(kpis.value.revenue?.periods?.weekly)}`,
-            `${label("dashboard.period_monthly", "Monthly")}: ${compactMoney(kpis.value.revenue?.periods?.monthly)}`,
-            `${label("dashboard.period_yearly", "Yearly")}: ${compactMoney(kpis.value.revenue?.periods?.yearly)}`,
-        ].join("  |  "),
-        change: kpis.value.revenue?.change,
-    },
-    {
-        key: "sold",
-        icon: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
-        title: label("dashboard.kpi_sold", "Total Vehicles Sold"),
-        value: `${kpis.value.sold?.value ?? 0} ${label("dashboard.sold_suffix", "Sold")}`,
-        hint: [
-            `${label("dashboard.period_weekly", "Weekly")}: ${kpis.value.sold?.periods?.weekly ?? 0}`,
-            `${label("dashboard.period_monthly", "Monthly")}: ${kpis.value.sold?.periods?.monthly ?? 0}`,
-            `${label("dashboard.period_yearly", "Yearly")}: ${kpis.value.sold?.periods?.yearly ?? 0} ${label("dashboard.sold_suffix", "sold")}`,
-        ].join("  |  "),
-        change: kpis.value.sold?.change,
-    },
-    {
-        key: "profit",
-        icon: "M3 3.75v16.5h18M6 15l3.5-3.5 3 2.5L18 8",
-        title: label("dashboard.kpi_profit", "Net Profit & Earnings"),
-        value: formatMoney(kpis.value.profit?.value),
-        hint: [
-            `${label("dashboard.period_weekly", "Weekly")}: ${compactMoney(kpis.value.profit?.periods?.weekly)}`,
-            `${label("dashboard.period_monthly", "Monthly")}: ${compactMoney(kpis.value.profit?.periods?.monthly)}`,
-            `${label("dashboard.period_yearly", "Yearly")}: ${compactMoney(kpis.value.profit?.periods?.yearly)}`,
-        ].join("  |  "),
-        change: kpis.value.profit?.change,
-    },
-    {
-        key: "bookings",
-        icon: "M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5",
-        title: label("dashboard.kpi_bookings", "Total Active Bookings"),
-        value: `${(kpis.value.bookings?.value ?? 0)} ${(kpis.value.bookings?.value ?? 0) === 1 ? label("dashboard.booking_suffix", "Booking") : label("dashboard.bookings_suffix", "Bookings")}`,
-        hint: [
-            `${label("dashboard.period_weekly", "Weekly")}: ${kpis.value.bookings?.periods?.weekly ?? 0}`,
-            `${label("dashboard.period_monthly", "Monthly")}: ${kpis.value.bookings?.periods?.monthly ?? 0}`,
-            `${label("dashboard.period_yearly", "Yearly")}: ${kpis.value.bookings?.periods?.yearly ?? 0}`,
-        ].join("  |  "),
-        change: kpis.value.bookings?.change,
-    },
-]);
+            `${label("dashboard.card_transactions", "Transactions")}: ${card.count ?? 0}`,
+            `${label("dashboard.card_previous", "Previous")}: ${formatMoney(card.previous)}`,
+        ].join("  ·  "),
+        change: card.change,
+    })),
+);
 
 const niceStep = (value) => {
     if (value <= 0) return 1;
@@ -381,7 +366,12 @@ const dealStatusLabel = (status) => {
             </header>
 
             <section class="kpi-grid" :aria-label="t('dashboard.financial_statistics')">
-                <article v-for="card in kpiCards" :key="card.key" class="dashboard-card kpi-card">
+                <article
+                    v-for="card in financialCards"
+                    :key="card.key"
+                    class="dashboard-card kpi-card"
+                    :title="card.tooltip"
+                >
                     <div class="kpi-top">
                         <span class="kpi-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -599,7 +589,8 @@ const dealStatusLabel = (status) => {
                                     <th class="text-end">{{ label("dashboard.total_deal", "Total Deal") }}</th>
                                     <th class="text-end">{{ label("dashboard.advance_paid", "Advance Paid") }}</th>
                                     <th class="text-end">{{ label("dashboard.remaining_balance", "Remaining Balance") }}</th>
-                                    <th>{{ label("dashboard.booking_date", "Booking Date") }}</th>
+                                    <th class="text-end">{{ label("dashboard.vehicle_profit_loss", "Profit / Loss") }}</th>
+                                    <!-- <th>{{ label("dashboard.booking_date", "Booking Date") }}</th> -->
                                     <th>{{ label("dashboard.status", "Status") }}</th>
                                 </tr>
                             </thead>
@@ -610,11 +601,24 @@ const dealStatusLabel = (status) => {
                                     <td class="text-end tabular-nums">{{ formatMoney(deal.total_deal) }}</td>
                                     <td class="text-end tabular-nums">{{ formatMoney(deal.advance_paid) }}</td>
                                     <td class="text-end tabular-nums">{{ formatMoney(deal.remaining_balance) }}</td>
-                                    <td class="tabular-nums">{{ formatShortDate(deal.date) }}</td>
+                                    <td class="text-end">
+                                        <span
+                                            class="profit-badge"
+                                            :class="`is-${deal.profit_kind || 'pending'}`"
+                                            :title="deal.profit_note"
+                                        >
+                                            <template v-if="deal.profit_kind === 'profit' || deal.profit_kind === 'loss' || deal.profit_kind === 'break_even'">
+                                                {{ deal.profit_kind === 'profit' ? "Profit" : deal.profit_kind === 'loss' ? "Loss" : "Break Even" }}
+                                                {{ deal.profit_display }}
+                                            </template>
+                                            <template v-else>Pending</template>
+                                        </span>
+                                    </td>
+                                    <!-- <td class="tabular-nums">{{ formatShortDate(deal.date) }}</td> -->
                                     <td><span class="status-chip" :class="`is-${deal.status}`">{{ dealStatusLabel(deal.status) }}</span></td>
                                 </tr>
                                 <tr v-if="!recentDeals.length">
-                                    <td colspan="7" class="empty-state">{{ label("dashboard.no_recent_deals", "No sales or bookings recorded in this period.") }}</td>
+                                    <td colspan="8" class="empty-state">{{ label("dashboard.no_recent_deals", "No sales or bookings recorded in this period.") }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -658,23 +662,20 @@ const dealStatusLabel = (status) => {
     --soft: var(--color-badge-bg);
     --bar: color-mix(in srgb, var(--accent) 30%, var(--surface));
     --bar-hover: color-mix(in srgb, var(--accent) 52%, var(--surface));
-
     padding: 0;
     color: var(--color-text);
     transition: opacity 140ms ease;
 }
-
-.dashboard-page.is-loading {
-    opacity: 0.65;
-}
-
+ 
+.dashboard-page.is-loading { opacity: 0.65; }
+ 
 .dashboard-card {
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--surface);
     box-shadow: var(--shadow-card);
 }
-
+ 
 /* ---------- Heading + filter bar ---------- */
 .dashboard-heading {
     display: flex;
@@ -685,7 +686,7 @@ const dealStatusLabel = (status) => {
     padding-bottom: 0.6rem;
     border-bottom: 1px solid var(--line);
 }
-
+ 
 .dashboard-heading h2 {
     margin: 0;
     color: var(--ink);
@@ -693,20 +694,20 @@ const dealStatusLabel = (status) => {
     font-weight: 700;
     letter-spacing: -0.02em;
 }
-
+ 
 .dashboard-heading p {
     margin: 0.2rem 0 0;
     font-size: 0.78rem;
     color: var(--muted);
 }
-
+ 
 .dashboard-controls {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.45rem;
 }
-
+ 
 .period-tabs,
 .segmented-toggle {
     display: inline-flex;
@@ -716,7 +717,7 @@ const dealStatusLabel = (status) => {
     border-radius: 6px;
     background: var(--soft);
 }
-
+ 
 .period-tab,
 .segmented-toggle button {
     border: 0;
@@ -729,29 +730,25 @@ const dealStatusLabel = (status) => {
     transition: background 150ms ease, color 150ms ease;
     white-space: nowrap;
 }
-
+ 
 .period-tab + .period-tab,
-.segmented-toggle button + button {
-    border-left: 1px solid var(--line);
-}
-
+.segmented-toggle button + button { border-left: 1px solid var(--line); }
+ 
 .period-tab:hover,
-.segmented-toggle button:hover {
-    color: var(--ink);
-}
-
+.segmented-toggle button:hover { color: var(--ink); }
+ 
 .period-tab.is-active,
 .segmented-toggle button.is-active {
     background: var(--accent);
     color: #ffffff;
 }
-
+ 
 .period-picker {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
 }
-
+ 
 .period-input {
     width: auto;
     min-height: 1.85rem;
@@ -759,16 +756,14 @@ const dealStatusLabel = (status) => {
     padding: 0.15rem 0.4rem;
     font-size: 0.72rem;
 }
-
-.period-year {
-    width: 5rem;
-}
-
+ 
+.period-year { width: 5rem; }
+ 
 .period-separator {
     color: var(--muted);
     font-size: 0.75rem;
 }
-
+ 
 .date-range-chip {
     display: inline-flex;
     align-items: center;
@@ -781,14 +776,14 @@ const dealStatusLabel = (status) => {
     font-weight: 600;
     white-space: nowrap;
 }
-
+ 
 .header-actions {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
     margin-inline-start: auto;
 }
-
+ 
 .header-action-btn {
     display: inline-flex;
     align-items: center;
@@ -803,44 +798,45 @@ const dealStatusLabel = (status) => {
     white-space: nowrap;
     transition: filter 150ms ease, transform 150ms ease;
 }
-
+ 
 .header-action-btn.is-primary {
     background: var(--primary);
     border-color: var(--primary);
 }
-
+ 
 .header-action-btn.is-accent {
     background: var(--surface);
     color: var(--accent);
 }
-
+ 
 .header-action-btn:hover {
     filter: brightness(0.92);
     transform: translateY(-1px);
 }
-
-/* ---------- KPI row ---------- */
+ 
+/* ---------- KPI row: 5 cards ---------- */
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.65rem;
     margin-top: 0.7rem;
 }
-
+ 
 .kpi-card {
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
     padding: 0.7rem 0.8rem;
+    min-width: 0;
     min-height: 108px;
 }
-
+ 
 .kpi-top {
     display: flex;
     align-items: center;
     gap: 0.55rem;
 }
-
+ 
 .kpi-icon {
     display: grid;
     width: 1.9rem;
@@ -851,19 +847,19 @@ const dealStatusLabel = (status) => {
     background: var(--accent);
     color: #ffffff;
 }
-
+ 
 .kpi-icon svg {
     width: 1rem;
     height: 1rem;
     stroke-width: 1.8;
 }
-
+ 
 .kpi-copy {
     min-width: 0;
     display: grid;
     gap: 0.1rem;
 }
-
+ 
 .kpi-label {
     color: var(--muted);
     font-size: 0.7rem;
@@ -872,7 +868,7 @@ const dealStatusLabel = (status) => {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
+ 
 .kpi-value {
     color: var(--accent);
     font-size: 1.22rem;
@@ -881,24 +877,24 @@ const dealStatusLabel = (status) => {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-
+ 
 .kpi-subtitle {
     margin: 0.15rem 0 0;
     color: var(--muted);
     font-size: 0.64rem;
     line-height: 1.35;
 }
-
+ 
 .kpi-change {
     margin: auto 0 0;
     color: var(--muted);
     font-size: 0.65rem;
     font-weight: 600;
 }
-
+ 
 .kpi-change.is-positive { color: var(--color-success-text); }
 .kpi-change.is-negative { color: var(--danger); }
-
+ 
 /* ---------- Mid row ---------- */
 .dashboard-mid-grid {
     display: grid;
@@ -907,7 +903,7 @@ const dealStatusLabel = (status) => {
     margin-top: 0.65rem;
     align-items: stretch;
 }
-
+ 
 .dashboard-bottom-grid {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
@@ -915,12 +911,12 @@ const dealStatusLabel = (status) => {
     margin-top: 0.65rem;
     align-items: stretch;
 }
-
+ 
 .panel-card {
     min-width: 0;
     overflow: hidden;
 }
-
+ 
 .panel-head {
     display: flex;
     align-items: center;
@@ -930,57 +926,53 @@ const dealStatusLabel = (status) => {
     border-bottom: 1px solid var(--line);
     background: var(--soft);
 }
-
+ 
 .panel-head h3 {
     margin: 0;
     color: var(--ink);
     font-size: 0.86rem;
     font-weight: 700;
 }
-
+ 
 .panel-hint {
     color: var(--muted);
     font-size: 0.68rem;
     white-space: nowrap;
 }
-
+ 
 .trend-body {
     display: flex;
     flex-direction: column;
     padding: 0.55rem 0.7rem 0.6rem;
 }
-
-.chart-wrap {
-    width: 100%;
-}
-
+ 
+.chart-wrap { width: 100%; }
+ 
 .trend-svg {
     display: block;
     width: 100%;
     height: auto;
 }
-
+ 
 .chart-grid line {
     stroke: var(--line);
     stroke-width: 1;
     stroke-dasharray: 3 3;
 }
-
+ 
 .chart-grid text,
 .chart-x-labels text {
     fill: var(--muted);
     font-size: 9px;
 }
-
+ 
 .chart-bars rect {
     fill: var(--bar);
     transition: fill 150ms ease;
 }
-
-.chart-bars rect:hover {
-    fill: var(--bar-hover);
-}
-
+ 
+.chart-bars rect:hover { fill: var(--bar-hover); }
+ 
 .chart-line-income {
     fill: none;
     stroke: var(--accent);
@@ -988,7 +980,7 @@ const dealStatusLabel = (status) => {
     stroke-linejoin: round;
     stroke-linecap: round;
 }
-
+ 
 .chart-line-expenses {
     fill: none;
     stroke: var(--danger);
@@ -996,23 +988,21 @@ const dealStatusLabel = (status) => {
     stroke-dasharray: 5 4;
     stroke-linejoin: round;
 }
-
+ 
 .chart-dots circle {
     fill: var(--surface);
     stroke: var(--accent);
     stroke-width: 2;
 }
-
-.chart-peak rect {
-    fill: var(--primary);
-}
-
+ 
+.chart-peak rect { fill: var(--primary); }
+ 
 .chart-peak text {
     fill: #ffffff;
     font-size: 8.5px;
     font-weight: 700;
 }
-
+ 
 .trend-legend {
     display: flex;
     flex-wrap: wrap;
@@ -1024,7 +1014,7 @@ const dealStatusLabel = (status) => {
     font-size: 0.68rem;
     color: var(--muted);
 }
-
+ 
 .legend-item,
 .legend-stat {
     display: inline-flex;
@@ -1032,29 +1022,27 @@ const dealStatusLabel = (status) => {
     gap: 0.3rem;
     white-space: nowrap;
 }
-
+ 
 .legend-stat strong {
     color: var(--ink);
     font-weight: 700;
 }
-
+ 
 .legend-bar {
     width: 10px;
     height: 10px;
     border-radius: 2px;
     background: var(--bar-hover);
 }
-
+ 
 .legend-line {
     width: 14px;
     height: 2px;
     background: var(--accent);
 }
-
-.legend-line.is-expense {
-    background: var(--danger);
-}
-
+ 
+.legend-line.is-expense { background: var(--danger); }
+ 
 .legend-dot {
     width: 8px;
     height: 8px;
@@ -1062,54 +1050,52 @@ const dealStatusLabel = (status) => {
     background: var(--surface);
     border: 2px solid var(--accent);
 }
-
+ 
 /* ---------- Stock donut + income sources ---------- */
-.stock-body {
-    padding: 0.55rem 0.7rem 0.65rem;
-}
-
+.stock-body { padding: 0.55rem 0.7rem 0.65rem; }
+ 
 .stock-donut-wrap {
     display: flex;
     align-items: center;
     gap: 0.65rem;
 }
-
+ 
 .stock-donut {
     width: 108px;
     height: 108px;
     flex: 0 0 108px;
 }
-
+ 
 .donut-track {
     fill: none;
     stroke: var(--soft);
     stroke-width: 15;
 }
-
+ 
 .donut-segment {
     fill: none;
     stroke-width: 15;
     transform: rotate(-90deg);
     transform-origin: 60px 60px;
 }
-
+ 
 .donut-segment.is-info { stroke: var(--accent); }
 .donut-segment.is-primary { stroke: var(--primary); }
 .donut-segment.is-warning { stroke: var(--warning); }
-
+ 
 .donut-total {
     fill: var(--ink);
     font-size: 17px;
     font-weight: 800;
 }
-
+ 
 .donut-caption {
     fill: var(--muted);
     font-size: 7px;
     font-weight: 600;
     text-transform: uppercase;
 }
-
+ 
 .stock-legend {
     display: grid;
     gap: 0.3rem;
@@ -1119,7 +1105,7 @@ const dealStatusLabel = (status) => {
     flex: 1;
     min-width: 0;
 }
-
+ 
 .stock-legend li {
     display: flex;
     align-items: center;
@@ -1127,59 +1113,55 @@ const dealStatusLabel = (status) => {
     font-size: 0.7rem;
     color: var(--muted);
 }
-
+ 
 .stock-swatch {
     width: 8px;
     height: 8px;
     border-radius: 2px;
     flex: 0 0 auto;
 }
-
+ 
 .stock-swatch.is-info { background: var(--accent); }
 .stock-swatch.is-primary { background: var(--primary); }
 .stock-swatch.is-warning { background: var(--warning); }
-
+ 
 .stock-name {
     flex: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
-.stock-name strong {
-    color: var(--ink);
-}
-
+ 
+.stock-name strong { color: var(--ink); }
+ 
 .stock-percent {
     color: var(--ink);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
-
+ 
 .income-sources {
     margin-top: 0.7rem;
     padding-top: 0.55rem;
     border-top: 1px solid var(--line);
 }
-
+ 
 .income-sources h4 {
     margin: 0 0 0.4rem;
     color: var(--ink);
     font-size: 0.76rem;
     font-weight: 700;
 }
-
-.source-row + .source-row {
-    margin-top: 0.35rem;
-}
-
+ 
+.source-row + .source-row { margin-top: 0.35rem; }
+ 
 .source-top {
     display: flex;
     align-items: baseline;
     gap: 0.4rem;
     font-size: 0.68rem;
 }
-
+ 
 .source-name {
     flex: 1;
     color: var(--muted);
@@ -1187,19 +1169,19 @@ const dealStatusLabel = (status) => {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
+ 
 .source-amount {
     color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
-
+ 
 .source-percent {
     color: var(--muted);
     font-size: 0.64rem;
     min-width: 2.4rem;
     text-align: right;
 }
-
+ 
 .source-track {
     height: 4px;
     margin-top: 0.15rem;
@@ -1207,28 +1189,26 @@ const dealStatusLabel = (status) => {
     background: var(--soft);
     overflow: hidden;
 }
-
+ 
 .source-fill {
     display: block;
     height: 100%;
     border-radius: 999px;
 }
-
+ 
 .source-fill.is-primary { background: var(--primary); }
 .source-fill.is-info { background: var(--accent); }
 .source-fill.is-warning { background: var(--warning); }
-
+ 
 /* ---------- Recent deals table + quick income ---------- */
-.table-wrap {
-    overflow-x: auto;
-}
-
+.table-wrap { overflow-x: auto; }
+ 
 .deals-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.7rem;
 }
-
+ 
 .deals-table th {
     padding: 0.45rem 0.6rem;
     background: var(--soft);
@@ -1239,26 +1219,26 @@ const dealStatusLabel = (status) => {
     text-align: left;
     white-space: nowrap;
 }
-
+ 
 .deals-table td {
     padding: 0.45rem 0.6rem;
     border-bottom: 1px solid var(--line);
     color: var(--color-text);
     white-space: nowrap;
 }
-
-.deals-table tr:last-child td {
-    border-bottom: 0;
-}
-
+ 
+.deals-table tr:last-child td { border-bottom: 0; }
+ 
 .cell-strong {
     color: var(--ink);
     font-weight: 600;
 }
-
-.text-end { text-align: right; }
+ 
+/* .deals-table prefix keeps right-aligned headings right-aligned */
+.text-end,
+.deals-table th.text-end { text-align: right; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
-
+ 
 .status-chip {
     display: inline-flex;
     padding: 0.1rem 0.45rem;
@@ -1269,30 +1249,58 @@ const dealStatusLabel = (status) => {
     font-weight: 700;
     text-transform: capitalize;
 }
-
+ 
 .status-chip.is-completed,
 .status-chip.is-converted {
     background: var(--color-success-bg);
     color: var(--color-success-text);
 }
-
+ 
 .status-chip.is-active {
     background: color-mix(in srgb, var(--accent) 15%, var(--surface));
     color: var(--accent);
 }
-
+ 
 .status-chip.is-cancelled,
 .status-chip.is-expired {
     background: var(--color-danger-bg);
     color: var(--danger);
 }
-
+ 
+.profit-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+ 
+.profit-badge.is-profit,
+.profit-badge.is-break_even {
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+ 
+.profit-badge.is-loss {
+    background: var(--color-danger-bg);
+    color: var(--danger);
+}
+ 
+.profit-badge.is-pending {
+    background: var(--soft);
+    color: var(--muted);
+}
+ 
 .quick-income-list {
     margin: 0;
     padding: 0;
     list-style: none;
 }
-
+ 
 .quick-income-list li {
     display: flex;
     align-items: center;
@@ -1301,15 +1309,11 @@ const dealStatusLabel = (status) => {
     padding: 0.75rem 0.8rem;
     font-size: 0.74rem;
 }
-
-.quick-income-list li + li {
-    border-top: 1px solid var(--line);
-}
-
-.quick-income-list span {
-    color: var(--muted);
-}
-
+ 
+.quick-income-list li + li { border-top: 1px solid var(--line); }
+ 
+.quick-income-list span { color: var(--muted); }
+ 
 .quick-income-list strong {
     color: var(--ink);
     font-size: 0.82rem;
@@ -1317,22 +1321,35 @@ const dealStatusLabel = (status) => {
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
-
+ 
 .empty-state {
     padding: 1rem;
     color: var(--muted);
     font-size: 0.76rem;
     text-align: center;
 }
-
+ 
+/* ---------- Responsive ---------- */
+@media (max-width: 1499.98px) {
+    .kpi-card { padding: 0.6rem; }
+    .kpi-top { gap: 0.4rem; }
+    .kpi-icon { width: 1.6rem; height: 1.6rem; }
+    .kpi-value { font-size: 1rem; }
+    .kpi-label { white-space: normal; line-height: 1.25; }
+}
+ 
 @media (max-width: 1199.98px) {
-    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dashboard-mid-grid,
     .dashboard-bottom-grid { grid-template-columns: 1fr; }
 }
-
+ 
 @media (max-width: 767.98px) {
-    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .header-actions { margin-inline-start: 0; }
+}
+ 
+@media (max-width: 479.98px) {
+    .kpi-grid { grid-template-columns: 1fr; }
 }
 </style>

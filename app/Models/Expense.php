@@ -18,6 +18,10 @@ class Expense extends Model
         'amount',
         'description',
         'attachment_path',
+        'status',
+        'voided_at',
+        'voided_by',
+        'void_reason',
     ];
 
     protected function casts(): array

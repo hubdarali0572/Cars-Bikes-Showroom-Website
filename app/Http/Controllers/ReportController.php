@@ -14,6 +14,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleStatusHistory;
 use App\Support\Money;
 use App\Support\Permissions;
+use App\Services\ReportDashboardService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -25,6 +26,7 @@ use Inertia\Inertia;
 class ReportController extends Controller
 {
     public const REPORT_TYPES = [
+        'overview',
         'stock',
         'purchases',
         'sales',
@@ -44,7 +46,7 @@ class ReportController extends Controller
         $this->authorize(Permissions::VIEW_FINANCIAL_REPORT);
 
         $filters = $this->validateFilters($request);
-        $reportType = $filters['report'] ?? 'stock';
+        $reportType = $filters['report'] ?? 'overview';
         $from = isset($filters['from'])
             ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
@@ -52,7 +54,13 @@ class ReportController extends Controller
             ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
 
-        $built = $this->buildReport($reportType, $filters, $from, $to);
+        $dashboard = $reportType === 'overview' ? app(ReportDashboardService::class)->build($filters) : null;
+        if ($reportType === 'overview' && $request->expectsJson()) {
+            return response()->json($dashboard);
+        }
+        $built = $reportType === 'overview'
+            ? ['columns' => [], 'rows' => collect(), 'totals' => []]
+            : $this->buildReport($reportType, $filters, $from, $to);
         $page = max(1, (int) $request->integer('page', 1));
         $perPage = 20;
         $rows = $built['rows'];
@@ -67,6 +75,8 @@ class ReportController extends Controller
         return Inertia::render('Reports/Index', [
             'reportTypes' => self::REPORT_TYPES,
             'report' => $reportType,
+            'dashboard' => $dashboard,
+            'vehicleCategories' => \App\Models\Category::orderBy('name')->get(['id', 'name']),
             'columns' => $built['columns'],
             'rows' => $paginated,
             'totals' => $built['totals'],
@@ -81,6 +91,9 @@ class ReportController extends Controller
                 'category_id' => $filters['category_id'] ?? '',
                 'method' => $filters['method'] ?? '',
                 'status' => $filters['status'] ?? '',
+                'period' => $filters['period'] ?? 'monthly',
+                'vehicle_category_id' => $filters['vehicle_category_id'] ?? '',
+                'booking_status' => $filters['booking_status'] ?? '',
             ],
             'vehicles' => Vehicle::withTrashed()->orderBy('title')->get(['id', 'title', 'registration_number']),
             'parties' => Party::orderBy('name')->get(['id', 'name']),
@@ -94,14 +107,16 @@ class ReportController extends Controller
         $this->authorize(Permissions::VIEW_FINANCIAL_REPORT);
 
         $filters = $this->validateFilters($request);
-        $reportType = $filters['report'] ?? 'stock';
+        $reportType = $filters['report'] ?? 'overview';
         $from = isset($filters['from'])
             ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
             : null;
         $to = isset($filters['to'])
             ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
             : null;
-        $built = $this->buildReport($reportType, $filters, $from, $to);
+        $built = $reportType === 'overview'
+            ? app(ReportDashboardService::class)->export($filters)
+            : $this->buildReport($reportType, $filters, $from, $to);
 
         $filename = 'report-'.$reportType.'-'.now(Setting::timezone())->format('Y-m-d-His').'.csv';
 
@@ -130,6 +145,9 @@ class ReportController extends Controller
             'category_id' => ['nullable', 'integer'],
             'method' => ['nullable', Rule::in(array_merge(Payment::METHODS, ['']))],
             'status' => ['nullable', 'string', 'max:30'],
+            'period' => ['nullable', Rule::in(['weekly', 'monthly', 'yearly', 'custom'])],
+            'vehicle_category_id' => ['nullable', 'integer'],
+            'booking_status' => ['nullable', Rule::in(['active', 'converted', 'expired', 'cancelled'])],
         ]);
     }
 
@@ -443,7 +461,7 @@ class ReportController extends Controller
                 ? Money::toMinorUnits($vehicle->purchase->total_amount)
                 : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
             $expenseMinor = $vehicle
-                ? $vehicle->expenses->where('category.type', 'vehicle')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
+                ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                 : 0;
             $costMinor = $purchaseMinor + $expenseMinor;
             $saleMinor = Money::toMinorUnits($sale->total_amount);
@@ -467,7 +485,7 @@ class ReportController extends Controller
                 ? Money::toMinorUnits($vehicle->purchase->total_amount)
                 : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
             $expenseMinor = $vehicle
-                ? $vehicle->expenses->where('category.type', 'vehicle')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
+                ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                 : 0;
             return $purchaseMinor + $expenseMinor;
         });
@@ -496,6 +514,7 @@ class ReportController extends Controller
             ->get();
         $generalExpenses = Expense::query()
             ->with('category')
+            ->where('status', '!=', 'voided')
             ->whereHas('category', fn (Builder $query) => $query->where('type', 'general'))
             ->when($from, fn (Builder $query) => $query->where('expense_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('expense_at', '<=', $to))
@@ -515,7 +534,7 @@ class ReportController extends Controller
                         ? Money::toMinorUnits($vehicle->purchase->total_amount)
                         : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
                     $expenseMinor = $vehicle
-                        ? $vehicle->expenses->where('category.type', 'vehicle')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
+                        ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                         : 0;
                     return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $expenseMinor;
                 });
@@ -531,7 +550,7 @@ class ReportController extends Controller
             ];
         })->values();
 
-        $grossTotal = $rows->sum(fn (array $row) => Money::toMinorUnits($row['gross_profit']));
+        $grossTotal = $rows->sum(fn (array $row) => $this->moneyToMinorUnitsSafe($row['gross_profit']));
         $expenseTotal = $rows->sum(fn (array $row) => Money::toMinorUnits($row['general_expenses']));
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
@@ -566,6 +585,7 @@ class ReportController extends Controller
 
         $expenses = Expense::query()
             ->with(['category', 'vehicle', 'payments'])
+            ->where('status', '!=', 'voided')
             ->whereHas('category', fn (Builder $query) => $query->where('type', $type))
             ->when($from, fn (Builder $query) => $query->where('expense_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('expense_at', '<=', $to))
@@ -787,6 +807,7 @@ class ReportController extends Controller
             ->get();
         $expenses = Expense::query()
             ->with('category')
+            ->where('status', '!=', 'voided')
             ->when($from, fn (Builder $query) => $query->where('expense_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('expense_at', '<=', $to))
             ->get();
@@ -818,7 +839,7 @@ class ReportController extends Controller
                         ? Money::toMinorUnits($vehicle->purchase->total_amount)
                         : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
                     $vehicleExpenseMinor = $vehicle
-                        ? $vehicle->expenses->where('category.type', 'vehicle')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
+                        ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                         : 0;
                     return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $vehicleExpenseMinor;
                 });
@@ -851,13 +872,13 @@ class ReportController extends Controller
         $totals = [
             'purchases' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['purchases']))),
             'sales' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['sales']))),
-            'gross_profit' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['gross_profit']))),
+            'gross_profit' => Money::fromMinorUnits($rows->sum(fn (array $row) => $this->moneyToMinorUnitsSafe($row['gross_profit']))),
             'vehicle_expenses' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['vehicle_expenses']))),
             'general_expenses' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['general_expenses']))),
-            'net_profit' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['net_profit']))),
+            'net_profit' => Money::fromMinorUnits($rows->sum(fn (array $row) => $this->moneyToMinorUnitsSafe($row['net_profit']))),
             'money_in' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['money_in']))),
             'money_out' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['money_out']))),
-            'cash_balance' => Money::fromMinorUnits($rows->sum(fn (array $row) => Money::toMinorUnits($row['cash_balance']))),
+            'cash_balance' => Money::fromMinorUnits($rows->sum(fn (array $row) => $this->moneyToMinorUnitsSafe($row['cash_balance']))),
         ];
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => $totals];
@@ -869,7 +890,7 @@ class ReportController extends Controller
             ? Money::toMinorUnits($vehicle->purchase->total_amount)
             : ($vehicle->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
         $expenseMinor = $vehicle->expenses
-            ->where('category.type', 'vehicle')
+            ->where('category.type', 'vehicle')->where('status', '!=', 'voided')
             ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
 
         return $purchaseMinor + $expenseMinor;
