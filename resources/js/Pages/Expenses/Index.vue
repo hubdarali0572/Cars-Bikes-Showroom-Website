@@ -423,24 +423,6 @@ onUnmounted(() => clearTimeout(filterTimeout));
                         />
                     </label>
                     <label class="field">
-                        <span>{{ label("expenses.category", "Category") }}</span>
-                        <select v-model="filters.category_id" class="theme-form-input !h-8 !text-xs" @change="applyFilters(true)">
-                            <option value="">{{ label("expenses.all_categories", "All Categories") }}</option>
-                            <option v-for="category in categories" :key="category.id" :value="category.id">
-                                {{ category.name }} · {{ label(`expenses.${category.type}`, category.type) }}
-                            </option>
-                        </select>
-                    </label>
-                    <label class="field">
-                        <span>{{ label("expenses.payment_mode", "Payment Mode") }}</span>
-                        <select v-model="filters.method" class="theme-form-input !h-8 !text-xs" @change="applyFilters(true)">
-                            <option value="">{{ label("common.all", "All") }}</option>
-                            <option v-for="method in paymentMethods" :key="method" :value="method">
-                                {{ methodLabel(method) }}
-                            </option>
-                        </select>
-                    </label>
-                    <label class="field">
                         <span>{{ label("expenses.type", "Expense type") }}</span>
                         <select v-model="filters.type" class="theme-form-input !h-8 !text-xs" @change="applyFilters(true)">
                             <option value="">{{ label("common.all", "All") }}</option>
