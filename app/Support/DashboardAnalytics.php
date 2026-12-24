@@ -1008,6 +1008,7 @@ class DashboardAnalytics
                 $settled = $this->saleIsSettledAsOf($sale, $this->end, $data['payments']);
                 $deals[] = [
                     'type' => 'sale',
+                    'id' => $sale->id,
                     'reference' => $sale->invoice_number,
                     'customer' => $sale->party?->name ?: '—',
                     'vehicle' => $sale->vehicle?->title ?: '—',
@@ -1033,6 +1034,7 @@ class DashboardAnalytics
                 $advanceMinor = $booking->tokenReceivedAmountInMinorUnits();
                 $deals[] = [
                     'type' => 'booking',
+                    'id' => $booking->id,
                     'reference' => $booking->booking_number,
                     'customer' => $booking->party?->name ?: '—',
                     'vehicle' => $booking->vehicle?->title ?: '—',

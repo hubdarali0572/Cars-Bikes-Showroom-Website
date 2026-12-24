@@ -63,12 +63,12 @@ return [
         'updating_product' => 'مصنوعہ اپ ڈیٹ کی جا رہی ہے...',
     ],
     // Application branding and footer information
-    'app' => [
-        'name' => 'شو روم مینجمنٹ',
-        'brand' => 'کار اور موٹر سائیکل کی خرید و فروخت کا نظام',
-        'footer' => 'کار اور موٹر سائیکل کی خرید و فروخت کا نظام۔ جملہ حقوق محفوظ ہیں۔',
-        'platform' => 'گاڑیوں کی خرید و فروخت کا مینجمنٹ سسٹم',
-    ],
+   'app' => [
+    'name' => 'ٹویوٹا پریمیم آٹوز',
+    'brand' => 'پریمیم گاڑیوں کی خرید و فروخت کا انتظام',
+    'footer' => 'ٹویوٹا پریمیم آٹوز۔ جملہ حقوق محفوظ ہیں۔',
+    'platform' => 'پیشہ ورانہ گاڑیوں کی ڈیلرشپ مینجمنٹ سسٹم',
+],
     // Navigation menu items for the admin panel
     'nav' => [
         'dashboard' => 'ڈیش بورڈ',
@@ -672,6 +672,14 @@ return [
         'cost_source_purchase_invoice' => 'خریداری انوائس کی کل رقم کے مطابق',
         'cost_source_legacy_vehicle_cost' => 'پرانی گاڑی خریداری قیمت کے مطابق',
         'profit_unavailable' => 'اس گاڑی کی خریداری لاگت درج نہیں ہے۔',
+        'no_transactions_found' => 'کوئی لین دین نہیں ملا۔',
+        'all_transactions' => 'تمام لین دین',
+        'payment_categories' => [
+            'sale' => 'کسٹمر کی وصولیاں',
+            'booking_token' => 'بکنگ ٹوکن',
+            'refund' => 'واپسیاں',
+            'reversal' => 'الٹ لین دین',
+        ],
         'cancel_sale' => 'فروخت منسوخ کریں',
         'cancel_warning' => 'منسوخی گاڑی کو دوبارہ دستیاب کرے گی اور وصول شدہ تمام گاہک ادائیگیوں کی واپسی درج کرے گی۔',
         'cancel_reason' => 'منسوخی کی وجہ',

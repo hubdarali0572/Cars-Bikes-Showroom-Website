@@ -39,7 +39,6 @@ return [
         'income_sources' => 'Sales by vehicle category',
         'expense_categories' => 'Expense categories',
         'detailed_performance' => 'Detailed category performance',
-        'profit_basis' => 'Net profit = completed sales revenue − acquisition costs − expenses in the selected period.',
         'acquisition_cost' => 'Acquisition cost',
         'margin' => 'Profit margin',
         'category_note' => 'General expenses are included in the overall total when all vehicle categories are selected. Category profit includes only expenses linked to that category. Status filters apply to their respective records.',
@@ -107,10 +106,10 @@ return [
     ],
     // Application branding and footer information
     'app' => [
-        'name' => 'Showroom Management',
-        'brand' => 'Car & Bike Sales Management',
-        'footer' => 'Car & Bike Sales & Purchase System. All rights reserved.',
-        'platform' => 'Vehicle Sales & Purchase Management System',
+        'name' => 'Toyota Premium Autos',
+        'brand' => 'Premium Vehicle Sales & Purchase Management',
+        'footer' => 'Toyota Premium Autos. All Rights Reserved.',
+        'platform' => 'Professional Vehicle Dealership Management System',
     ],
     // Navigation menu items for the admin panel
     'nav' => [
@@ -771,6 +770,14 @@ return [
         'cost_source_purchase_invoice' => 'Based on purchase invoice total',
         'cost_source_legacy_vehicle_cost' => 'Based on legacy vehicle purchase price',
         'profit_unavailable' => 'No purchase cost is recorded for this vehicle.',
+        'no_transactions_found' => 'No transactions found.',
+        'all_transactions' => 'All transactions',
+        'payment_categories' => [
+            'sale' => 'Customer receipts',
+            'booking_token' => 'Booking tokens',
+            'refund' => 'Refunds',
+            'reversal' => 'Reversals',
+        ],
         'cancel_sale' => 'Cancel sale',
         'cancel_warning' => 'Cancellation restores vehicle availability. Enter the amount to refund now; the remaining balance can be refunded later.',
         'cancel_reason' => 'Cancellation reason',

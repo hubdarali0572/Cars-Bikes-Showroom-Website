@@ -128,6 +128,13 @@ const incomeSources = computed(() => props.analytics.income_sources || { total: 
 const recentDeals = computed(() => props.analytics.recent_deals || []);
 const quickIncome = computed(() => props.analytics.quick_income || {});
 
+const dealUrl = (deal) => {
+    if (!deal || !deal.id) return null;
+    if (deal.type === "sale") return route("sales.show", deal.id);
+    if (deal.type === "booking") return route("bookings.show", deal.id);
+    return null;
+};
+
 const changeLabel = (change) => {
     if (change === null || change === undefined) return label("dashboard.change_new", "New");
     const value = Number(change);
@@ -597,7 +604,17 @@ const dealStatusLabel = (status) => {
                             <tbody>
                                 <tr v-for="(deal, index) in recentDeals" :key="`${deal.type}-${deal.reference}-${index}`">
                                     <td class="cell-strong">{{ deal.customer }}</td>
-                                    <td>{{ deal.vehicle }}</td>
+                                    <td>
+                                        <Link
+                                            v-if="dealUrl(deal)"
+                                            :href="dealUrl(deal)"
+                                            class="deal-vehicle-link"
+                                            :title="label('dashboard.view_transaction', 'View original transaction')"
+                                        >
+                                            {{ deal.vehicle }}
+                                        </Link>
+                                        <span v-else>{{ deal.vehicle }}</span>
+                                    </td>
                                     <td class="text-end tabular-nums">{{ formatMoney(deal.total_deal) }}</td>
                                     <td class="text-end tabular-nums">{{ formatMoney(deal.advance_paid) }}</td>
                                     <td class="text-end tabular-nums">{{ formatMoney(deal.remaining_balance) }}</td>
@@ -618,7 +635,7 @@ const dealStatusLabel = (status) => {
                                     <td><span class="status-chip" :class="`is-${deal.status}`">{{ dealStatusLabel(deal.status) }}</span></td>
                                 </tr>
                                 <tr v-if="!recentDeals.length">
-                                    <td colspan="8" class="empty-state">{{ label("dashboard.no_recent_deals", "No sales or bookings recorded in this period.") }}</td>
+                                    <td colspan="7" class="empty-state">{{ label("dashboard.no_recent_deals", "No sales or bookings recorded in this period.") }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1210,7 +1227,7 @@ const dealStatusLabel = (status) => {
 }
  
 .deals-table th {
-    padding: 0.45rem 0.6rem;
+    padding: 0.45rem 0.48rem;
     background: var(--soft);
     border-bottom: 1px solid var(--line);
     color: var(--muted);
@@ -1221,7 +1238,7 @@ const dealStatusLabel = (status) => {
 }
  
 .deals-table td {
-    padding: 0.45rem 0.6rem;
+    padding: 0.45rem 0.48rem;
     border-bottom: 1px solid var(--line);
     color: var(--color-text);
     white-space: nowrap;
@@ -1232,6 +1249,16 @@ const dealStatusLabel = (status) => {
 .cell-strong {
     color: var(--ink);
     font-weight: 600;
+}
+
+.deal-vehicle-link {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.deal-vehicle-link:hover {
+    text-decoration: underline;
 }
  
 /* .deals-table prefix keeps right-aligned headings right-aligned */

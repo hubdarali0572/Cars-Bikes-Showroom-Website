@@ -13,7 +13,8 @@ import { useI18n } from "@/composables/useI18n";
 const props = defineProps({
     sale: { type: Object, required: true },
     payments: { type: Object, default: () => ({ data: [] }) },
-    paymentFilters: { type: Object, default: () => ({ payment_search: "" }) },
+    paymentFilters: { type: Object, default: () => ({ payment_search: "", payment_category: "" }) },
+    paymentCategories: { type: Array, default: () => [] },
     paymentMethods: { type: Array, default: () => [] },
     defaultPaidAt: { type: String, required: true },
     canCancel: { type: Boolean, default: false },
@@ -30,6 +31,8 @@ const showPaymentModal = ref(false);
 const showPrintConfirm = ref(false);
 const printTarget = ref(null);
 const paymentSearch = ref(props.paymentFilters.payment_search || "");
+const paymentCategory = ref(props.paymentFilters.payment_category || "");
+const allPaymentCount = computed(() => props.paymentCategories.reduce((sum, item) => sum + Number(item.total || 0), 0));
 
 const paymentForm = useForm({ amount: "", method: "cash", paid_at: props.defaultPaidAt, notes: "" });
 const cancelForm = useForm({ reason: "", refund_method: "cash", refund_amount: "" });
@@ -60,20 +63,34 @@ watch(refundableBalance, (balance) => {
     }
 }, { immediate: true });
 
+const paymentQuery = () => ({
+    payment_search: paymentSearch.value || undefined,
+    payment_category: paymentCategory.value || undefined,
+});
+const visitPayments = () => {
+    router.get(route("sales.show", props.sale.id), paymentQuery(), {
+        preserveScroll: true,
+        preserveState: true,
+        replace: true,
+    });
+};
+const selectPaymentCategory = (key) => {
+    if (paymentCategory.value === key) return;
+    paymentCategory.value = key;
+    visitPayments();
+};
+watch(() => props.paymentFilters, (value) => {
+    paymentSearch.value = value.payment_search || "";
+    paymentCategory.value = value.payment_category || "";
+});
 let searchTimer = null;
 const applyPaymentSearch = () => {
     if (searchTimer) clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-        router.get(route("sales.show", props.sale.id), { payment_search: paymentSearch.value || undefined }, {
-            preserveScroll: true,
-            preserveState: true,
-            replace: true,
-        });
-    }, 250);
+    searchTimer = setTimeout(visitPayments, 250);
 };
 const clearPaymentSearch = () => {
     paymentSearch.value = "";
-    router.get(route("sales.show", props.sale.id), { payment_search: undefined }, { preserveScroll: true, preserveState: true, replace: true });
+    visitPayments();
 };
 
 const { documentData, source, printing, printError, printDocument, fetchDocument } = useReceiptDocumentPrint();
@@ -248,50 +265,65 @@ const issueRefund = () => {
 
             <div class="col-12 col-md-8">
                 <section class="theme-table-card overflow-hidden">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
-                        <div><h2 class="text-sm font-semibold">{{ t("sales.payment_history") }}</h2><p class="text-xs text-slate-500">{{ t("sales.payment_history_subtitle") }}</p></div>
+                    <div class="sale-section-head">
+                        <div class="min-w-0">
+                            <h2>{{ t("sales.payment_history") }}</h2>
+                            <p>{{ t("sales.payment_history_subtitle") }}</p>
+                        </div>
                         <button v-if="canRecordPayment" type="button" class="theme-btn-primary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="openPaymentModal">+ {{ t("sales.add_payment") }}</button>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                    <div v-if="paymentCategories.length" class="sale-category-tabs" role="group" :aria-label="t('sales.payment_history')">
+                        <button type="button" class="sale-category-tab" :class="{ active: !paymentCategory }" @click="selectPaymentCategory('')">
+                            <span>{{ t("sales.all_transactions") }}</span>
+                            <em>{{ allPaymentCount }}</em>
+                        </button>
+                        <button v-for="category in paymentCategories" :key="category.key" type="button" class="sale-category-tab" :class="{ active: paymentCategory === category.key }" @click="selectPaymentCategory(category.key)">
+                            <span>{{ t(`sales.payment_categories.${category.key}`) }}</span>
+                            <em>{{ category.total }}</em>
+                        </button>
+                    </div>
+                    <div class="sale-filter-bar">
                         <input v-model="paymentSearch" type="search" class="theme-form-input !h-8 max-w-xs flex-1 rounded border-slate-300 bg-white text-xs dark:border-slate-700 dark:bg-slate-800" :placeholder="t('pagination.search_by_reference')" @input="applyPaymentSearch" @keydown.enter.prevent="applyPaymentSearch" />
                         <button v-if="paymentSearch" type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="clearPaymentSearch">{{ t("common.clear") }}</button>
                     </div>
-                    <div class="theme-table-wrap">
-                        <table class="theme-table">
-                            <thead><tr class="theme-table-header">
-                                <th class="theme-table-header-cell">{{ t("sales.date_time") }}</th>
-                                <th class="theme-table-header-cell">{{ t("sales.reference_number") }}</th>
-                                <th class="theme-table-header-cell">{{ t("sales.refund_reference") }}</th>
-                                <th class="theme-table-header-cell">{{ t("sales.payment_method") }}</th>
-                                <th class="theme-table-header-cell text-end">{{ t("sales.amount") }}</th>
-                                <th class="theme-table-header-cell text-end">{{ t("sales.previous_due") }}</th>
-                                <th class="theme-table-header-cell text-end">{{ t("sales.remaining_due") }}</th>
-                                <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">{{ t("common.actions") }}</th>
-                            </tr></thead>
-                            <tbody class="theme-table-divide">
-                                <tr v-for="payment in payments.data || []" :key="payment.id" class="theme-table-row">
-                                    <td class="theme-table-cell whitespace-nowrap">{{ payment.paid_at }}</td>
-                                    <td class="theme-table-cell"><div class="font-medium">{{ payment.payment_number || "-" }}</div><div class="text-xs text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
-                                    <td class="theme-table-cell whitespace-nowrap">{{ payment.reference || "-" }}</td>
-                                    <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
-                                    <td class="theme-table-cell text-end font-semibold" :class="payment.direction === 'out' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-300'">{{ payment.direction === "out" ? "-" : "" }}{{ formatMoney(payment.amount) }}</td>
-                                    <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(payment.previous_due) }}</td>
-                                    <td class="theme-table-cell text-end tabular-nums font-medium">{{ formatMoney(payment.remaining_due) }}</td>
-                                    <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
-                                        <div class="theme-table-actions justify-center">
-                                            <button type="button" class="theme-table-action-btn theme-table-action-view" :title="t('sales.print_receipt')" :aria-label="t('sales.print_receipt')" @click="askPrintReceipt({ kind: 'payment', url: route('sales.payments.receipt', payment.id) })">
-                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr v-if="!(payments.data || []).length"><td colspan="8" class="theme-table-empty">{{ t("sales.no_payments") }}</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <PaginationFooter v-if="payments.total" :paginator="payments" noun="payments" />
+                    <template v-if="(payments.data || []).length">
+                        <div class="theme-table-wrap">
+                            <table class="theme-table sale-payments-table">
+                                <thead><tr class="theme-table-header">
+                                    <th class="theme-table-header-cell">{{ t("sales.date_time") }}</th>
+                                    <th class="theme-table-header-cell">{{ t("sales.reference_number") }}</th>
+                                    <th class="theme-table-header-cell">{{ t("sales.refund_reference") }}</th>
+                                    <th class="theme-table-header-cell">{{ t("sales.payment_method") }}</th>
+                                    <th class="theme-table-header-cell text-end">{{ t("sales.amount") }}</th>
+                                    <th class="theme-table-header-cell text-end">{{ t("sales.previous_due") }}</th>
+                                    <th class="theme-table-header-cell text-end">{{ t("sales.remaining_due") }}</th>
+                                    <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">{{ t("common.actions") }}</th>
+                                </tr></thead>
+                                <tbody class="theme-table-divide">
+                                    <tr v-for="payment in payments.data || []" :key="payment.id" class="theme-table-row">
+                                        <td class="theme-table-cell whitespace-nowrap tabular-nums">{{ payment.paid_at }}</td>
+                                        <td class="theme-table-cell"><div class="font-semibold tabular-nums">{{ payment.payment_number || "-" }}</div><div class="text-[11px] text-slate-500">{{ t(`payments.types.${payment.payment_type}`) }}</div></td>
+                                        <td class="theme-table-cell whitespace-nowrap tabular-nums">{{ payment.reference || "-" }}</td>
+                                        <td class="theme-table-cell">{{ t(`purchases.methods.${payment.method}`) }}</td>
+                                        <td class="theme-table-cell text-end font-semibold tabular-nums" :class="payment.direction === 'out' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-300'">{{ payment.direction === "out" ? "-" : "" }}{{ formatMoney(payment.amount) }}</td>
+                                        <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(payment.previous_due) }}</td>
+                                        <td class="theme-table-cell text-end tabular-nums font-medium">{{ formatMoney(payment.remaining_due) }}</td>
+                                        <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
+                                            <div class="theme-table-actions justify-center">
+                                                <button type="button" class="theme-table-action-btn theme-table-action-view" :title="t('sales.print_receipt')" :aria-label="t('sales.print_receipt')" @click="askPrintReceipt({ kind: 'payment', url: route('sales.payments.receipt', payment.id) })">
+                                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6v-7Z" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <PaginationFooter v-if="payments.total" :paginator="payments" noun="payments" />
+                    </template>
+                    <p v-else class="sale-empty">{{ t("sales.no_transactions_found") }}</p>
                 </section>
             </div>
         </div>

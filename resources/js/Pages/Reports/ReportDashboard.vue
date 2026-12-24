@@ -71,16 +71,43 @@ const chartRows = computed(() => chartMode.value === "periods"
     ? periods.map((key) => ({ label: label(key), ...data.value.periods[key] }))
     : data.value.trend || []);
 const chartMax = computed(() => Math.max(1, ...chartRows.value.flatMap((row) => [row.revenue, row.expenses])));
-const tableRows = computed(() => categoryRows.value.flatMap((categoryRow) => {
-    const keys = period.value === "custom" ? ["custom", ...periods] : periods;
-    return keys.map((key, index) => ({
-        category: categoryRow.name, id: categoryRow.id + "-" + key, first: index === 0,
-        span: keys.length, key, values: key === "custom" ? categoryRow : categoryRow.periods[key],
-        range: key === "custom" ? { from: data.value.from, to: data.value.to } : data.value.periodRanges[key],
-    }));
+const tableView = ref(period.value);
+watch(period, (value) => { tableView.value = value; });
+
+const tableOptions = computed(() => [
+    ...(period.value === "custom" ? ["custom"] : []),
+    "weekly", "monthly", "yearly",
+]);
+const tableRange = computed(() => tableView.value === "custom"
+    ? { from: data.value.from, to: data.value.to }
+    : data.value.periodRanges[tableView.value] || {});
+
+const ratio = (v) => (v.profit == null || !v.revenue ? null : (v.profit / v.revenue) * 100);
+
+const rowState = (v) => {
+    if (!v.sold) return { key: "no_sales", tone: "idle" };
+    if (v.profit == null) return { key: "cost_unavailable", tone: "warn" };
+    return v.profit < 0 ? { key: "loss", tone: "loss" } : { key: "profitable", tone: "gain" };
+};
+
+const perfRows = computed(() => categoryRows.value.map((c) => {
+    const values = tableView.value === "custom" ? c : c.periods[tableView.value];
+    return { id: c.id, name: c.name, values, margin: ratio(values), state: rowState(values) };
 }));
-const performance = (row) => row.sold === 0 ? label("no_sales")
-    : row.profit == null ? label("cost_unavailable") : row.profit < 0 ? label("loss") : label("profitable");
+
+const totalRow = computed(() => {
+    const sum = (key) => perfRows.value.reduce((n, r) => n + (r.values[key] || 0), 0);
+    const unknown = perfRows.value.some((r) => r.values.sold && r.values.profit == null);
+    const values = {
+        sold: sum("sold"), revenue: sum("revenue"), expenses: sum("expenses"),
+        profit: unknown ? null : sum("profit"),
+    };
+    return { id: "total", name: label("total"), values, margin: ratio(values), state: rowState(values), isTotal: true };
+});
+
+// Bar length is capped at 100% so a very large loss stays inside its track.
+const barWidth = (m) => Math.min(100, Math.abs(m || 0)) + "%";
+const percent = (m) => (m == null ? "—" : m.toFixed(1) + "%");
 const query = () => ({
     report: "overview", period: period.value, vehicle_category_id: category.value || undefined,
     status: status.value || undefined, booking_status: bookingStatus.value || undefined,
@@ -206,8 +233,8 @@ onUnmounted(() => {
             </section>
             <p v-if="summary.missingCosts" class="note">{{ label("missing_cost") }}</p>
 
-            <section class="panel category-section">
-                <div class="section-heading">
+            <section class="category-section">
+                <div class="section-head">
                     <div><h2>{{ label("category_performance") }}</h2><p>{{ label("category_description") }}</p></div>
                     <div class="period-switch print:hidden" role="group" :aria-label="label('period')">
                         <button v-for="option in periods" :key="option" type="button"
@@ -215,7 +242,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div v-if="categoryRows.length" class="category-grid">
-                    <article v-for="(row, i) in categoryRows" :key="row.id" class="category-card"
+                    <article v-for="(row, i) in categoryRows" :key="row.id" class="panel category-card"
                         :class="{ idle: !row.periods[categoryPeriod].sold }" :style="{ '--accent': palette[i % palette.length] }">
                         <div class="category-heading">
                             <span class="category-icon" aria-hidden="true">
@@ -239,32 +266,34 @@ onUnmounted(() => {
 
             <div class="chart-grid">
                 <section class="panel chart-panel">
-                    <div class="section-heading">
+                    <div class="panel-head">
                         <h2>{{ label("income_expense_trend") }}</h2>
                         <select v-model="chartMode" class="chart-select print:hidden" :aria-label="label('period')">
                             <option value="periods">{{ label("periods") }}</option>
                             <option value="dates">{{ label("date_wise") }}</option>
                         </select>
                     </div>
-                    <div class="chart-plot">
-                        <div class="chart-axis"><span v-for="fraction in [1, .75, .5, .25, 0]" :key="fraction">{{ money(chartMax * fraction, true) }}</span></div>
-                        <div class="plot-area">
-                            <div class="plot-grid"><i v-for="n in 5" :key="n"></i></div>
-                            <div class="plot-groups">
-                                <div v-for="(row, index) in chartRows" :key="index" class="plot-group" :title="row.label + ': ' + money(row.revenue) + ' / ' + money(row.expenses)">
-                                    <div class="bar-pair">
-                                        <span class="bar income" :style="{ height: row.revenue / chartMax * 100 + '%' }"><em v-if="chartMode === 'periods' && row.revenue">{{ money(row.revenue, true) }}</em></span>
-                                        <span class="bar expense" :style="{ height: row.expenses / chartMax * 100 + '%' }"><em v-if="chartMode === 'periods' && row.expenses">{{ money(row.expenses, true) }}</em></span>
+                    <div class="chart-body">
+                        <div class="chart-plot">
+                            <div class="chart-axis"><span v-for="fraction in [1, .75, .5, .25, 0]" :key="fraction">{{ money(chartMax * fraction, true) }}</span></div>
+                            <div class="plot-area">
+                                <div class="plot-grid"><i v-for="n in 5" :key="n"></i></div>
+                                <div class="plot-groups">
+                                    <div v-for="(row, index) in chartRows" :key="index" class="plot-group" :title="row.label + ': ' + money(row.revenue) + ' / ' + money(row.expenses)">
+                                        <div class="bar-pair">
+                                            <span class="bar income" :style="{ height: row.revenue / chartMax * 100 + '%' }"><em v-if="chartMode === 'periods' && row.revenue">{{ money(row.revenue, true) }}</em></span>
+                                            <span class="bar expense" :style="{ height: row.expenses / chartMax * 100 + '%' }"><em v-if="chartMode === 'periods' && row.expenses">{{ money(row.expenses, true) }}</em></span>
+                                        </div>
+                                        <small v-if="chartRows.length <= 10 || index % Math.ceil(chartRows.length / 10) === 0">{{ row.label }}</small>
                                     </div>
-                                    <small v-if="chartRows.length <= 10 || index % Math.ceil(chartRows.length / 10) === 0">{{ row.label }}</small>
                                 </div>
                             </div>
                         </div>
+                        <div class="chart-legend"><span><i class="income"></i>{{ label("gross_income") }}</span><span><i class="expense"></i>{{ label("expenses") }}</span></div>
                     </div>
-                    <div class="chart-legend"><span><i class="income"></i>{{ label("gross_income") }}</span><span><i class="expense"></i>{{ label("expenses") }}</span></div>
                 </section>
                 <section class="panel chart-panel">
-                    <h2>{{ label("income_expense_breakdown") }}</h2>
+                    <div class="panel-head"><h2>{{ label("income_expense_breakdown") }}</h2></div>
                     <div class="donut-grid">
                         <ReportDonut :title="label('income_sources')" :segments="incomeSegments" :format="money" />
                         <ReportDonut :title="label('expense_categories')" :segments="expenseSegments" :format="money" />
@@ -272,169 +301,318 @@ onUnmounted(() => {
                 </section>
             </div>
 
-            <section class="panel table-panel">
-                <h2>{{ label("detailed_performance") }}</h2>
-                <div class="dashboard-table-wrap">
+            <section class="perf">
+                <header class="perf-head">
+                    <div>
+                        <h2>{{ label("detailed_performance") }}</h2>
+                        <p v-if="tableRange.from">{{ dateLabel(tableRange.from) }} to {{ dateLabel(tableRange.to) }}</p>
+                    </div>
+                    <div class="tabs print:hidden" role="group" :aria-label="label('period')">
+                        <button v-for="key in tableOptions" :key="key" type="button"
+                            :class="{ on: tableView === key }" :aria-pressed="tableView === key" @click="tableView = key">
+                            {{ label(key) }}
+                        </button>
+                    </div>
+                </header>
+
+                <div class="scroll">
                     <table>
-                        <thead><tr>
-                            <th>{{ label("vehicle_category") }}</th><th>{{ label("timeframe") }}</th>
-                            <th>{{ label("sold") }}</th><th>{{ label("gross_income") }}</th>
-                            <th>{{ label("expenses") }}</th><th>{{ label("profit") }}</th>
-                            <th>{{ label("margin") }}</th><th>{{ label("performance") }}</th>
-                        </tr></thead>
-                        <tbody>
-                            <tr v-for="row in tableRows" :key="row.id" :class="{ idle: !row.values.sold }">
-                                <th v-if="row.first" scope="rowgroup" :rowspan="row.span">{{ row.category }}</th>
-                                <td>{{ label(row.key) }} · {{ dateLabel(row.range.from) }} – {{ dateLabel(row.range.to) }}</td>
-                                <td>{{ count(row.values.sold) }} {{ label("units") }}</td><td>{{ money(row.values.revenue) }}</td>
-                                <td>{{ money(row.values.expenses) }}</td><td>{{ money(row.values.profit) }}</td>
-                                <td>{{ margin(row.values) }}</td><td><span class="performance-badge" :class="{ loss: row.values.profit < 0 }">{{ performance(row.values) }}</span></td>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ label("vehicle_category") }}</th>
+                                <th scope="col" class="num">{{ label("sold") }}</th>
+                                <th scope="col" class="num">{{ label("gross_income") }}</th>
+                                <th scope="col" class="num">{{ label("expenses") }}</th>
+                                <th scope="col" class="num">{{ label("profit") }}</th>
+                                <th scope="col" class="num">{{ label("margin") }}</th>
+                                <th scope="col">{{ label("performance") }}</th>
                             </tr>
-                            <tr v-if="!tableRows.length"><td colspan="8">{{ label("no_data") }}</td></tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="row in (perfRows.length ? [...perfRows, totalRow] : [])" :key="row.id"
+                                :class="[row.state.tone, { total: row.isTotal }]">
+                                <th scope="row">{{ row.name }}</th>
+                                <td class="num" :data-label="label('sold')">{{ count(row.values.sold) }}</td>
+                                <td class="num" :data-label="label('gross_income')">{{ money(row.values.revenue) }}</td>
+                                <td class="num" :data-label="label('expenses')">{{ money(row.values.expenses) }}</td>
+                                <td class="num profit" :data-label="label('profit')">{{ money(row.values.profit) }}</td>
+                                <td class="num" :data-label="label('margin')">
+                                    <span>{{ percent(row.margin) }}</span>
+                                    <span class="meter" aria-hidden="true"><i :style="{ width: barWidth(row.margin) }"></i></span>
+                                </td>
+                                <td :data-label="label('performance')">
+                                    <span class="badge">{{ label(row.state.key) }}</span>
+                                </td>
+                            </tr>
+                            <tr v-if="!perfRows.length"><td colspan="7" class="empty">{{ label("no_data") }}</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="note">{{ label("profit_basis") }} {{ label("category_note") }}</p>
             </section>
         </main>
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
-.report-dashboard { --surface: #fff; --ink: #132238; --muted: #5b6b82; --line: #dfe5ee; --soft: #f4f6fa; --in: #1d5fd1; --out: #e0533d; --gain: #0f7a55;
-    display: grid; gap: .85rem; color: var(--ink); font-size: .8125rem; font-variant-numeric: tabular-nums; }
-:global(.dark .report-dashboard) { --surface: #0f1a2b; --ink: #e8eef7; --muted: #9aabc2; --line: #26354c; --soft: #15233a; --in: #5b93f5; --gain: #4ccf9b; }
+.report-dashboard {
+    --ink: var(--color-heading);
+    --accent: var(--color-info-text);
+    --line: var(--color-border);
+    --muted: var(--color-text-muted);
+    --surface: var(--color-surface);
+    --soft: var(--color-badge-bg);
+    --report-surface: var(--surface);
+    /* Preserved chart / badge colours */
+    --in: #1d5fd1;
+    --out: #e0533d;
+    --gain: #0f7a55;
+    display: grid;
+    gap: 0.65rem;
+    color: var(--color-text);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+}
 
-.dashboard-header, .section-heading, .metric-heading, .category-heading, .category-values, .header-controls { display: flex; align-items: center; gap: .6rem; }
-.dashboard-header, .section-heading, .metric-heading, .category-values { justify-content: space-between; flex-wrap: wrap; }
-.dashboard-header { align-items: flex-start; }
+h1, h2, h3, p { margin: 0; }
+.dashboard-header, .section-head, .metric-heading, .category-heading, .category-values, .header-controls {
+    display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+}
+.dashboard-header, .section-head { align-items: flex-start; justify-content: space-between; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .heading-copy { flex: 1 1 260px; }
-h1 { font-size: 1.6rem; font-weight: 750; letter-spacing: -.025em; }
-h2 { font-size: 1rem; font-weight: 700; }
-h3 { font-size: .95rem; font-weight: 700; }
-h2::first-letter, small::first-letter, th::first-letter, .performance-badge::first-letter { text-transform: uppercase; }
-.heading-copy p, .section-heading p, .note, small { color: var(--muted); font-size: .75rem; }
+h1 { font-size: clamp(1.2rem, 1.8vw, 1.5rem); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+h2 { font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+h3 { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+.heading-copy p, .section-head p, .note, small { color: var(--muted); font-size: 0.72rem; }
 
-.header-controls { flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
-.control-button, .control-select { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.25rem; padding: .35rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background-color: var(--surface); color: inherit; font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.control-select { padding-inline-end: 2rem; max-width: 14rem; }
-.control-button:hover, .control-select:hover { border-color: var(--in); }
-button:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--in); outline-offset: 2px; }
+.header-controls { flex-wrap: wrap; justify-content: flex-end; gap: 0.45rem; }
+.control-button, .control-select {
+    display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.85rem;
+    padding: 0.25rem 0.6rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface); color: var(--ink); font-size: 0.72rem; font-weight: 600;
+    white-space: nowrap; cursor: pointer;
+}
+.control-select { padding-inline-end: 1.5rem; max-width: 13rem; }
+.control-button:hover, .control-select:hover { border-color: var(--accent); }
+button:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .control-popover { position: relative; }
 .control-popover summary { list-style: none; }
 .control-popover summary::-webkit-details-marker { display: none; }
-.popover-panel { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: 20; display: grid; gap: .6rem; width: 240px; padding: .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 12px 30px #0f172a26; }
-.popover-panel label { display: grid; gap: .25rem; font-size: .75rem; }
-.period-switch { display: inline-flex; padding: .2rem; background: var(--soft); border: 1px solid var(--line); border-radius: .55rem; }
-.period-switch button { padding: .35rem .75rem; border-radius: .4rem; font-size: .76rem; font-weight: 650; }
-.period-switch .selected { background: var(--in); color: #fff; }
+.popover-panel {
+    position: absolute; inset-inline-end: 0; top: calc(100% + 0.35rem); z-index: 20;
+    display: grid; gap: 0.55rem; width: 235px; padding: 0.75rem;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: var(--shadow-card);
+}
+.popover-panel label { display: grid; gap: 0.2rem; font-size: 0.72rem; }
+.period-switch {
+    display: inline-flex; align-items: stretch; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--soft);
+}
+.period-switch button {
+    padding: 0.35rem 0.62rem; border: 0; background: transparent; color: var(--muted);
+    font-size: 0.72rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.period-switch button + button { border-left: 1px solid var(--line); }
+.period-switch button:hover { color: var(--ink); }
+.period-switch .selected { background: var(--accent); color: #ffffff; }
 
-.panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
-.metric-grid, .category-grid, .chart-grid, .donut-grid { display: grid; gap: .9rem; }
-.metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.metric-card { display: flex; flex-direction: column; padding: 1.1rem; }
-.metric-heading h2 { font-size: .82rem; font-weight: 600; color: var(--muted); }
-.metric-value { margin: .5rem 0 .9rem; font-size: clamp(1.4rem, 2.2vw, 2rem); font-weight: 750; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.metric-periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: auto; padding-top: .65rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .7rem; }
-.metric-periods b { display: block; color: var(--ink); font-size: .85rem; }
-.metric-badge, .performance-badge { padding: .2rem .55rem; border-radius: 1rem; font-size: .7rem; font-weight: 650; white-space: nowrap; background: #16a34a1f; color: var(--gain); }
+.panel {
+    min-width: 0; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface); box-shadow: var(--shadow-card);
+}
+.panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); background: var(--soft);
+}
+.panel-head h2 { font-size: 0.86rem; font-weight: 700; }
+
+.metric-grid, .category-grid, .chart-grid, .donut-grid { display: grid; gap: 0.65rem; }
+.metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+.metric-card { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.8rem; min-height: 108px; }
+.metric-heading { flex-wrap: nowrap; justify-content: space-between; }
+.metric-heading h2 { color: var(--muted); font-size: 0.7rem; font-weight: 600; }
+.metric-main { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; }
+.metric-value { color: var(--accent); font-size: 1.22rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.cost-line { font-size: 0.64rem; color: var(--muted); }
+.metric-periods {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem;
+    margin-top: auto; padding-top: 0.45rem; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 0.65rem;
+}
+.metric-periods span:nth-child(2) { text-align: center; }
+.metric-periods span:nth-child(3) { text-align: end; }
+.metric-periods b { display: block; color: var(--ink); font-size: 0.76rem; }
+.metric-badge {
+    padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.64rem; font-weight: 700;
+    white-space: nowrap; background: #16a34a1f; color: var(--gain);
+}
 .metric-badge.expenses { background: #f59e0b24; color: #a16207; }
 .metric-badge.sold { background: #0284c71f; color: var(--in); }
 
-.category-section, .chart-panel, .table-panel { padding: 1.1rem; }
-.category-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: .9rem; }
-.category-card { min-width: 0; padding: .9rem; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: .6rem; }
+.category-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: stretch; }
+.category-card {
+    display: flex; flex-direction: column; padding: 0.7rem 0.8rem;
+    border-top: 2px solid var(--accent);
+}
 .category-card.idle { background: var(--soft); border-top-color: var(--line); }
 .category-card.idle .category-values b { color: var(--muted); }
-.category-heading h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.category-icon { display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: .45rem; background: var(--accent); color: #fff; }
-.category-icon svg { width: 1.2rem; height: 1.2rem; }
-.units { font-size: .72rem; color: var(--muted); white-space: nowrap; }
-.category-values { align-items: flex-end; margin: .85rem 0 .5rem; }
+.category-heading { gap: 0.45rem; }
+.category-heading h3 { flex: 1; min-width: 0; font-size: 0.82rem; overflow-wrap: anywhere; }
+.category-icon {
+    display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem;
+    border-radius: 6px; background: var(--accent); color: #ffffff;
+}
+.category-icon svg { width: 0.95rem; height: 0.95rem; }
+.units { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.category-values { flex-wrap: nowrap; justify-content: space-between; margin: 0.5rem 0 0.4rem; }
 .category-values > div:last-child { text-align: end; }
 .category-values b, .category-values small, .category-periods b, .category-periods small { display: block; }
-.category-values b { font-size: 1.15rem; }
-.progress-track { height: 6px; background: var(--line); border-radius: 8px; }
+.category-values b { font-size: 0.95rem; }
+.category-values small, .category-periods small { font-size: 0.65rem; }
+.progress-track { height: 3px; background: var(--line); border-radius: 8px; }
 .progress-track span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-.category-periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .7rem; }
-.category-periods b { font-size: .8rem; }
+.category-periods {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: auto; padding-top: 0.45rem;
+}
+.category-periods > div:nth-child(2) { text-align: center; }
+.category-periods > div:nth-child(3) { text-align: end; }
+.category-periods b { font-size: 0.73rem; }
 
-.chart-grid, .donut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.chart-select { padding-block: .2rem; border: 1px solid var(--line); border-radius: .4rem; background-color: transparent; color: var(--muted); font-size: .75rem; }
-.chart-plot { display: flex; gap: .6rem; height: 226px; margin-top: 1.5rem; }
-.chart-axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; text-align: end; font-size: .68rem; color: var(--muted); white-space: nowrap; }
+.chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.chart-panel { display: flex; flex-direction: column; height: 100%; }
+.chart-select {
+    padding: 0.2rem 0.35rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface); color: var(--muted); font-size: 0.7rem; font-weight: 600;
+}
+.chart-body {
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+    padding: 0.55rem 0.7rem 0.6rem;
+}
+.chart-plot { display: flex; gap: 0.6rem; height: 226px; }
+.chart-axis {
+    display: flex; flex-direction: column; justify-content: space-between; height: 200px;
+    text-align: end; font-size: 0.66rem; color: var(--muted); white-space: nowrap;
+}
 .plot-area { position: relative; flex: 1; min-width: 0; }
 .plot-grid { position: absolute; inset: 0 0 26px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
 .plot-grid i { border-top: 1px dashed var(--line); }
-.plot-groups { position: absolute; inset: 0; display: flex; gap: .2rem; }
+.plot-groups { position: absolute; inset: 0; display: flex; gap: 0.2rem; }
 .plot-group { flex: 1; min-width: 0; text-align: center; }
-.plot-group small { display: block; margin-top: .4rem; }
+.plot-group small { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.66rem; overflow: hidden; text-overflow: ellipsis; }
 .bar-pair { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 200px; }
 .bar { position: relative; width: 38%; max-width: 34px; border-radius: 4px 4px 0 0; }
-.bar em { position: absolute; bottom: 100%; inset-inline-start: 50%; transform: translateX(-50%); font-size: .65rem; font-style: normal; white-space: nowrap; }
+.bar em { position: absolute; bottom: 100%; inset-inline-start: 50%; transform: translateX(-50%); font-size: 0.65rem; font-style: normal; white-space: nowrap; }
 .income { background: var(--in); }
 .expense { background: var(--out); }
-.chart-legend { display: flex; justify-content: center; gap: 1rem; margin-top: .4rem; font-size: .72rem; }
-.chart-legend span { display: flex; align-items: center; gap: .3rem; }
-.chart-legend i { width: .65rem; height: .65rem; border-radius: 2px; }
-.donut-grid { margin-top: .9rem; }
+.chart-legend { display: flex; justify-content: center; gap: 1rem; margin-top: 0.25rem; font-size: 0.7rem; color: var(--muted); }
+.chart-legend span { display: flex; align-items: center; gap: 0.3rem; }
+.chart-legend i { width: 0.65rem; height: 0.65rem; border-radius: 2px; }
+.donut-grid { flex: 1; align-content: center; gap: 0.65rem; padding: 0.55rem 0.7rem 0.6rem; }
+:deep(.donut h3) { font-size: 0.75rem; font-weight: 700; color: var(--ink); }
+:deep(.donut li small) { color: var(--muted); }
 
-.dashboard-table-wrap { max-height: 30rem; margin-top: .8rem; overflow: auto; border: 1px solid var(--line); border-radius: .6rem; }
-table { width: 100%; border-collapse: collapse; font-size: .8rem; white-space: nowrap; }
-th, td { padding: .65rem .8rem; border-bottom: 1px solid var(--line); text-align: start; }
-thead th { position: sticky; top: 0; z-index: 1; background: var(--soft); color: var(--muted); font-size: .74rem; }
-tr > :nth-last-child(n+2):nth-last-child(-n+6) { text-align: end; }
-tbody th { vertical-align: top; font-size: .9rem; }
-tbody tr:has(th) > * { border-top: 2px solid var(--line); }
-tbody tr.idle td { color: var(--muted); }
-tbody tr:hover td { background: var(--soft); }
-tr.idle .performance-badge { background: var(--soft); color: var(--muted); }
-.performance-badge.loss { background: #ef444421; color: var(--out); }
-.note, .error-message, .update-message { font-size: .75rem; }
-.note { margin-top: .6rem; }
+.note, .error-message, .update-message { font-size: 0.7rem; }
+.note { padding: 0 0.1rem; }
 .error-message { color: var(--out); }
 
-/* compact cards */
-h1 { font-size: 1.3rem; }
-h2 { font-size: .875rem; }
-h3 { font-size: .82rem; }
-.panel { border-radius: .5rem; }
-.metric-grid, .category-grid, .chart-grid, .donut-grid { gap: .65rem; }
-.metric-card { padding: .7rem .85rem; }
-.metric-card:nth-child(3) { border-inline-start: 3px solid var(--gain); }
-.metric-heading { flex-wrap: nowrap; min-height: 1.35rem; }
-.metric-heading h2 { font-size: .75rem; }
-.metric-badge { padding: .08rem .45rem; font-size: .65rem; }
-.metric-main { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 .5rem; margin: .25rem 0 .55rem; }
-.metric-value { margin: 0; font-size: 1.35rem; line-height: 1.3; }
-.cost-line { font-size: .68rem; color: var(--muted); }
-.metric-periods { padding-top: .45rem; font-size: .66rem; }
-.metric-periods b { font-size: .76rem; }
-.category-section, .chart-panel, .table-panel { padding: .85rem; }
-.period-switch button { padding: .22rem .6rem; font-size: .7rem; }
-.category-grid { margin-top: .65rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.category-card { padding: .65rem .75rem; border-top-width: 2px; border-radius: .4rem; }
-.category-icon { width: 1.4rem; height: 1.4rem; border-radius: .3rem; }
-.category-icon svg { width: .95rem; height: .95rem; }
-.units { font-size: .68rem; }
-.category-values { flex-wrap: nowrap; margin: .5rem 0 .4rem; }
-.category-values b { font-size: .95rem; }
-.category-values small, .category-periods small { font-size: .65rem; }
-.progress-track { height: 3px; }
-.category-periods { margin-top: .45rem; gap: 0; }
-.category-periods > div:nth-child(2) { text-align: center; }
-.category-periods > div:nth-child(3) { text-align: end; }
-.category-periods b { font-size: .73rem; }
-.metric-periods span:nth-child(2) { text-align: center; }
-.metric-periods span:nth-child(3) { text-align: end; }
-
-@media (max-width: 1150px) { .header-controls { justify-content: flex-start; } .chart-grid { grid-template-columns: 1fr; } .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 550px) { .metric-grid, .donut-grid { grid-template-columns: 1fr; } .header-controls { width: 100%; } }
+@media (max-width: 1150px) {
+    .header-controls { justify-content: flex-start; }
+    .chart-grid { grid-template-columns: 1fr; }
+    .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 550px) {
+    .metric-grid, .donut-grid { grid-template-columns: 1fr; }
+    .header-controls { width: 100%; }
+    .section-head, .panel-head { flex-wrap: wrap; }
+}
 @media print {
     .report-dashboard { display: block; }
-    .panel { margin-bottom: .7rem; break-inside: avoid; }
+    .panel, .category-section { margin-bottom: 0.65rem; break-inside: avoid; }
     .header-controls { display: none; }
-    .dashboard-table-wrap { max-height: none; overflow: visible; }
+}
+
+/* Detailed performance table */
+.perf {
+    --gain: #0f7a55;
+    --loss: #c93c28;
+    --warn: #a16207;
+    min-width: 0; overflow: hidden;
+    border: 1px solid var(--color-border); border-radius: 12px;
+    background: var(--color-surface); box-shadow: var(--shadow-card);
+    color: var(--color-text); font-variant-numeric: tabular-nums;
+}
+.perf h2, .perf p { margin: 0; }
+.perf .perf-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.75rem; padding: 0.9rem 1rem;
+}
+.perf h2 { font-size: 1rem; font-weight: 700; color: var(--color-heading); }
+.perf h2::first-letter, .perf th::first-letter, .perf button::first-letter, .perf .badge::first-letter { text-transform: uppercase; }
+.perf .perf-head p { margin-top: 0.15rem; font-size: 0.75rem; color: var(--color-text-muted); }
+
+.perf .tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--color-badge-bg); }
+.perf .tabs button {
+    display: inline-block; padding: 0.35rem 0.8rem; border: 0; border-radius: 7px;
+    background: transparent; color: var(--color-text-muted);
+    font-size: 0.75rem; font-weight: 600; cursor: pointer;
+}
+.perf .tabs button.on { background: var(--color-surface); color: var(--color-heading); box-shadow: 0 1px 3px #0000001f; }
+.perf .tabs button:focus-visible { outline: 2px solid var(--color-info-text); outline-offset: 1px; }
+
+.perf .scroll { overflow-x: auto; }
+.perf table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.perf th, .perf td {
+    padding: 0.8rem 1rem; text-align: start; white-space: nowrap;
+    border-top: 1px solid var(--color-border);
+}
+.perf thead th { background: var(--color-badge-bg); color: var(--color-text-muted); font-size: 0.72rem; font-weight: 600; padding-block: 0.55rem; }
+.perf .num { text-align: end; }
+.perf tbody th { font-weight: 700; color: var(--color-heading); }
+/* Status stripe on the leading edge */
+.perf tbody th { box-shadow: inset 3px 0 0 var(--tone, transparent); }
+[dir="rtl"] .perf tbody th { box-shadow: inset -3px 0 0 var(--tone, transparent); }
+.perf tr.gain { --tone: var(--gain); }
+.perf tr.loss { --tone: var(--loss); }
+.perf tr.warn { --tone: var(--warn); }
+.perf tbody tr:hover > * { background: var(--color-badge-bg); }
+.perf tr.idle td { color: var(--color-text-muted); }
+
+.perf .profit { font-weight: 700; color: var(--tone, inherit); }
+.perf .meter {
+    display: block; width: 72px; height: 4px; margin-block-start: 0.3rem; margin-inline-start: auto;
+    overflow: hidden; border-radius: 4px; background: var(--color-border);
+}
+.perf .meter i { display: block; height: 100%; margin-inline-start: auto; background: var(--tone, transparent); }
+
+.perf .badge {
+    display: inline-block; padding: 0.18rem 0.6rem; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700;
+    color: var(--tone, var(--color-text-muted));
+    background: color-mix(in srgb, var(--tone, var(--color-text-muted)) 12%, transparent);
+}
+.perf tr.total > * { border-top: 2px solid var(--color-heading); font-weight: 700; }
+.perf .empty { text-align: center; color: var(--color-text-muted); }
+.perf .basis {
+    padding: 0.75rem 1rem; border-top: 1px solid var(--color-border);
+    font-size: 0.72rem; line-height: 1.6; color: var(--color-text-muted);
+}
+
+@media screen and (max-width: 700px) {
+    .perf thead { display: none; }
+    .perf table, .perf tbody, .perf tr, .perf th, .perf td { display: block; }
+    .perf tr { border-top: 1px solid var(--color-border); padding-block: 0.4rem; }
+    .perf th, .perf td { border-top: 0; padding: 0.3rem 1rem; }
+    .perf tr.total > * { border-top: 0; }
+    .perf tr.total { border-top: 2px solid var(--color-heading); }
+    .perf td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .perf td[data-label]::before { content: attr(data-label); color: var(--color-text-muted); font-size: 0.72rem; }
+    .perf td[data-label]::first-letter { text-transform: uppercase; }
+    .perf .meter { display: none; }
+}
+@media print {
+    .perf { overflow: visible; box-shadow: none; }
+    .perf .scroll { overflow: visible; }
+    .perf th, .perf td { padding: 0.4rem; font-size: 0.7rem; }
 }
 </style>
 

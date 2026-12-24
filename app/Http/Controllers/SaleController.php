@@ -283,25 +283,51 @@ class SaleController extends Controller implements HasMiddleware
 
         $filters = $request->validate([
             'payment_search' => ['nullable', 'string', 'max:255'],
+            'payment_category' => ['nullable', 'string', 'max:50'],
         ]);
         $paymentSearch = trim((string) ($filters['payment_search'] ?? ''));
+        $paymentCategory = (string) ($filters['payment_category'] ?? '');
 
-        $payments = Payment::query()
-            ->where(function ($query) use ($sale) {
-                $query->where(function ($q) use ($sale) {
-                    $q->where('payable_type', 'sale')->where('payable_id', $sale->id);
-                })->orWhere(function ($q) use ($sale) {
-                    $q->where('payable_type', 'booking')
-                        ->whereIn('payable_id', $sale->bookings()->pluck('bookings.id'));
+        $basePayments = function () use ($sale, $paymentSearch) {
+            return Payment::query()
+                ->where(function ($query) use ($sale) {
+                    $query->where(function ($q) use ($sale) {
+                        $q->where('payable_type', 'sale')->where('payable_id', $sale->id);
+                    })->orWhere(function ($q) use ($sale) {
+                        $q->where('payable_type', 'booking')
+                            ->whereIn('payable_id', $sale->bookings()->pluck('bookings.id'));
+                    });
+                })
+                ->with(['creator', 'reversesPayment'])
+                ->when($paymentSearch !== '', function ($query) use ($paymentSearch) {
+                    $query->where(function ($query) use ($paymentSearch) {
+                        $query->where('payment_number', 'like', "%{$paymentSearch}%")
+                            ->orWhere('reference', 'like', "%{$paymentSearch}%");
+                    });
                 });
-            })
-            ->with(['creator', 'reversesPayment'])
-            ->when($paymentSearch !== '', function ($query) use ($paymentSearch) {
-                $query->where(function ($query) use ($paymentSearch) {
-                    $query->where('payment_number', 'like', "%{$paymentSearch}%")
-                        ->orWhere('reference', 'like', "%{$paymentSearch}%");
-                });
-            })
+        };
+
+        $categoryTypes = [
+            'sale' => ['sale'],
+            'booking_token' => ['booking_token'],
+            'refund' => ['sale_refund', 'booking_refund'],
+            'reversal' => ['sale_reversal', 'sale_refund_reversal'],
+        ];
+        $typeCounts = $basePayments()
+            ->selectRaw('payment_type, COUNT(*) as aggregate')
+            ->groupBy('payment_type')
+            ->pluck('aggregate', 'payment_type');
+        $paymentCategories = [];
+        foreach ($categoryTypes as $key => $types) {
+            $total = collect($types)->sum(fn (string $type) => (int) ($typeCounts[$type] ?? 0));
+            if ($total > 0) {
+                $paymentCategories[] = ['key' => $key, 'total' => $total];
+            }
+        }
+        $selectedTypes = $categoryTypes[$paymentCategory] ?? null;
+
+        $payments = $basePayments()
+            ->when($selectedTypes !== null, fn ($query) => $query->whereIn('payment_type', $selectedTypes))
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->paginate(10)
@@ -346,7 +372,8 @@ class SaleController extends Controller implements HasMiddleware
             'sale' => $this->formatSale($sale, false, $canViewProfit),
             'showroom' => Setting::showroomDetails(),
             'payments' => $payments,
-            'paymentFilters' => ['payment_search' => $paymentSearch],
+            'paymentFilters' => ['payment_search' => $paymentSearch, 'payment_category' => $paymentCategory],
+            'paymentCategories' => $paymentCategories,
             'paymentMethods' => Payment::METHODS,
             'defaultPaidAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
             'canCancel' => $request->user()->isSuperAdmin() || $request->user()->can(Permissions::CANCEL_SALE),
