@@ -210,7 +210,10 @@ const allNavItems = computed(() => [
              {
                  name: t("nav.expenses"),
                  route: "expenses.index",
-                 active: route().current("expenses.*"),
+                 active:
+                     route().current("expenses.index") ||
+                     route().current("expenses.create") ||
+                     route().current("expenses.show"),
                  show: can("view expense"),
              },
              {

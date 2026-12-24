@@ -96,6 +96,7 @@ Route::middleware('auth')->group(function () {
     // Expense categories and paid/credit expense transactions share the payment ledger.
     Route::resource('expense-categories', \App\Http\Controllers\ExpenseCategoryController::class)->except(['show']);
     Route::get('/expenses', [\App\Http\Controllers\ExpenseController::class, 'index'])->name('expenses.index');
+    Route::get('/expenses/report', [\App\Http\Controllers\ExpenseController::class, 'index'])->name('expenses.report');
     Route::get('/expenses/create', [\App\Http\Controllers\ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('/expenses', [\App\Http\Controllers\ExpenseController::class, 'store'])->name('expenses.store');
     Route::post('/expenses/{expense}/payments', [\App\Http\Controllers\ExpenseController::class, 'recordPayment'])->name('expenses.payments.store');

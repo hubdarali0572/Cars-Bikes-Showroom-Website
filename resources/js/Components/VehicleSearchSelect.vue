@@ -31,6 +31,9 @@ const filteredVehicles = computed(() => {
         [
             vehicle.title,
             vehicle.registration_number,
+            vehicle.engine_number,
+            vehicle.chassis_number,
+            vehicle.color,
             ...vehicleNameParts(vehicle),
             vehicle.year,
         ]

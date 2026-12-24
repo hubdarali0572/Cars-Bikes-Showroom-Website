@@ -5,7 +5,7 @@ import FlashMessage from "@/Components/FlashMessage.vue";
 import InputError from "@/Components/InputError.vue";
 import PaginationFooter from "@/Components/PaginationFooter.vue";
 import { Head, Link, router, useForm } from "@inertiajs/vue3";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useI18n } from "@/composables/useI18n";
 
@@ -55,6 +55,7 @@ watch(
 
 /* ── Form (create + edit in one panel) ── */
 const activeCategory = ref(null);
+const nameInput = ref(null);
 const form = useForm({
     name: "",
     type: "",
@@ -69,12 +70,39 @@ const resetForm = () => {
     form.clearErrors();
 };
 
+const startCreate = () => {
+    resetForm();
+    nextTick(() => {
+        nameInput.value?.focus();
+        nameInput.value?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+};
+
 const startEdit = (category) => {
     activeCategory.value = category;
     form.clearErrors();
     form.name = category.name;
     form.type = category.type;
+    nextTick(() => nameInput.value?.focus());
 };
+
+const applyQueryAction = () => {
+    const params = route().queryParams;
+    const action = params.action;
+    if (action === "create" && canCreate.value) {
+        startCreate();
+    } else if (action === "edit" && canEdit.value) {
+        const category = (props.categories.data || []).find(
+            (item) => String(item.id) === String(params.category),
+        );
+        if (category) startEdit(category);
+    }
+    if (action) {
+        router.replace(route("expense-categories.index"), {}, { preserveState: true, preserveScroll: true });
+    }
+};
+
+onMounted(applyQueryAction);
 
 const submit = () => {
     const options = {
@@ -141,6 +169,7 @@ const confirmDelete = () => {
                             <label for="expense-category-name" class="theme-form-label">{{ t("expense_categories.name") }}</label>
                             <input
                                 id="expense-category-name"
+                                ref="nameInput"
                                 v-model="form.name"
                                 type="text"
                                 maxlength="255"
@@ -219,6 +248,18 @@ const confirmDelete = () => {
                                     </svg>
                                 </button>
                             </div>
+
+                            <button
+                                v-if="canCreate"
+                                type="button"
+                                class="theme-btn-primary !h-8 !min-w-0 !rounded-[6px] !px-3 !text-xs shrink-0"
+                                @click="startCreate"
+                            >
+                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                                </svg>
+                                {{ t("expense_categories.create_title") }}
+                            </button>
                         </div>
                     </div>
 

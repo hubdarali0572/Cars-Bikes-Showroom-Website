@@ -8,10 +8,11 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\PaymentService;
+use App\Support\ExpenseAnalytics;
 use App\Support\Money;
 use App\Support\Permissions;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
@@ -41,50 +42,52 @@ class ExpenseController extends Controller implements HasMiddleware
             'type' => ['nullable', Rule::in(ExpenseCategory::TYPES)],
             'category_id' => ['nullable', 'integer', Rule::exists('expense_categories', 'id')],
             'vehicle_id' => ['nullable', 'integer'],
+            'method' => ['nullable', Rule::in(Payment::METHODS)],
+            'period' => ['nullable', Rule::in(['weekly', 'monthly', 'yearly', 'custom'])],
+            'week' => ['nullable', 'regex:/^\d{4}-W\d{2}$/'],
+            'month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
 
-        $from = isset($filters['from'])
-            ? Carbon::parse($filters['from'], Setting::timezone())->startOfDay()->utc()
-            : null;
-        $to = isset($filters['to'])
-            ? Carbon::parse($filters['to'], Setting::timezone())->endOfDay()->utc()
-            : null;
-
-        $expenses = Expense::query()
-            ->with(['category', 'vehicle'])
-            ->when($filters['search'] ?? null, function (Builder $query, string $search) {
-                $query->where(function (Builder $query) use ($search) {
-                    $query->where('expense_number', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
-            })
-            ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query->whereHas('category', fn (Builder $categoryQuery) => $categoryQuery->where('type', $type)))
-            ->when($filters['category_id'] ?? null, fn (Builder $query, int $categoryId) => $query->where('category_id', $categoryId))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
-            ->when($from, fn (Builder $query) => $query->where('expense_at', '>=', $from))
-            ->when($to, fn (Builder $query) => $query->where('expense_at', '<=', $to))
-            ->latest('expense_at')
-            ->paginate(15)
-            ->withQueryString()
-            ->through(fn (Expense $expense) => $this->formatExpense($expense));
+        $analytics = new ExpenseAnalytics($filters);
+        $vouchers = $analytics->vouchers();
+        $page = max(1, (int) $request->integer('page', 1));
+        $perPage = 15;
+        $expenses = new LengthAwarePaginator(
+            $vouchers->forPage($page, $perPage)->map(fn (array $row) => ExpenseAnalytics::formatVoucher($row))->values(),
+            $vouchers->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
 
         return Inertia::render('Expenses/Index', [
             'expenses' => $expenses,
+            'dashboard' => $analytics->build(),
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'type' => $filters['type'] ?? '',
                 'category_id' => $filters['category_id'] ?? '',
                 'vehicle_id' => $filters['vehicle_id'] ?? '',
+                'method' => $filters['method'] ?? '',
+                'period' => $filters['period'] ?? 'monthly',
+                'week' => $filters['week'] ?? '',
+                'month' => $filters['month'] ?? '',
+                'year' => $filters['year'] ?? '',
                 'from' => $filters['from'] ?? '',
                 'to' => $filters['to'] ?? '',
             ],
             'categories' => ExpenseCategory::query()->orderBy('type')->orderBy('name')->get(['id', 'name', 'type']),
             'vehicles' => Vehicle::withTrashed()
+                ->whereHas('expenses', fn ($query) => $query
+                    ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'voided')))
+                ->with(['category:id,name', 'brand:id,name', 'model:id,name'])
                 ->orderBy('title')
-                ->get(['id', 'title', 'registration_number'])
+                ->get()
                 ->map(fn (Vehicle $vehicle) => $this->formatVehicle($vehicle)),
+            'paymentMethods' => Payment::METHODS,
         ]);
     }
 
@@ -95,8 +98,9 @@ class ExpenseController extends Controller implements HasMiddleware
         return Inertia::render('Expenses/Create', [
             'categories' => ExpenseCategory::query()->orderBy('type')->orderBy('name')->get(['id', 'name', 'type']),
             'vehicles' => Vehicle::query()
+                ->with(['category:id,name', 'brand:id,name', 'model:id,name'])
                 ->orderBy('title')
-                ->get(['id', 'title', 'registration_number'])
+                ->get()
                 ->map(fn (Vehicle $vehicle) => $this->formatVehicle($vehicle)),
             'paymentMethods' => Payment::METHODS,
             'defaultExpenseAt' => now(Setting::timezone())->format('Y-m-d\TH:i'),
@@ -392,6 +396,13 @@ class ExpenseController extends Controller implements HasMiddleware
             'id' => $vehicle->id,
             'title' => $vehicle->title,
             'registration_number' => $vehicle->registration_number,
+            'year' => $vehicle->year,
+            'color' => $vehicle->color,
+            'engine_number' => $vehicle->engine_number,
+            'chassis_number' => $vehicle->chassis_number,
+            'category' => $vehicle->category?->name,
+            'brand' => $vehicle->brand?->name,
+            'model' => $vehicle->model?->name,
         ];
     }
 }

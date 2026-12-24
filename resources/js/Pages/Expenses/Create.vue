@@ -3,6 +3,7 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import FlashMessage from "@/Components/FlashMessage.vue";
 import InputError from "@/Components/InputError.vue";
 import PageHeader from "@/Components/PageHeader.vue";
+import VehicleSearchSelect from "@/Components/VehicleSearchSelect.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import { computed, watch } from "vue";
 import { useI18n } from "@/composables/useI18n";
@@ -83,12 +84,15 @@ const submit = () =>
             </div>
             <div v-if="isVehicleExpense">
                 <label for="expense-vehicle" class="theme-form-label">{{ t("expenses.vehicle_label") }}</label>
-                <select id="expense-vehicle" v-model="form.vehicle_id" class="theme-form-input w-full" required>
-                    <option value="">{{ t("expenses.select_vehicle") }}</option>
-                    <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">
-                        {{ vehicle.title }}
-                    </option>
-                </select>
+                <VehicleSearchSelect
+                    id="expense-vehicle"
+                    v-model="form.vehicle_id"
+                    :vehicles="vehicles"
+                    :placeholder="t('purchases.vehicle_search_placeholder')"
+                    :no-results-text="t('purchases.no_vehicles_match')"
+                    :aria-label="t('expenses.vehicle_label')"
+                    @update:model-value="form.clearErrors('vehicle_id')"
+                />
                 <InputError :message="form.errors.vehicle_id" class="mt-1" />
             </div>
             <div>

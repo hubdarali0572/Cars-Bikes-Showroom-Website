@@ -56,10 +56,7 @@ class ExpenseCategoryController extends Controller implements HasMiddleware
     {
         $this->authorize(Permissions::CREATE_EXPENSE_CATEGORY);
 
-        return Inertia::render('ExpenseCategories/Form', [
-            'category' => null,
-            'types' => ExpenseCategory::TYPES,
-        ]);
+        return redirect()->route('expense-categories.index', ['action' => 'create']);
     }
 
     public function store(Request $request)
@@ -86,9 +83,9 @@ class ExpenseCategoryController extends Controller implements HasMiddleware
     {
         $this->authorize(Permissions::EDIT_EXPENSE_CATEGORY);
 
-        return Inertia::render('ExpenseCategories/Form', [
-            'category' => $this->formatCategory($expenseCategory),
-            'types' => ExpenseCategory::TYPES,
+        return redirect()->route('expense-categories.index', [
+            'action' => 'edit',
+            'category' => $expenseCategory->id,
         ]);
     }
 
