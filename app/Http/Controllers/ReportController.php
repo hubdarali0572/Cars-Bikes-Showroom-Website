@@ -95,7 +95,11 @@ class ReportController extends Controller
                 'vehicle_category_id' => $filters['vehicle_category_id'] ?? '',
                 'booking_status' => $filters['booking_status'] ?? '',
             ],
-            'vehicles' => Vehicle::withTrashed()->orderBy('title')->get(['id', 'title', 'registration_number']),
+            'vehicles' => Vehicle::withTrashed()
+                ->when($reportType === 'vehicle_profit', fn (Builder $query) => $query
+                    ->whereHas('sales', fn (Builder $saleQuery) => $saleQuery->where('status', 'completed')))
+                ->orderBy('title')
+                ->get(['id', 'title', 'registration_number']),
             'parties' => Party::orderBy('name')->get(['id', 'name']),
             'categories' => ExpenseCategory::orderBy('name')->get(['id', 'name', 'type']),
             'methods' => Payment::METHODS,
