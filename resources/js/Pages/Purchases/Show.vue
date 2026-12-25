@@ -30,6 +30,25 @@ const showPrintConfirm = ref(false);
 const printTarget = ref(null);
 const paymentSearch = ref(props.paymentFilters.payment_search || "");
 const form = useForm({ amount: "", method: "cash", paid_at: props.defaultPaidAt, notes: "", installment_schedule_id: "" });
+const cancelForm = useForm({ reason: "", refund_method: "cash", refund_reference: "" });
+const showCancelModal = ref(false);
+const canCancelPurchase = computed(() => can("create purchase") && props.purchase.status !== "cancelled");
+const openCancelModal = () => {
+    cancelForm.clearErrors();
+    cancelForm.reset();
+    cancelForm.refund_method = "cash";
+    showCancelModal.value = true;
+};
+const closeCancelModal = () => {
+    if (cancelForm.processing) return;
+    showCancelModal.value = false;
+};
+const submitCancelPurchase = () => {
+    cancelForm.post(route("purchases.cancel", props.purchase.id), {
+        preserveScroll: true,
+        onSuccess: () => { showCancelModal.value = false; },
+    });
+};
 const selectedInstallment = ref(null);
 const viewingInstallment = ref(null);
 const openInstallmentHistory = (row) => { viewingInstallment.value = row; };
@@ -129,7 +148,23 @@ watch(() => page.props.flash?.payment_receipt_url, (url) => {
     <AuthenticatedLayout>
         <Head :title="purchase.invoice_number" />
         <PageHeader :title="purchase.invoice_number" :subtitle="t('purchases.details_subtitle')">
-            <Link :href="route('purchases.index')" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs">{{ t("common.back") }}</Link>
+            <div class="flex flex-wrap items-center gap-2">
+                <span
+                    v-if="purchase.status === 'cancelled'"
+                    class="inline-flex rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-200"
+                >
+                    Cancelled
+                </span>
+                <button
+                    v-if="canCancelPurchase"
+                    type="button"
+                    class="theme-btn-danger !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs"
+                    @click="openCancelModal"
+                >
+                    Cancel Purchase
+                </button>
+                <Link :href="route('purchases.index')" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs">{{ t("common.back") }}</Link>
+            </div>
         </PageHeader>
         <FlashMessage />
         <p v-if="printError" class="mb-3 text-sm text-red-600" role="alert">{{ printError }}</p>
@@ -341,6 +376,38 @@ watch(() => page.props.flash?.payment_receipt_url, (url) => {
 
         <div v-if="documentData" ref="source" class="hidden" aria-hidden="true">
             <TransactionReceipt :showroom="documentData.showroom" :receipt="documentData.receipt" />
+        </div>
+
+        <div v-if="showCancelModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <div class="border-b border-slate-200 bg-rose-50 px-4 py-3 dark:border-slate-700 dark:bg-rose-950/30">
+                    <h2 class="text-sm font-bold text-rose-800 dark:text-rose-200">Cancel Purchase {{ purchase.invoice_number }}</h2>
+                    <p class="text-xs text-rose-700/80 dark:text-rose-300/80">This action cancels the purchase invoice and reverses supplier payment records.</p>
+                </div>
+                <form class="space-y-3 p-4" @submit.prevent="submitCancelPurchase">
+                    <div>
+                        <label class="theme-form-label">Reason *</label>
+                        <textarea v-model="cancelForm.reason" rows="3" class="theme-form-input w-full" placeholder="Enter reason for cancelling this purchase..." required></textarea>
+                        <InputError :message="cancelForm.errors.reason" class="mt-1" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="theme-form-label">Refund Method</label>
+                            <select v-model="cancelForm.refund_method" class="theme-form-input w-full">
+                                <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Refund Ref.</label>
+                            <input v-model="cancelForm.refund_reference" type="text" class="theme-form-input w-full" placeholder="Optional" />
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+                        <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !px-3 !text-xs" :disabled="cancelForm.processing" @click="closeCancelModal">{{ t("common.cancel") }}</button>
+                        <button type="submit" class="theme-btn-danger !h-8 !min-w-0 !px-3 !text-xs" :disabled="cancelForm.processing">{{ cancelForm.processing ? "Cancelling..." : "Confirm Cancel" }}</button>
+                    </div>
+                </form>
+            </div>
         </div>
 
         <div v-if="showPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden" role="dialog"><div class="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-slate-900"><div class="border-b border-slate-200 px-4 py-3 text-center dark:border-slate-700"><h2 class="text-base font-semibold">{{ t("sales.add_payment") }}</h2></div><form class="space-y-3 p-4" @submit.prevent="submitPayment"><div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900/50 dark:bg-amber-950/30"><p class="text-[11px] text-amber-700 dark:text-amber-300">{{ toNumber(form.amount) > 0 ? t("sales.due_after_payment") : t("sales.current_remaining_due") }}</p><p class="text-lg font-bold text-amber-700 dark:text-amber-300">{{ formatMoney(dueAmount - toNumber(form.amount)) }}</p></div><div><label class="theme-form-label">{{ t("sales.payment_amount") }}</label><input v-model="form.amount" type="number" min="0.01" :max="selectedInstallment ? selectedInstallment.remaining_amount : dueAmount" step="0.01" class="theme-form-input w-full" required /><InputError :message="form.errors.amount" /></div><div class="grid grid-cols-2 gap-3"><div><label class="theme-form-label">{{ t("purchases.payment_method") }}</label><select v-model="form.method" class="theme-form-input w-full"><option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option></select></div><div><label class="theme-form-label">{{ t("sales.payment_date") }}</label><input v-model="form.paid_at" type="datetime-local" class="theme-form-input w-full" required /></div></div><div><label class="theme-form-label">{{ t("sales.notes_optional") }}</label><textarea v-model="form.notes" rows="2" class="theme-form-input w-full"></textarea></div><div class="flex justify-center gap-2 border-t border-slate-200 pt-3"><button type="button" class="theme-btn-secondary" :disabled="form.processing" @click="closePaymentModal">{{ t("common.cancel") }}</button><button type="submit" class="theme-btn-primary" :disabled="form.processing">{{ form.processing ? t("common.saving") : t("sales.confirm_payment") }}</button></div></form></div></div>

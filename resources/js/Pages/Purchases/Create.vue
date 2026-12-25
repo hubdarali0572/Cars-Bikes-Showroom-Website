@@ -11,6 +11,9 @@ import { useI18n } from "@/composables/useI18n";
 const props = defineProps({
     suppliers: { type: Array, default: () => [] },
     vehicles: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
+    brands: { type: Array, default: () => [] },
+    models: { type: Array, default: () => [] },
     paymentMethods: { type: Array, default: () => [] },
     defaultPurchasedAt: { type: String, required: true },
 });
@@ -18,7 +21,20 @@ const props = defineProps({
 const { t } = useI18n();
 const form = useForm({
     supplier_id: "",
+    vehicle_mode: "existing",
     vehicle_id: "",
+    new_vehicle_category_id: "",
+    new_vehicle_brand_id: "",
+    new_vehicle_model_id: "",
+    new_vehicle_title: "",
+    new_vehicle_year: "",
+    new_vehicle_condition: "Used",
+    new_vehicle_color: "",
+    new_vehicle_registration_number: "",
+    new_vehicle_registration_city: "",
+    new_vehicle_engine_number: "",
+    new_vehicle_chassis_number: "",
+    new_vehicle_asking_price: "",
     purchased_at: props.defaultPurchasedAt,
     purchase_price: "",
     additional_charges: "0.00",
@@ -32,6 +48,58 @@ const form = useForm({
     notes: "",
     attachment: null,
 });
+
+const isNewVehicle = computed(() => form.vehicle_mode === "new");
+const filteredBrands = computed(() => {
+    if (!form.new_vehicle_category_id) return [];
+    const catId = String(form.new_vehicle_category_id);
+    const category = props.categories.find((c) => String(c.id) === catId);
+    const catTokens = [category?.name, category?.slug]
+        .filter(Boolean)
+        .map((v) => String(v).toLowerCase());
+
+    const brandIdsFromModels = new Set(
+        props.models
+            .filter((m) => String(m.category_id) === catId)
+            .map((m) => String(m.brand_id)),
+    );
+
+    return props.brands.filter((brand) => {
+        if (brandIdsFromModels.has(String(brand.id))) return true;
+        const brandType = String(brand.type || "").toLowerCase().trim();
+        if (!brandType) return false;
+        return catTokens.some((tok) => tok === brandType || tok.includes(brandType) || brandType.includes(tok));
+    });
+});
+const filteredModels = computed(() => {
+    if (!form.new_vehicle_category_id || !form.new_vehicle_brand_id) return [];
+    const catId = String(form.new_vehicle_category_id);
+    const brandId = String(form.new_vehicle_brand_id);
+    return props.models.filter(
+        (m) => String(m.category_id) === catId && String(m.brand_id) === brandId,
+    );
+});
+const onNewCategoryChange = () => {
+    form.new_vehicle_brand_id = "";
+    form.new_vehicle_model_id = "";
+    form.new_vehicle_title = "";
+};
+const onNewBrandChange = () => {
+    form.new_vehicle_model_id = "";
+};
+watch(
+    () => [form.new_vehicle_brand_id, form.new_vehicle_model_id, form.new_vehicle_year],
+    () => {
+        if (!isNewVehicle.value) return;
+        const brand = props.brands.find((b) => String(b.id) === String(form.new_vehicle_brand_id))?.name || "";
+        const model = props.models.find((m) => String(m.id) === String(form.new_vehicle_model_id))?.name || "";
+        const year = form.new_vehicle_year || "";
+        const suggested = [brand, model, year].filter(Boolean).join(" ").trim();
+        if (suggested) {
+            form.new_vehicle_title = suggested;
+        }
+    },
+);
 
 const selectedVehicle = computed(() =>
     props.vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)),
@@ -85,8 +153,21 @@ const formatMoney = (value) =>
     }).format(Number(value || 0));
 
 const submit = () => {
-    form.clearErrors("vehicle_id", "purchase_price");
-    if (!form.vehicle_id) {
+    form.clearErrors("vehicle_id", "purchase_price", "new_vehicle_category_id", "new_vehicle_brand_id", "new_vehicle_title");
+    if (isNewVehicle.value) {
+        if (!form.new_vehicle_category_id) {
+            form.setError("new_vehicle_category_id", "Category is required.");
+            return;
+        }
+        if (!form.new_vehicle_brand_id) {
+            form.setError("new_vehicle_brand_id", "Brand is required.");
+            return;
+        }
+        if (!String(form.new_vehicle_title || "").trim()) {
+            form.setError("new_vehicle_title", "Vehicle title is required.");
+            return;
+        }
+    } else if (!form.vehicle_id) {
         form.setError("vehicle_id", t("purchases.vehicle_required"));
         return;
     }
@@ -129,15 +210,17 @@ const submit = () => {
             <form class="theme-form-body space-y-4" @submit.prevent="submit">
                 <div class="grid gap-3 md:grid-cols-2">
                     <div>
-                        <label for="purchase-supplier" class="theme-form-label">{{ t("purchases.supplier") }}</label>
-                        <select id="purchase-supplier" v-model="form.supplier_id" class="theme-form-input w-full" required>
+                        <div class="mb-1.5 flex h-7 items-center">
+                            <label for="purchase-supplier" class="theme-form-label !mb-0">{{ t("purchases.supplier") }}</label>
+                        </div>
+                        <select id="purchase-supplier" v-model="form.supplier_id" class="theme-form-input h-[38px] w-full" required>
                             <option value="">{{ t("purchases.select_supplier") }}</option>
                             <option v-for="supplier in suppliers" :key="supplier.id" :value="supplier.id">
                                 {{ supplier.name }} - {{ supplier.phone }}
                             </option>
                         </select>
                         <InputError :message="form.errors.supplier_id" class="mt-1" />
-                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                             {{ t("purchases.supplier_dropdown_hint") }}
                             <Link :href="route('parties.index')" class="font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400">
                                 {{ t("parties.title") }}
@@ -145,8 +228,29 @@ const submit = () => {
                         </p>
                     </div>
                     <div>
-                        <label for="purchase-vehicle" class="theme-form-label">{{ t("purchases.vehicle") }}</label>
+                        <div class="mb-1.5 flex h-7 items-center justify-between gap-2">
+                            <label for="purchase-vehicle" class="theme-form-label !mb-0">{{ t("purchases.vehicle") }}</label>
+                            <div class="inline-flex h-7 items-center rounded border border-slate-300 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+                                <button
+                                    type="button"
+                                    class="flex h-full items-center rounded px-2 font-medium leading-none transition"
+                                    :class="!isNewVehicle ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400'"
+                                    @click="form.vehicle_mode = 'existing'"
+                                >
+                                    Existing Vehicle
+                                </button>
+                                <button
+                                    type="button"
+                                    class="flex h-full items-center rounded px-2 font-medium leading-none transition"
+                                    :class="isNewVehicle ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400'"
+                                    @click="form.vehicle_mode = 'new'; form.vehicle_id = ''"
+                                >
+                                    + New Vehicle
+                                </button>
+                            </div>
+                        </div>
                         <VehicleSearchSelect
+                            v-if="!isNewVehicle"
                             id="purchase-vehicle"
                             v-model="form.vehicle_id"
                             :vehicles="vehicles"
@@ -155,10 +259,90 @@ const submit = () => {
                             :aria-label="t('purchases.vehicle')"
                             @update:model-value="form.clearErrors('vehicle_id')"
                         />
+                        <p v-else class="rounded border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200">
+                            New vehicle will be added to inventory and linked to this purchase invoice automatically.
+                        </p>
                         <InputError :message="form.errors.vehicle_id" class="mt-1" />
                     </div>
                 </div>
-                <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700">
+                <div v-if="isNewVehicle" class="rounded-lg border border-sky-200 bg-sky-50/40 p-3 dark:border-sky-900/50 dark:bg-sky-950/20">
+                    <p class="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">New Vehicle Details</p>
+                    <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                        <div>
+                            <label class="theme-form-label">Category *</label>
+                            <select v-model="form.new_vehicle_category_id" class="theme-form-input w-full" @change="onNewCategoryChange">
+                                <option value="">Select category</option>
+                                <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+                            </select>
+                            <InputError :message="form.errors.new_vehicle_category_id" class="mt-1" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Brand *</label>
+                            <select
+                                v-model="form.new_vehicle_brand_id"
+                                :disabled="!form.new_vehicle_category_id"
+                                class="theme-form-input w-full disabled:cursor-not-allowed disabled:opacity-60"
+                                @change="onNewBrandChange"
+                            >
+                                <option value="">{{ form.new_vehicle_category_id ? "Select brand" : "Select category first" }}</option>
+                                <option v-for="brand in filteredBrands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
+                            </select>
+                            <InputError :message="form.errors.new_vehicle_brand_id" class="mt-1" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Model</label>
+                            <select
+                                v-model="form.new_vehicle_model_id"
+                                :disabled="!form.new_vehicle_brand_id"
+                                class="theme-form-input w-full disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <option value="">{{ form.new_vehicle_brand_id ? "Select model" : "Select brand first" }}</option>
+                                <option v-for="model in filteredModels" :key="model.id" :value="model.id">{{ model.name }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Vehicle Title *</label>
+                            <input v-model="form.new_vehicle_title" type="text" placeholder="e.g. Honda Civic 2022" class="theme-form-input w-full" />
+                            <InputError :message="form.errors.new_vehicle_title" class="mt-1" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Year</label>
+                            <input v-model="form.new_vehicle_year" type="number" min="1900" max="2030" placeholder="2026" class="theme-form-input w-full" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Condition</label>
+                            <select v-model="form.new_vehicle_condition" class="theme-form-input w-full">
+                                <option value="New">New</option>
+                                <option value="Used">Used</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Color</label>
+                            <input v-model="form.new_vehicle_color" type="text" placeholder="White" class="theme-form-input w-full" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Registration #</label>
+                            <input v-model="form.new_vehicle_registration_number" type="text" placeholder="ABC-123" class="theme-form-input w-full" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Registration City</label>
+                            <input v-model="form.new_vehicle_registration_city" type="text" placeholder="e.g. Lahore" class="theme-form-input w-full" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Asking / Sale Price</label>
+                            <input v-model="form.new_vehicle_asking_price" type="number" min="0" step="0.01" placeholder="Defaults to purchase price" class="theme-form-input w-full" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Engine #</label>
+                            <input v-model="form.new_vehicle_engine_number" type="text" class="theme-form-input w-full" />
+                        </div>
+                        <div>
+                            <label class="theme-form-label">Chassis #</label>
+                            <input v-model="form.new_vehicle_chassis_number" type="text" class="theme-form-input w-full" />
+                        </div>
+                    </div>
+                </div>
+                <div v-if="!isNewVehicle && selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700">
                     <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
                         <p><span class="theme-text-muted">{{ t("vehicles.model") }}:</span> {{ selectedVehicle.model || "-" }}</p>
                         <p><span class="theme-text-muted">{{ t("vehicles.engine_number") }}:</span> {{ selectedVehicle.engine_number || "-" }}</p>
