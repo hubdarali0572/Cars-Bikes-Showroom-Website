@@ -83,6 +83,9 @@ class PaymentHistoryController extends Controller
         $totals = $applyFilters(Payment::query())
             ->reorder()
             ->selectRaw("
+                COUNT(*) as total_count,
+                COALESCE(SUM(CASE WHEN direction = 'in' THEN 1 ELSE 0 END), 0) as in_count,
+                COALESCE(SUM(CASE WHEN direction = 'out' THEN 1 ELSE 0 END), 0) as out_count,
                 COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE 0 END), 0) as money_in,
                 COALESCE(SUM(CASE WHEN direction = 'out' THEN amount ELSE 0 END), 0) as money_out
             ")
@@ -128,6 +131,9 @@ class PaymentHistoryController extends Controller
                 'to' => $filters['to'] ?? '',
             ],
             'totals' => [
+                'count' => (int) ($totals?->total_count ?? 0),
+                'in_count' => (int) ($totals?->in_count ?? 0),
+                'out_count' => (int) ($totals?->out_count ?? 0),
                 'money_in' => Money::fromMinorUnits(Money::toMinorUnits($totals?->money_in ?? '0')),
                 'money_out' => Money::fromMinorUnits(Money::toMinorUnits($totals?->money_out ?? '0')),
                 'net' => Money::fromMinorUnits(
@@ -284,11 +290,23 @@ class PaymentHistoryController extends Controller
             default => false,
         };
 
+        $amountMinor = Money::toMinorUnits($payment->amount);
+        $isReversed = $amountMinor > 0 && $reversedAmount >= $amountMinor;
+        $isPartiallyReversed = ! $isReversed && $reversedAmount > 0;
+        $transactionStatus = ($payable instanceof Sale || $payable instanceof Purchase || $payable instanceof Booking)
+            ? ($payable->status ?? null)
+            : null;
+        $paidAtTz = $payment->paid_at?->timezone(Setting::timezone());
+
         return [
             'id' => $payment->id,
             'payment_number' => $payment->payment_number,
-            'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
+            'paid_at' => $paidAtTz?->format('Y-m-d H:i'),
+            'paid_at_display' => $paidAtTz?->format('d M y h:i A'),
             'amount' => $payment->amount,
+            'reversed_amount' => Money::fromMinorUnits($reversedAmount),
+            'is_reversed' => $isReversed,
+            'is_partially_reversed' => $isPartiallyReversed,
             'direction' => $payment->direction,
             'type' => $payment->payment_type,
             'method' => $payment->method,
@@ -297,9 +315,11 @@ class PaymentHistoryController extends Controller
             'reversal_reason' => $payment->reversal_reason,
             'reverses_payment_number' => $payment->reversesPayment?->payment_number,
             'party' => $payment->party?->name,
+            'party_phone' => $payment->party?->phone,
             'vehicle' => $payment->vehicle ? trim($payment->vehicle->title.' '.$payment->vehicle->registration_number) : null,
             'invoice_number' => $transaction['number'],
             'transaction_url' => $canViewTransaction ? $transaction['url'] : null,
+            'transaction_status' => $transactionStatus,
             'created_by' => $payment->creator?->name,
             'remaining_reversible_amount' => Money::fromMinorUnits($remainingReversible),
             'can_reverse' => $canReverse && $remainingReversible > 0,

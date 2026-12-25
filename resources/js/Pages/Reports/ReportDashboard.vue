@@ -308,7 +308,6 @@ onUnmounted(() => {
                 <header class="perf-head">
                     <div>
                         <h2>{{ label("detailed_performance") }}</h2>
-                        <p v-if="tableRange.from">{{ dateLabel(tableRange.from) }} to {{ dateLabel(tableRange.to) }}</p>
                     </div>
                     <div class="tabs print:hidden" role="group" :aria-label="label('period')">
                         <button v-for="key in tableOptions" :key="key" type="button"
@@ -540,7 +539,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px
     --loss: #c93c28;
     --warn: #a16207;
     min-width: 0; overflow: hidden;
-    border: 1px solid var(--color-border); border-radius: 12px;
+    border: 1px solid var(--color-border); border-radius: 5px;
     background: var(--color-surface); box-shadow: var(--shadow-card);
     color: var(--color-text); font-variant-numeric: tabular-nums;
 }

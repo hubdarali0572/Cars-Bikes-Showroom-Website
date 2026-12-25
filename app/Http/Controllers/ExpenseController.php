@@ -214,7 +214,7 @@ class ExpenseController extends Controller implements HasMiddleware
             }
         }
 
-        return redirect()->route('expenses.show', $expense)->with('success', __('ui.flash.expense_created'));
+        return redirect()->route('expenses.index')->with('success', __('ui.flash.expense_created'));
     }
 
     public function recordPayment(Request $request, Expense $expense, PaymentService $payments)
