@@ -96,11 +96,21 @@ class ReportController extends Controller
                 'booking_status' => $filters['booking_status'] ?? '',
             ],
             'vehicles' => Vehicle::withTrashed()
-                ->when($reportType === 'vehicle_profit', fn (Builder $query) => $query
+                ->when(in_array($reportType, ['vehicle_profit', 'sales', 'customer_receivables'], true), fn (Builder $query) => $query
                     ->whereHas('sales', fn (Builder $saleQuery) => $saleQuery->where('status', 'completed')))
+                ->when(in_array($reportType, ['purchases', 'supplier_payables'], true), fn (Builder $query) => $query
+                    ->whereHas('purchase'))
+                ->when($reportType === 'vehicle_expenses', fn (Builder $query) => $query
+                    ->whereHas('expenses'))
+                ->when(in_array($reportType, ['payment_history', 'cash_book'], true), fn (Builder $query) => $query
+                    ->whereIn('id', Payment::query()->whereNotNull('vehicle_id')->distinct()->pluck('vehicle_id')))
                 ->orderBy('title')
                 ->get(['id', 'title', 'registration_number']),
-            'parties' => Party::orderBy('name')->get(['id', 'name']),
+            'parties' => Party::query()
+                ->when(in_array($reportType, ['customer_receivables', 'sales'], true), fn (Builder $query) => $query->where('is_customer', true))
+                ->when(in_array($reportType, ['supplier_payables', 'purchases'], true), fn (Builder $query) => $query->where('is_supplier', true))
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'categories' => ExpenseCategory::orderBy('name')->get(['id', 'name', 'type']),
             'methods' => Payment::METHODS,
         ]);
@@ -828,10 +838,12 @@ class ReportController extends Controller
             ->unique()
             ->sortDesc();
 
-        $rows = $months->map(function (string $month) use ($purchases, $sales, $expenses, $payments) {
+        $completedSaleIds = Sale::query()->where('status', 'completed')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $rows = $months->map(function (string $month) use ($purchases, $sales, $expenses, $payments, $completedSaleIds) {
             $purchaseMinor = $purchases
                 ->filter(fn (Purchase $purchase) => $purchase->purchased_at->timezone(Setting::timezone())->format('Y-m') === $month)
-                ->sum(fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount));
+                ->sum(fn (Purchase $purchase) => $purchase->grossPayableInMinorUnits());
             $saleMinor = $sales
                 ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
@@ -856,7 +868,16 @@ class ReportController extends Controller
                     && $expense->category?->type === 'general')
                 ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
             $monthPayments = $payments->filter(fn (Payment $payment) => $payment->paid_at->timezone(Setting::timezone())->format('Y-m') === $month);
-            $moneyIn = $monthPayments->where('direction', 'in')->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount));
+            $moneyIn = $monthPayments
+                ->where('direction', 'in')
+                ->filter(function (Payment $payment) use ($completedSaleIds) {
+                    if (in_array($payment->payment_type, ['sale', 'sale_refund_reversal'], true)
+                        && in_array($payment->payable_type, ['sale', Sale::class], true)) {
+                        return in_array((int) $payment->payable_id, $completedSaleIds, true);
+                    }
+                    return true;
+                })
+                ->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount));
             $moneyOut = $monthPayments->where('direction', 'out')->sum(fn (Payment $payment) => Money::toMinorUnits($payment->amount));
 
             return [

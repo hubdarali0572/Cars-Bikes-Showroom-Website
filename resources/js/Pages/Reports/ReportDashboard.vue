@@ -183,30 +183,6 @@ onUnmounted(() => {
                         <option value="">{{ label("all_vehicle_categories") }}</option>
                         <option v-for="item in vehicleCategories" :key="item.id" :value="item.id">{{ item.name }}</option>
                     </select>
-                    <details class="control-popover">
-                        <summary class="control-button">{{ label("filters") }}</summary>
-                        <div class="popover-panel">
-                            <label>{{ label("sale_status") }}
-                                <select v-model="status" class="theme-form-input">
-                                    <option value="">{{ label("all_sale_statuses") }}</option>
-                                    <option value="completed">{{ label("completed") }}</option>
-                                    <option value="cancelled">{{ label("cancelled") }}</option>
-                                </select>
-                            </label>
-                            <label>{{ label("booking_status") }}
-                                <select v-model="bookingStatus" class="theme-form-input">
-                                    <option value="">{{ label("all_booking_statuses") }}</option>
-                                    <option v-for="value in ['active', 'converted', 'expired', 'cancelled']" :key="value" :value="value">{{ label(value) }}</option>
-                                </select>
-                            </label>
-                            <label>{{ label("detailed_reports") }}
-                                <select v-model="detailReport" class="theme-form-input" @change="selectReport">
-                                    <option value="overview">{{ label("detailed_reports") }}</option>
-                                    <option v-for="type in reportTypes.filter((type) => type !== 'overview')" :key="type" :value="type">{{ t("reports.types." + type) }}</option>
-                                </select>
-                            </label>
-                        </div>
-                    </details>
                     <button type="button" class="control-button" @click="exportCsv"><span aria-hidden="true">⇩</span> {{ t("reports.export_csv") }}</button>
                     <button type="button" class="control-button" @click="print"><span aria-hidden="true">▣</span> {{ t("reports.print") }} / PDF</button>
                 </div>

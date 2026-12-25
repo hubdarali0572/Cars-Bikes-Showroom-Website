@@ -100,6 +100,8 @@ watch(
             || route().current("expense-categories.*")
         ) {
             openNavGroup.value = "expenses";
+        } else if (route().current("reports.*")) {
+            openNavGroup.value = "reports";
         } else if (
             route().current("roles.*")
             || route().current("activity.*")
@@ -122,6 +124,13 @@ const userInitials = () => {
 };
 
 const isProfileActive = () => route().current("profile.edit");
+
+const currentReport = computed(() => {
+    if (!route().current("reports.*")) return "";
+    const queryString = page.url.includes("?") ? page.url.split("?")[1] : "";
+    const params = new URLSearchParams(queryString);
+    return params.get("report") || "overview";
+});
 
 const allNavItems = computed(() => [
     {
@@ -240,10 +249,24 @@ const allNavItems = computed(() => [
     //  },
      {
          name: t("nav.reports"),
+         group: "reports",
          icon: "M3 3h18v18H3V3Zm4 14V9m4 8V6m4 11v-5m4 5V8",
-         route: "reports.index",
          active: route().current("reports.*"),
          show: can("view financial report"),
+         children: [
+             { key: "report-overview", name: "Reports Overview", route: "reports.index", params: { report: "overview" }, active: currentReport.value === "overview", show: true },
+             { key: "report-stock", name: "Stock Report", route: "reports.index", params: { report: "stock" }, active: currentReport.value === "stock", show: true },
+             { key: "report-purchases", name: "Purchase Report", route: "reports.index", params: { report: "purchases" }, active: currentReport.value === "purchases", show: true },
+             { key: "report-sales", name: "Sales Report", route: "reports.index", params: { report: "sales" }, active: currentReport.value === "sales", show: true },
+             { key: "report-vehicle-profit", name: "Vehicle Profit & Loss", route: "reports.index", params: { report: "vehicle_profit" }, active: currentReport.value === "vehicle_profit", show: true },
+             { key: "report-monthly-pl", name: "Monthly Profit & Loss", route: "reports.index", params: { report: "monthly_pl" }, active: currentReport.value === "monthly_pl", show: true },
+             { key: "report-vehicle-expenses", name: "Vehicle Expenses", route: "reports.index", params: { report: "vehicle_expenses" }, active: currentReport.value === "vehicle_expenses", show: true },
+             { key: "report-general-expenses", name: "General Expenses", route: "reports.index", params: { report: "general_expenses" }, active: currentReport.value === "general_expenses", show: true },
+             { key: "report-customer-receivables", name: "Customer Receivables", route: "reports.index", params: { report: "customer_receivables" }, active: currentReport.value === "customer_receivables", show: true },
+             { key: "report-supplier-payables", name: "Supplier Payables", route: "reports.index", params: { report: "supplier_payables" }, active: currentReport.value === "supplier_payables", show: true },
+            { key: "report-cash-book", name: "Cash Book", route: "reports.index", params: { report: "cash_book" }, active: currentReport.value === "cash_book", show: true },
+             { key: "report-monthly-summary", name: "Monthly Summary", route: "reports.index", params: { report: "monthly_summary" }, active: currentReport.value === "monthly_summary", show: true },
+         ],
      },
      {
          name: "Workshop Jobs",
@@ -335,7 +358,7 @@ const navItems = computed(() => {
         },
         {
             title: t("sidebar.financial_management"),
-            items: ["expenses", "payments.index", "reports.index"],
+            items: ["expenses", "payments.index", "reports"],
         },
         {
             title: t("sidebar.website_management"),
@@ -505,8 +528,8 @@ const pageTitle = computed(() => {
                         >
                             <Link
                                 v-for="child in item.children.filter((entry) => entry.show)"
-                                :key="child.route"
-                                :href="route(child.route)"
+                                :key="child.key || child.route"
+                                :href="route(child.route, child.params || {})"
                                 class="theme-sidebar-nav-item ps-3"
                                 :class="
                                     child.active
