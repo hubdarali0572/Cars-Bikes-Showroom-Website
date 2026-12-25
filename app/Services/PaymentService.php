@@ -105,9 +105,11 @@ class PaymentService
         Carbon $paidAt,
         ?string $reference,
         ?string $notes,
-        ?int $createdBy
+        ?int $createdBy,
+        bool $allocateToInstallments = true,
+        ?int $installmentScheduleId = null
     ): Payment {
-        return DB::transaction(function () use ($purchase, $amount, $method, $paidAt, $reference, $notes, $createdBy) {
+        return DB::transaction(function () use ($purchase, $amount, $method, $paidAt, $reference, $notes, $createdBy, $allocateToInstallments, $installmentScheduleId) {
             $lockedPurchase = Purchase::query()
                 ->whereKey($purchase->id)
                 ->lockForUpdate()
@@ -126,7 +128,7 @@ class PaymentService
                 ]);
             }
 
-            return $this->createLedgerPayment(
+            $payment = $this->createLedgerPayment(
                 $lockedPurchase,
                 'purchase',
                 'out',
@@ -139,6 +141,12 @@ class PaymentService
                 $notes,
                 $createdBy,
             );
+
+            if ($allocateToInstallments) {
+                $this->allocatePaymentToInstallments($lockedPurchase, $payment, $amountInMinorUnits, $paidAt, $installmentScheduleId);
+            }
+
+            return $payment;
         });
     }
 
@@ -149,9 +157,11 @@ class PaymentService
         Carbon $paidAt,
         ?string $reference,
         ?string $notes,
-        ?int $createdBy
+        ?int $createdBy,
+        bool $allocateToInstallments = true,
+        ?int $installmentScheduleId = null
     ): Payment {
-        return DB::transaction(function () use ($sale, $amount, $method, $paidAt, $reference, $notes, $createdBy) {
+        return DB::transaction(function () use ($sale, $amount, $method, $paidAt, $reference, $notes, $createdBy, $allocateToInstallments, $installmentScheduleId) {
             $lockedSale = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedSale->status !== 'completed') {
@@ -172,7 +182,7 @@ class PaymentService
                 ]);
             }
 
-            return $this->createLedgerPayment(
+            $payment = $this->createLedgerPayment(
                 $lockedSale,
                 'sale',
                 'in',
@@ -185,6 +195,12 @@ class PaymentService
                 $notes,
                 $createdBy,
             );
+
+            if ($allocateToInstallments) {
+                $this->allocatePaymentToInstallments($lockedSale, $payment, $amountInMinorUnits, $paidAt, $installmentScheduleId);
+            }
+
+            return $payment;
         });
     }
 
@@ -442,4 +458,122 @@ class PaymentService
 
         return $reference;
     }
+
+    private function allocatePaymentToInstallments(Sale|Purchase $planable, Payment $payment, int $amountInMinorUnits, Carbon $paidAt, ?int $preferredScheduleId = null): void
+    {
+        if (($planable->payment_type ?? 'full') !== 'installment') {
+            return;
+        }
+
+        $schedules = $planable->installmentSchedules()->orderBy('installment_number')->lockForUpdate()->get();
+        if ($schedules->isEmpty()) {
+            return;
+        }
+
+        $ordered = $schedules;
+        if ($preferredScheduleId) {
+            $ordered = $schedules->sortBy(fn($s) => $s->id === $preferredScheduleId ? 0 : 1)->values();
+        }
+
+        $remaining = $amountInMinorUnits;
+        foreach ($ordered as $schedule) {
+            if ($remaining <= 0) break;
+            $due = Money::toMinorUnits((string) $schedule->due_amount);
+            $paid = Money::toMinorUnits((string) $schedule->paid_amount);
+            $outstanding = max(0, $due - $paid);
+            if ($outstanding <= 0) continue;
+            $alloc = min($remaining, $outstanding);
+            \App\Models\InstallmentAllocation::create([
+                'payment_id' => $payment->id,
+                'installment_schedule_id' => $schedule->id,
+                'allocated_amount' => Money::fromMinorUnits($alloc),
+            ]);
+            $newPaid = $paid + $alloc;
+            $newRemaining = max(0, $due - $newPaid);
+            $schedule->paid_amount = Money::fromMinorUnits($newPaid);
+            $schedule->remaining_amount = Money::fromMinorUnits($newRemaining);
+            $schedule->status = $newRemaining <= 0 ? 'paid' : 'partially_paid';
+            if ($newRemaining <= 0 && !$schedule->paid_at) {
+                $schedule->paid_at = $paidAt->copy()->utc();
+            }
+            $schedule->save();
+            $remaining -= $alloc;
+        }
+
+        $this->refreshInstallmentStatuses($planable);
+    }
+
+    public function refreshInstallmentStatuses(Sale|Purchase $planable): void
+    {
+        $today = now(\App\Models\Setting::timezone())->toDateString();
+        $schedules = $planable->installmentSchedules()->with(['allocations.payment'])->orderBy('installment_number')->get();
+
+        $paymentIds = $schedules
+            ->flatMap(fn ($s) => $s->allocations->pluck('payment_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $reversedByPayment = $paymentIds->isEmpty()
+            ? collect()
+            : Payment::query()
+                ->whereIn('reverses_payment_id', $paymentIds)
+                ->get(['reverses_payment_id', 'amount'])
+                ->groupBy('reverses_payment_id')
+                ->map(fn ($rows) => $rows->sum(fn (Payment $r) => Money::toMinorUnits((string) $r->amount)));
+
+        foreach ($schedules as $s) {
+            $due = Money::toMinorUnits((string) $s->due_amount);
+
+            // Recompute net paid from non-reversed allocations when allocations exist
+            if ($s->allocations->isNotEmpty()) {
+                $netPaid = 0;
+                $lastValidPaidAt = null;
+                foreach ($s->allocations as $alloc) {
+                    $p = $alloc->payment;
+                    $allocMinor = Money::toMinorUnits((string) $alloc->allocated_amount);
+                    if (!$p) {
+                        continue;
+                    }
+                    $originalMinor = Money::toMinorUnits((string) $p->amount);
+                    $reversedMinor = (int) ($reversedByPayment[$p->id] ?? 0);
+                    if ($reversedMinor >= $originalMinor) {
+                        continue;
+                    }
+                    $effective = $reversedMinor > 0 && $originalMinor > 0
+                        ? (int) round($allocMinor * (($originalMinor - $reversedMinor) / $originalMinor))
+                        : $allocMinor;
+                    if ($effective > 0) {
+                        $netPaid += $effective;
+                        if ($p->paid_at && (!$lastValidPaidAt || $p->paid_at->gt($lastValidPaidAt))) {
+                            $lastValidPaidAt = $p->paid_at;
+                        }
+                    }
+                }
+                $paid = min($due, max(0, $netPaid));
+                $s->paid_amount = Money::fromMinorUnits($paid);
+                if ($paid >= $due && $lastValidPaidAt) {
+                    $s->paid_at = $lastValidPaidAt->copy()->utc();
+                } elseif ($paid < $due) {
+                    $s->paid_at = null;
+                }
+            } else {
+                $paid = Money::toMinorUnits((string) $s->paid_amount);
+            }
+
+            $rem = max(0, $due - $paid);
+            $dueDate = $s->due_date?->toDateString();
+            if ($rem <= 0) {
+                $status = 'paid';
+            } elseif ($paid > 0) {
+                $status = ($dueDate && $dueDate < $today) ? 'overdue' : 'partially_paid';
+            } else {
+                $status = ($dueDate && $dueDate < $today) ? 'overdue' : (($dueDate === $today) ? 'due' : 'upcoming');
+            }
+            $s->status = $status;
+            $s->remaining_amount = Money::fromMinorUnits($rem);
+            $s->save();
+        }
+    }
+
 }

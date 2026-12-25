@@ -24,7 +24,6 @@ const form = useForm({
     expires_at: props.defaultExpiresAt,
     token_amount: "",
     payment_method: "cash",
-    payment_reference: "",
     notes: "",
 });
 const selectedVehicle = computed(() => props.vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)));
@@ -118,11 +117,6 @@ const submit = () => {
                             <option v-for="method in paymentMethods" :key="method" :value="method">{{ t(`purchases.methods.${method}`) }}</option>
                         </select>
                         <InputError :message="form.errors.payment_method" class="mt-1" />
-                    </div>
-                    <div class="md:col-span-2">
-                        <label for="booking-reference" class="theme-form-label">{{ t("bookings.payment_reference") }}</label>
-                        <input id="booking-reference" v-model="form.payment_reference" class="theme-form-input w-full" maxlength="255" />
-                        <InputError :message="form.errors.payment_reference" class="mt-1" />
                     </div>
                     <div class="md:col-span-2">
                         <label for="booking-notes" class="theme-form-label">{{ t("bookings.notes") }}</label>

@@ -130,7 +130,6 @@ class BookingController extends Controller implements HasMiddleware
             'expires_at' => ['required', 'date', 'after:booked_at'],
             'token_amount' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             'payment_method' => ['required', Rule::in(Payment::METHODS)],
-            'payment_reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
@@ -143,7 +142,7 @@ class BookingController extends Controller implements HasMiddleware
             Carbon::parse($data['expires_at'], Setting::timezone()),
             (string) $data['token_amount'],
             $data['payment_method'],
-            $data['payment_reference'] ?? null,
+            null,
             $data['notes'] ?? null,
             $request->user()->id,
         );

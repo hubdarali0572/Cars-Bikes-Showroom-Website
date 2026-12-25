@@ -45,7 +45,7 @@ class ReportDashboardService
         $categoryId = $filters['vehicle_category_id'] ?? null;
         $status = in_array($filters['status'] ?? '', ['completed', 'cancelled'], true) ? $filters['status'] : null;
 
-        $sales = Sale::query()->with(['vehicle.purchase'])
+        $sales = Sale::query()->with(['vehicle.purchase', 'payments', 'bookings.payments'])
             ->whereBetween('sold_at', [$from, $to])
             ->when($categoryId, fn (Builder $query) => $query->whereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('category_id', $categoryId)))
             ->when($status, fn (Builder $query) => $query->where('status', $status))
@@ -54,11 +54,16 @@ class ReportDashboardService
                 $cost = $vehicle?->purchase && ($vehicle->purchase->status ?? 'completed') !== 'cancelled'
                     ? $vehicle->purchase->total_amount
                     : $vehicle?->purchase_price;
+                $agreedRevenue = $sale->grossPayableInMinorUnits();
+                $received = $sale->status === 'completed' ? max(0, $sale->receivedAmountInMinorUnits()) : 0;
+                $receivable = $sale->status === 'completed' ? $sale->dueAmountInMinorUnits() : 0;
                 return [
                     'at' => $sale->sold_at,
                     'category' => $vehicle?->category_id,
                     'status' => $sale->status,
-                    'revenue' => Money::toMinorUnits($sale->total_amount),
+                    'revenue' => $agreedRevenue,
+                    'received' => $received,
+                    'receivable' => $receivable,
                     'cost' => $cost === null ? null : Money::toMinorUnits($cost),
                 ];
             });
@@ -88,11 +93,14 @@ class ReportDashboardService
         $summarize = function (Collection $s, Collection $e, Collection $b) {
             $completed = $s->where('status', 'completed');
             $revenue = $completed->sum('revenue');
+            $received = $completed->sum('received');
+            $receivable = $completed->sum('receivable');
             $expense = $e->sum('amount');
             $missingCosts = $completed->whereNull('cost')->count();
             $cost = $missingCosts ? null : $completed->sum('cost');
             return [
-                'revenue' => $revenue, 'expenses' => $expense, 'cost' => $cost,
+                'revenue' => $revenue, 'received' => $received, 'receivable' => $receivable,
+                'expenses' => $expense, 'cost' => $cost,
                 'profit' => $cost === null ? null : $revenue - $cost - $expense,
                 'sold' => $completed->count(), 'cancelledSales' => $s->where('status', 'cancelled')->count(),
                 'bookings' => $b->count(), 'missingCosts' => $missingCosts,
@@ -161,10 +169,10 @@ class ReportDashboardService
     public function export(array $filters): array
     {
         $data = $this->build($filters);
-        $keys = ['name', 'sold', 'bookings', 'revenue', 'expenses', 'cost', 'profit'];
+        $keys = ['name', 'sold', 'bookings', 'revenue', 'received', 'receivable', 'expenses', 'cost', 'profit'];
         $columns = array_map(fn ($key) => ['key' => $key, 'label' => ucfirst($key)], $keys);
         $rows = $data['categories']->push(['name' => 'Overall total', ...$data['summary']])->map(function ($row) {
-            foreach (['revenue', 'expenses', 'cost', 'profit'] as $key) {
+            foreach (['revenue', 'received', 'receivable', 'expenses', 'cost', 'profit'] as $key) {
                 $row[$key] = $row[$key] === null ? null : Money::fromMinorUnits($row[$key]);
             }
             return $row;

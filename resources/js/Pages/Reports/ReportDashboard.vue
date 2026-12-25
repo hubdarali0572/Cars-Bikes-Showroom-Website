@@ -222,6 +222,9 @@ onUnmounted(() => {
                     </div>
                     <div class="metric-main">
                         <strong class="metric-value">{{ card.value }}</strong>
+                        <span v-if="card.key === 'revenue' && summary.revenue != null" class="cost-line">
+                            Collected: {{ money(summary.received) }} · Pending: {{ money(summary.receivable) }}
+                        </span>
                         <span v-if="card.key === 'profit' && summary.profit != null" class="cost-line">
                             Vehicle cost: {{ money(summary.revenue - summary.profit - summary.expenses) }}
                         </span>

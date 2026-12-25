@@ -124,18 +124,26 @@ onUnmounted(() => clearTimeout(filterTimeout));
             <article
                 v-for="card in statCards"
                 :key="card.key"
-                class="flex items-center gap-3 rounded-md border border-sky-600 bg-white px-3 py-2.5 dark:border-sky-500 dark:bg-slate-900"
+                class="flex items-center gap-3 rounded-md border px-4 py-3 shadow-sm"
+                :class="card.key === 'money_in'
+                    ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/20'
+                    : card.key === 'money_out'
+                        ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/20'
+                        : 'border-sky-200 bg-sky-50/70 dark:border-sky-900/60 dark:bg-sky-950/20'"
             >
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-sky-600 text-white">
+                <span
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white"
+                    :class="card.key === 'money_in' ? 'bg-emerald-600' : card.key === 'money_out' ? 'bg-rose-600' : 'bg-sky-700'"
+                >
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
                         <path stroke-linecap="round" stroke-linejoin="round" :d="card.icon" />
                     </svg>
                 </span>
                 <div class="min-w-0">
-                    <p class="truncate text-xl font-bold leading-tight tabular-nums" :class="card.valueClass">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">{{ card.label }}</p>
+                    <p class="mt-0.5 truncate text-2xl font-bold leading-tight tabular-nums" :class="card.valueClass">
                         {{ formatMoney(card.value) }}
                     </p>
-                    <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ card.label }}</p>
                 </div>
             </article>
         </section>

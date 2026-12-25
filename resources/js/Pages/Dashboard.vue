@@ -342,7 +342,7 @@ const dealStatusLabel = (status) => {
                         </template>
                     </div>
 
-                    <span class="date-range-chip">
+                    <span class="date-range-chip" :title="`${label('dashboard.date_label', 'Date')}: ${analytics.period.display_from} ${label('dashboard.to_label', 'to')} ${analytics.period.display_to}`">
                         {{ label("dashboard.date_label", "Date") }}: {{ analytics.period.display_from }} {{ label("dashboard.to_label", "to") }} {{ analytics.period.display_to }}
                     </span>
 
@@ -575,6 +575,7 @@ const dealStatusLabel = (status) => {
                                 <div class="source-track">
                                     <span class="source-fill" :class="`is-${source.color}`" :style="{ width: `${Math.min(100, source.percent)}%` }"></span>
                                 </div>
+                                <p v-if="source.note" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ source.note }}</p>
                             </div>
                         </div>
                     </div>
@@ -696,33 +697,46 @@ const dealStatusLabel = (status) => {
 /* ---------- Heading + filter bar ---------- */
 .dashboard-heading {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.65rem;
+    flex-wrap: nowrap;
+    gap: 0.75rem;
     padding-bottom: 0.6rem;
     border-bottom: 1px solid var(--line);
 }
- 
+
+.dashboard-heading-copy {
+    min-width: 0;
+    flex: 0 1 320px;
+}
+
 .dashboard-heading h2 {
     margin: 0;
     color: var(--ink);
-    font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+    font-size: clamp(1.1rem, 1.5vw, 1.45rem);
     font-weight: 700;
     letter-spacing: -0.02em;
+    white-space: nowrap;
 }
- 
+
 .dashboard-heading p {
-    margin: 0.2rem 0 0;
-    font-size: 0.78rem;
+    margin: 0.15rem 0 0;
+    font-size: 0.74rem;
     color: var(--muted);
+    line-height: 1.3;
 }
- 
+
 .dashboard-controls {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
 }
  
 .period-tabs,
@@ -741,11 +755,12 @@ const dealStatusLabel = (status) => {
     background: transparent;
     color: var(--muted);
     cursor: pointer;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
-    padding: 0.35rem 0.62rem;
+    padding: 0.32rem 0.5rem;
     transition: background 150ms ease, color 150ms ease;
     white-space: nowrap;
+    flex: 0 0 auto;
 }
  
 .period-tab + .period-tab,
@@ -760,56 +775,72 @@ const dealStatusLabel = (status) => {
     color: #ffffff;
 }
  
+.period-tabs {
+    flex: 0 0 auto;
+}
+
 .period-picker {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
+    flex: 0 0 auto;
 }
- 
+
 .period-input {
     width: auto;
+    min-width: 0;
     min-height: 1.85rem;
     height: 1.85rem;
-    padding: 0.15rem 0.4rem;
+    padding: 0.15rem 0.35rem;
     font-size: 0.72rem;
 }
- 
-.period-year { width: 5rem; }
- 
+
+.period-input[type="date"] { width: 8.4rem; }
+.period-input[type="month"] { width: 9rem; }
+.period-input[type="week"] { width: 10.5rem; }
+.period-year { width: 4.6rem; }
+
 .period-separator {
     color: var(--muted);
     font-size: 0.75rem;
+    flex: 0 0 auto;
 }
- 
+
 .date-range-chip {
     display: inline-flex;
     align-items: center;
-    padding: 0.3rem 0.55rem;
+    padding: 0.3rem 0.5rem;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--surface);
     color: var(--ink);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     white-space: nowrap;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 18rem;
 }
- 
+
 .header-actions {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    margin-inline-start: auto;
+    margin-inline-start: 0.15rem;
+    flex: 0 0 auto;
 }
- 
+
 .header-action-btn {
     display: inline-flex;
     align-items: center;
-    padding: 0.35rem 0.6rem;
+    padding: 0.35rem 0.55rem;
     border: 1px solid var(--accent);
     border-radius: 6px;
     background: var(--accent);
     color: #ffffff;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -1363,9 +1394,19 @@ const dealStatusLabel = (status) => {
     .kpi-icon { width: 1.6rem; height: 1.6rem; }
     .kpi-value { font-size: 1rem; }
     .kpi-label { white-space: normal; line-height: 1.25; }
+    .dashboard-heading { gap: 0.5rem; }
+    .dashboard-heading-copy { flex: 0 1 220px; }
+    .dashboard-heading p { display: none; }
+    .date-range-chip { max-width: 12rem; }
 }
- 
+
 @media (max-width: 1199.98px) {
+    .dashboard-heading { flex-wrap: wrap; }
+    .dashboard-heading-copy { flex: 1 1 100%; }
+    .dashboard-heading p { display: block; }
+    .dashboard-controls { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+    .date-range-chip { max-width: none; }
+    .header-actions { margin-inline-start: auto; }
     .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dashboard-mid-grid,
     .dashboard-bottom-grid { grid-template-columns: 1fr; }

@@ -113,7 +113,7 @@ class BookingService
                 $tokenAmount,
                 $paymentMethod,
                 $bookedAt,
-                $reference,
+                null,
                 __('ui.bookings.token_payment_note'),
                 $createdBy,
             );

@@ -107,11 +107,15 @@ watch(
                 <table class="theme-table">
                     <thead>
                         <tr class="theme-table-header">
-                            <th class="theme-table-header-cell">{{ t("purchases.invoice") }}</th>
                             <th class="theme-table-header-cell">{{ t("purchases.date") }}</th>
                             <th class="theme-table-header-cell">{{ t("purchases.vehicle") }}</th>
                             <th class="theme-table-header-cell">{{ t("purchases.supplier") }}</th>
                             <th class="theme-table-header-cell text-end">{{ t("purchases.total") }}</th>
+                            <th class="theme-table-header-cell text-end">Down Payment</th>
+                            <th class="theme-table-header-cell text-center">Total Inst.</th>
+                            <th class="theme-table-header-cell text-center">Paid</th>
+                            <th class="theme-table-header-cell text-center">Pending</th>
+                            <th class="theme-table-header-cell text-end">Total Paid</th>
                             <th class="theme-table-header-cell text-end">{{ t("purchases.due") }}</th>
                             <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">
                                 {{ t("common.actions") }}
@@ -120,16 +124,35 @@ watch(
                     </thead>
                     <tbody class="theme-table-divide">
                         <tr v-for="purchase in purchases.data" :key="purchase.id" class="theme-table-row">
-                            <td class="theme-table-cell">
-                                <Link :href="route('purchases.show', purchase.id)" class="font-semibold hover:text-sky-600">
-                                    {{ purchase.invoice_number }}
-                                </Link>
-                            </td>
-                            <td class="theme-table-cell whitespace-nowrap">{{ purchase.purchased_at }}</td>
+                           
+                            <td class="theme-table-cell whitespace-nowrap">{{ purchase.purchased_at_display || purchase.purchased_at }}</td>
                             <td class="theme-table-cell">{{ purchase.vehicle?.title || "-" }}</td>
                             <td class="theme-table-cell">{{ purchase.party?.name || "-" }}</td>
-                            <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(purchase.total_amount) }}</td>
-                            <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(purchase.due_amount) }}</td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">{{ formatMoney(purchase.total_amount) }}</td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">
+                                {{ Number(purchase.down_payment || 0) > 0 ? formatMoney(purchase.down_payment) : "-" }}
+                            </td>
+                            <td class="theme-table-cell text-center">
+                                <Link
+                                    v-if="(purchase.installment_count || 0) > 0"
+                                    :href="route('purchases.show', purchase.id) + '#installments'"
+                                    class="inline-flex min-w-7 items-center justify-center rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 hover:bg-sky-200 dark:bg-sky-900/40 dark:text-sky-300"
+                                    title="View installment schedule"
+                                >
+                                    {{ purchase.installment_count }}
+                                </Link>
+                                <span v-else class="text-slate-400">-</span>
+                            </td>
+                            <td class="theme-table-cell text-center tabular-nums">
+                                <span v-if="(purchase.installment_count || 0) > 0" class="inline-flex min-w-6 items-center justify-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">{{ purchase.paid_installments_count || 0 }}</span>
+                                <span v-else class="text-slate-400">-</span>
+                            </td>
+                            <td class="theme-table-cell text-center tabular-nums">
+                                <span v-if="(purchase.installment_count || 0) > 0" class="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ purchase.pending_installments_count || 0 }}</span>
+                                <span v-else class="text-slate-400">-</span>
+                            </td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap font-medium text-emerald-700 dark:text-emerald-300">{{ formatMoney(purchase.paid_amount) }}</td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap" :class="Number(purchase.due_amount || 0) > 0 ? 'font-semibold text-amber-700 dark:text-amber-300' : ''">{{ formatMoney(purchase.due_amount) }}</td>
                             <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
                                 <div class="theme-table-actions justify-center">
                                     <Link
@@ -147,7 +170,7 @@ watch(
                             </td>
                         </tr>
                         <tr v-if="purchases.data.length === 0">
-                            <td colspan="7" class="theme-table-empty">{{ t("purchases.empty") }}</td>
+                            <td colspan="12" class="theme-table-empty">{{ t("purchases.empty") }}</td>
                         </tr>
                     </tbody>
                 </table>

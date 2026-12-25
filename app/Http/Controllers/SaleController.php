@@ -55,7 +55,8 @@ class SaleController extends Controller implements HasMiddleware
             : null;
 
         $sales = Sale::query()
-            ->with(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments', 'canceller'])
+            ->with(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments', 'canceller', 'installmentSchedules'])
+            ->withCount('installmentSchedules')
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
@@ -147,14 +148,23 @@ class SaleController extends Controller implements HasMiddleware
             'sold_at' => ['required', 'date'],
             'sale_price' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             'discount' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'payment_type' => ['nullable', Rule::in(['full', 'installment'])],
+            'down_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'markup_amount' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'installment_months' => ['nullable', 'integer', 'min:1', 'max:600'],
             'initial_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'payment_method' => ['nullable', Rule::in(Payment::METHODS)],
             'payment_reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
+        $paymentType = ($data['payment_type'] ?? 'full') === 'installment' ? 'installment' : 'full';
+        $isInstallment = $paymentType === 'installment';
         $discount = Money::toMinorUnits($data['discount'] ?? '0');
-        $initialPayment = Money::toMinorUnits($data['initial_payment'] ?? '0');
+        $downPayment = Money::toMinorUnits($data['down_payment'] ?? '0');
+        $markupAmount = $isInstallment ? Money::toMinorUnits($data['markup_amount'] ?? '0') : 0;
+        $installmentMonths = $isInstallment ? (int) ($data['installment_months'] ?? 0) : null;
+        $initialPayment = $isInstallment ? $downPayment : Money::toMinorUnits($data['initial_payment'] ?? '0');
         if ($initialPayment > 0 && empty($data['payment_method'])) {
             throw ValidationException::withMessages([
                 'payment_method' => __('validation.required', ['attribute' => __('ui.sales.payment_method')]),
@@ -164,7 +174,7 @@ class SaleController extends Controller implements HasMiddleware
         $soldAt = Carbon::parse($data['sold_at'], Setting::timezone());
         $bookings->expireDueBookings();
 
-        $sale = DB::transaction(function () use ($data, $discount, $initialPayment, $soldAt, $payments, $bookings, $request) {
+        $sale = DB::transaction(function () use ($data, $discount, $downPayment, $markupAmount, $installmentMonths, $initialPayment, $soldAt, $payments, $bookings, $request, $paymentType, $isInstallment) {
             $vehicle = Vehicle::query()->whereKey($data['vehicle_id'])->lockForUpdate()->firstOrFail();
             $booking = null;
             if (! empty($data['booking_id'])) {
@@ -196,7 +206,7 @@ class SaleController extends Controller implements HasMiddleware
             }
             if ($initialPayment > $totalAmount) {
                 throw ValidationException::withMessages([
-                    'initial_payment' => __('validation.custom.payment.exceeds_due'),
+                    $isInstallment ? 'down_payment' : 'initial_payment' => __('validation.custom.payment.exceeds_due'),
                 ]);
             }
             if ($booking && $totalAmount < $booking->tokenReceivedAmountInMinorUnits()) {
@@ -204,11 +214,19 @@ class SaleController extends Controller implements HasMiddleware
                     'booking_id' => __('ui.bookings.token_exceeds_sale'),
                 ]);
             }
-            if ($booking && $initialPayment > $totalAmount - $booking->tokenReceivedAmountInMinorUnits()) {
+            $bookingToken = $booking ? $booking->tokenReceivedAmountInMinorUnits() : 0;
+            if ($booking && $initialPayment > $totalAmount - $bookingToken) {
                 throw ValidationException::withMessages([
-                    'initial_payment' => __('validation.custom.payment.exceeds_due'),
+                    $isInstallment ? 'down_payment' : 'initial_payment' => __('validation.custom.payment.exceeds_due'),
                 ]);
             }
+            $remainingPrincipal = max(0, $totalAmount - $downPayment);
+            $installmentTotal = $remainingPrincipal + $markupAmount;
+            if ($isInstallment && ($totalAmount + $markupAmount) > Money::toMinorUnits('9999999999.99')) {
+                throw ValidationException::withMessages(['markup_amount' => __('ui.sales.total_exceeds_limit')]);
+            }
+            $monthlyInstallmentMinor = ($isInstallment && $installmentMonths > 0) ? intdiv($installmentTotal, $installmentMonths) : 0;
+            $monthlyRemainder = ($isInstallment && $installmentMonths > 0) ? ($installmentTotal % $installmentMonths) : 0;
 
             $customer = Party::customers()
                 ->whereKey($data['customer_id'])
@@ -224,12 +242,46 @@ class SaleController extends Controller implements HasMiddleware
                 'sale_price' => Money::fromMinorUnits($salePrice),
                 'discount' => Money::fromMinorUnits($discount),
                 'total_amount' => Money::fromMinorUnits($totalAmount),
+                'down_payment' => Money::fromMinorUnits($isInstallment ? $downPayment : $initialPayment),
+                'markup_amount' => Money::fromMinorUnits($markupAmount),
+                'installment_total' => $isInstallment ? Money::fromMinorUnits($installmentTotal) : null,
+                'installment_months' => $isInstallment ? $installmentMonths : null,
+                'monthly_installment' => $isInstallment ? Money::fromMinorUnits($monthlyInstallmentMinor + ($monthlyRemainder > 0 ? 1 : 0)) : null,
+                'payment_type' => $paymentType,
                 'notes' => $data['notes'] ?? null,
                 'status' => 'completed',
             ]);
 
             $sale->invoice_number = Setting::referenceNumber('sale', $soldAt, $sale->id);
             $sale->save();
+
+            if ($isInstallment && $installmentMonths > 0) {
+                $start = $soldAt->copy()->timezone(Setting::timezone())->startOfMonth();
+                $allocated = 0;
+                for ($i = 1; $i <= $installmentMonths; $i++) {
+                    $amount = $monthlyInstallmentMinor + ($i <= $monthlyRemainder ? 1 : 0);
+                    $allocated += $amount;
+                    $sale->installmentSchedules()->create([
+                        'installment_number' => $i,
+                        'due_date' => $start->copy()->addMonthsNoOverflow($i - 1)->toDateString(),
+                        'due_amount' => Money::fromMinorUnits($amount),
+                        'paid_amount' => '0.00',
+                        'remaining_amount' => Money::fromMinorUnits($amount),
+                        'status' => 'upcoming',
+                        'paid_at' => null,
+                    ]);
+                }
+                $drift = $installmentTotal - $allocated;
+                if ($drift !== 0) {
+                    $last = $sale->installmentSchedules()->orderByDesc('installment_number')->first();
+                    if ($last) {
+                        $newAmount = Money::toMinorUnits((string) $last->due_amount) + $drift;
+                        $last->due_amount = Money::fromMinorUnits(max(0, $newAmount));
+                        $last->remaining_amount = $last->due_amount;
+                        $last->save();
+                    }
+                }
+            }
 
             $vehicle->setStatusChangeContext($soldAt, 'sale', $sale->id);
             $vehicle->status = 'sold';
@@ -246,8 +298,9 @@ class SaleController extends Controller implements HasMiddleware
                     $data['payment_method'],
                     $soldAt,
                     $data['payment_reference'] ?? null,
-                    __('ui.sales.initial_payment_note'),
+                    $isInstallment ? 'Down payment' : __('ui.sales.initial_payment_note'),
                     $request->user()->id,
+                    !$isInstallment ? true : false, // down payment is separate; do not consume installment rows
                 );
             }
 
@@ -337,7 +390,7 @@ class SaleController extends Controller implements HasMiddleware
                     ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
                     ->sortBy(fn (Payment $p) => $p->paid_at?->utc()->format('YmdHis') . '-' . $p->id)
                     ->values();
-                $running = Money::toMinorUnits((string) $sale->total_amount);
+                $running = Money::toMinorUnits((string) $sale->total_amount) + ((($sale->payment_type ?? 'full') === 'installment') ? Money::toMinorUnits((string) ($sale->markup_amount ?? '0')) : 0);
                 $previous = $running;
                 $remaining = $running;
                 foreach ($salePayments as $row) {
@@ -353,7 +406,7 @@ class SaleController extends Controller implements HasMiddleware
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M y h:i A'),
                 'amount' => $payment->amount,
                 'payment_type' => $payment->payment_type,
                 'direction' => $payment->direction,
@@ -368,10 +421,105 @@ class SaleController extends Controller implements HasMiddleware
                 ];
             });
 
+        $sale->loadMissing(['installmentSchedules.allocations.payment']);
+        // refresh statuses for display
+        if (($sale->payment_type ?? 'full') === 'installment') {
+            app(\App\Services\PaymentService::class)->refreshInstallmentStatuses($sale);
+            $sale->load('installmentSchedules.allocations.payment');
+        }
+
+        $tz = Setting::timezone();
+        $allocPaymentIds = $sale->installmentSchedules
+            ->flatMap(fn (\App\Models\InstallmentSchedule $s) => $s->allocations->pluck('payment_id'))
+            ->filter()
+            ->unique()
+            ->values();
+        $reversedByPayment = $allocPaymentIds->isEmpty()
+            ? collect()
+            : Payment::query()
+                ->whereIn('reverses_payment_id', $allocPaymentIds)
+                ->get(['reverses_payment_id', 'amount'])
+                ->groupBy('reverses_payment_id')
+                ->map(fn ($rows) => $rows->sum(fn (Payment $r) => Money::toMinorUnits((string) $r->amount)));
+
+        $installments = $sale->installmentSchedules->map(function (\App\Models\InstallmentSchedule $s) use ($tz, $reversedByPayment) {
+            $sortedAllocations = $s->allocations
+                ->sortBy(fn ($a) => ($a->payment?->paid_at?->utc()->format('YmdHis') ?? '00000000000000') . '-' . str_pad((string) ($a->payment?->id ?? 0), 10, '0', STR_PAD_LEFT))
+                ->values();
+
+            $paymentsList = $sortedAllocations->map(function ($a) use ($tz, $reversedByPayment) {
+                $p = $a->payment;
+                $paidAtTz = $p?->paid_at?->timezone($tz);
+                $allocMinor = Money::toMinorUnits((string) $a->allocated_amount);
+                $origMinor = $p ? Money::toMinorUnits((string) $p->amount) : 0;
+                $revMinor = $p ? (int) ($reversedByPayment[$p->id] ?? 0) : 0;
+                $isReversed = $p && $origMinor > 0 && $revMinor >= $origMinor;
+                $effectiveMinor = $isReversed
+                    ? 0
+                    : ($revMinor > 0 && $origMinor > 0
+                        ? (int) round($allocMinor * (($origMinor - $revMinor) / $origMinor))
+                        : $allocMinor);
+
+                return [
+                    'id' => $p?->id,
+                    'payment_number' => $p?->payment_number,
+                    'paid_at' => $paidAtTz?->format('Y-m-d H:i'),
+                    'payment_date' => $paidAtTz?->format('d M y'),
+                    'payment_time' => $paidAtTz?->format('h:i A'),
+                    'amount' => $a->allocated_amount,
+                    'effective_amount' => Money::fromMinorUnits(max(0, $effectiveMinor)),
+                    'is_reversed' => $isReversed,
+                    'is_partially_reversed' => !$isReversed && $revMinor > 0,
+                    'method' => $p?->method,
+                    'reference' => $p?->reference,
+                    'notes' => $p?->notes,
+                ];
+            })->values();
+
+            $lastValidPayment = $paymentsList->filter(fn ($p) => !$p['is_reversed'] && $p['payment_date'])->last();
+
+            return [
+                'id' => $s->id,
+                'installment_number' => $s->installment_number,
+                'due_date' => $s->due_date?->format('Y-m-d'),
+                'due_date_display' => $s->due_date?->format('d M y'),
+                'due_month' => $s->due_date?->format('M Y'),
+                'due_amount' => $s->due_amount,
+                'paid_amount' => $s->paid_amount,
+                'remaining_amount' => $s->remaining_amount,
+                'status' => $s->status,
+                'paid_at' => $s->paid_at?->timezone($tz)->format('Y-m-d H:i'),
+                'last_payment_date' => $lastValidPayment['payment_date'] ?? null,
+                'last_payment_time' => $lastValidPayment['payment_time'] ?? null,
+                'payments' => $paymentsList,
+            ];
+        })->values();
+
+        $installmentSummary = null;
+        if (($sale->payment_type ?? 'full') === 'installment') {
+            $schedules = $sale->installmentSchedules;
+            $installmentSummary = [
+                'total_sale_price' => $sale->total_amount,
+                'down_payment' => $sale->down_payment ?? '0.00',
+                'markup_amount' => $sale->markup_amount ?? '0.00',
+                'total_installment_payable' => Money::fromMinorUnits($sale->grossPayableInMinorUnits()),
+                'remaining_installment_amount' => $sale->installment_total ?? '0.00',
+                'total_installments' => $schedules->count(),
+                'paid_installments' => $schedules->where('status', 'paid')->count(),
+                'partially_paid_installments' => $schedules->where('status', 'partially_paid')->count(),
+                'pending_installments' => $schedules->whereIn('status', ['upcoming', 'due'])->count(),
+                'overdue_installments' => $schedules->where('status', 'overdue')->count(),
+                'total_amount_received' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
+                'outstanding_balance' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
+            ];
+        }
+
         return Inertia::render('Sales/Show', [
             'sale' => $this->formatSale($sale, false, $canViewProfit),
             'showroom' => Setting::showroomDetails(),
             'payments' => $payments,
+            'installments' => $installments,
+            'installmentSummary' => $installmentSummary,
             'paymentFilters' => ['payment_search' => $paymentSearch, 'payment_category' => $paymentCategory],
             'paymentCategories' => $paymentCategories,
             'paymentMethods' => Payment::METHODS,
@@ -396,6 +544,7 @@ class SaleController extends Controller implements HasMiddleware
             'paid_at' => ['nullable', 'date'],
             'reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'installment_schedule_id' => ['nullable', 'integer', 'exists:installment_schedules,id'],
         ]);
 
         $paidAt = isset($data['paid_at'])
@@ -410,6 +559,8 @@ class SaleController extends Controller implements HasMiddleware
             $data['reference'] ?? null,
             $data['notes'] ?? null,
             $request->user()->id,
+            true,
+            isset($data['installment_schedule_id']) ? (int) $data['installment_schedule_id'] : null,
         );
 
         return redirect()
@@ -481,7 +632,7 @@ class SaleController extends Controller implements HasMiddleware
             ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
             ->sortBy(fn (Payment $p) => $p->paid_at?->utc()->format('YmdHis') . '-' . $p->id)
             ->values();
-        $total = Money::toMinorUnits($sale->total_amount);
+        $total = Money::toMinorUnits($sale->total_amount) + ((($sale->payment_type ?? 'full') === 'installment') ? Money::toMinorUnits((string) ($sale->markup_amount ?? '0')) : 0);
         $running = $total;
         $previousDue = $total;
         $remainingDue = $total;
@@ -499,7 +650,7 @@ class SaleController extends Controller implements HasMiddleware
             'payment' => [
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M y h:i A'),
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'direction' => $payment->direction,
@@ -513,7 +664,7 @@ class SaleController extends Controller implements HasMiddleware
             'sale' => [
                 'invoice_number' => $sale->invoice_number,
                 'sold_at' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-                'sold_at_display' => $sale->sold_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
+                'sold_at_display' => $sale->sold_at?->timezone(Setting::timezone())->format('d M y h:i A'),
                 'customer' => $sale->party?->name,
                 'customer_phone' => $sale->party?->phone,
                 'customer_address' => $sale->party?->address,
@@ -662,7 +813,7 @@ class SaleController extends Controller implements HasMiddleware
             'id' => $sale->id,
             'invoice_number' => $sale->invoice_number,
             'sold_at' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-            'sold_at_display' => $sale->sold_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
+            'sold_at_display' => $sale->sold_at?->timezone(Setting::timezone())->format('d M y h:i A'),
             'sale_price' => $sale->sale_price,
             'discount' => $sale->discount,
             'total_amount' => $sale->total_amount,
@@ -671,6 +822,17 @@ class SaleController extends Controller implements HasMiddleware
             'refundable_balance' => Money::fromMinorUnits($sale->refundableBalanceInMinorUnits()),
             'total_refunded' => Money::fromMinorUnits($sale->refundedAmountInMinorUnits()),
             'status' => $sale->status,
+            'payment_type' => $sale->payment_type ?? 'full',
+            'down_payment' => $sale->down_payment ?? '0.00',
+            'markup_amount' => $sale->markup_amount ?? '0.00',
+            'installment_total' => $sale->installment_total,
+            'installment_months' => $sale->installment_months,
+            'monthly_installment' => $sale->monthly_installment,
+            'installment_count' => $sale->installment_schedules_count ?? ($sale->relationLoaded('installmentSchedules') ? $sale->installmentSchedules->count() : 0),
+            'paid_installments_count' => $sale->relationLoaded('installmentSchedules') ? $sale->installmentSchedules->where('status', 'paid')->count() : 0,
+            'partially_paid_installments_count' => $sale->relationLoaded('installmentSchedules') ? $sale->installmentSchedules->where('status', 'partially_paid')->count() : 0,
+            'pending_installments_count' => $sale->relationLoaded('installmentSchedules') ? $sale->installmentSchedules->whereIn('status', ['upcoming', 'due', 'overdue'])->count() : 0,
+            'overdue_installments_count' => $sale->relationLoaded('installmentSchedules') ? $sale->installmentSchedules->where('status', 'overdue')->count() : 0,
             'notes' => $sale->notes,
             'payment_method' => $sale->relationLoaded('payments') ? ($sale->payments->first()?->method ?? null) : null,
             'cancelled_at' => $sale->cancelled_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
@@ -721,7 +883,7 @@ class SaleController extends Controller implements HasMiddleware
                 'id' => $payment->id,
                 'payment_number' => $payment->payment_number,
                 'paid_at' => $payment->paid_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M - Y h:i A'),
+                'paid_at_display' => $payment->paid_at?->timezone(Setting::timezone())->format('d M y h:i A'),
                 'amount' => $payment->amount,
                 'method' => $payment->method,
                 'direction' => $payment->direction,

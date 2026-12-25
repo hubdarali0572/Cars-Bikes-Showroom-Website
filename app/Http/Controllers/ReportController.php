@@ -283,7 +283,7 @@ class ReportController extends Controller
                 ->whereIn('vehicle_id', $vehicleModels->pluck('id')->all())
                 ->when($from, fn (Builder $query) => $query->where('purchased_at', '>=', $from))
                 ->where('purchased_at', '<=', $snapshotAt)
-                ->get(['total_amount']);
+                ->get(['total_amount', 'payment_type', 'markup_amount']);
         $periodSales = $vehicleModels->isEmpty()
             ? collect()
             : Sale::query()
@@ -291,7 +291,7 @@ class ReportController extends Controller
                 ->where('status', 'completed')
                 ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
                 ->where('sold_at', '<=', $snapshotAt)
-                ->get(['total_amount']);
+                ->get(['total_amount', 'payment_type', 'markup_amount']);
 
         return [
             'columns' => $columns,
@@ -305,10 +305,10 @@ class ReportController extends Controller
                 'sold' => (string) $vehicles->where('status_value', 'sold')->count(),
                 'unknown' => (string) $vehicles->where('status_value', 'unknown')->count(),
                 'purchase_total' => Money::fromMinorUnits($periodPurchases->sum(
-                    fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount),
+                    fn (Purchase $purchase) => $purchase->grossPayableInMinorUnits(),
                 )),
                 'sales_total' => Money::fromMinorUnits($periodSales->sum(
-                    fn (Sale $sale) => Money::toMinorUnits($sale->total_amount),
+                    fn (Sale $sale) => $sale->grossPayableInMinorUnits(),
                 )),
             ],
             'stockAsOf' => $snapshotAt->timezone(Setting::timezone())->toDateString(),
@@ -354,12 +354,12 @@ class ReportController extends Controller
             'vehicle' => $purchase->vehicle?->title ?: '-',
             'purchase_price' => $purchase->purchase_price,
             'additional_charges' => $purchase->additional_charges,
-            'total' => $purchase->total_amount,
+            'total' => Money::fromMinorUnits($purchase->grossPayableInMinorUnits()),
             'paid' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
             'due' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
         ]);
 
-        $total = $purchases->sum(fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount));
+        $total = $purchases->sum(fn (Purchase $purchase) => $purchase->grossPayableInMinorUnits());
         $paid = $purchases->sum(fn (Purchase $purchase) => $purchase->paidAmountInMinorUnits());
         $due = $purchases->sum(fn (Purchase $purchase) => $purchase->dueAmountInMinorUnits());
 
@@ -412,14 +412,14 @@ class ReportController extends Controller
             'vehicle' => $sale->vehicle?->title ?: '-',
             'sale_price' => $sale->sale_price,
             'discount' => $sale->discount,
-            'total' => $sale->total_amount,
+            'total' => Money::fromMinorUnits($sale->grossPayableInMinorUnits()),
             'received' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
             'due' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
             'status' => ucfirst($sale->status),
         ]);
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
-            'sales_total' => Money::fromMinorUnits($completed->sum(fn (Sale $sale) => Money::toMinorUnits($sale->total_amount))),
+            'sales_total' => Money::fromMinorUnits($completed->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits())),
             'received' => Money::fromMinorUnits($completed->sum(fn (Sale $sale) => max(0, $sale->receivedAmountInMinorUnits()))),
             'receivable_due' => Money::fromMinorUnits($completed->sum(fn (Sale $sale) => $sale->dueAmountInMinorUnits())),
         ]];
@@ -464,13 +464,13 @@ class ReportController extends Controller
                 ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                 : 0;
             $costMinor = $purchaseMinor + $expenseMinor;
-            $saleMinor = Money::toMinorUnits($sale->total_amount);
+            $saleMinor = $sale->grossPayableInMinorUnits();
 
             return [
                 'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                 'invoice' => $sale->invoice_number,
                 'vehicle' => $vehicle?->title ?: '-',
-                'sale_total' => $sale->total_amount,
+                'sale_total' => Money::fromMinorUnits($saleMinor),
                 'purchase_total' => Money::fromMinorUnits($purchaseMinor),
                 'vehicle_expenses' => Money::fromMinorUnits($expenseMinor),
                 'vehicle_cost' => Money::fromMinorUnits($costMinor),
@@ -478,7 +478,7 @@ class ReportController extends Controller
             ];
         });
 
-        $saleTotal = $sales->sum(fn (Sale $sale) => Money::toMinorUnits($sale->total_amount));
+        $saleTotal = $sales->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
         $costTotal = $sales->sum(function (Sale $sale) {
             $vehicle = $sale->vehicle;
             $purchaseMinor = $vehicle?->purchase
@@ -536,7 +536,7 @@ class ReportController extends Controller
                     $expenseMinor = $vehicle
                         ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                         : 0;
-                    return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $expenseMinor;
+                    return $sale->grossPayableInMinorUnits() - $purchaseMinor - $expenseMinor;
                 });
             $generalMinor = $generalExpenses
                 ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month)
@@ -656,12 +656,12 @@ class ReportController extends Controller
             'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'customer' => $sale->party?->name ?: '-',
             'vehicle' => $sale->vehicle?->title ?: '-',
-            'total' => $sale->total_amount,
+            'total' => Money::fromMinorUnits($sale->grossPayableInMinorUnits()),
             'received' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
             'due' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
         ]);
 
-        $total = $sales->sum(fn (Sale $sale) => Money::toMinorUnits($sale->total_amount));
+        $total = $sales->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
         $due = $sales->sum(fn (Sale $sale) => $sale->dueAmountInMinorUnits());
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
@@ -703,12 +703,12 @@ class ReportController extends Controller
             'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'supplier' => $purchase->party?->name ?: '-',
             'vehicle' => $purchase->vehicle?->title ?: '-',
-            'total' => $purchase->total_amount,
+            'total' => Money::fromMinorUnits($purchase->grossPayableInMinorUnits()),
             'paid' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
             'due' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
         ]);
 
-        $total = $purchases->sum(fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount));
+        $total = $purchases->sum(fn (Purchase $purchase) => $purchase->grossPayableInMinorUnits());
         $due = $purchases->sum(fn (Purchase $purchase) => $purchase->dueAmountInMinorUnits());
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
@@ -830,7 +830,7 @@ class ReportController extends Controller
                 ->sum(fn (Purchase $purchase) => Money::toMinorUnits($purchase->total_amount));
             $saleMinor = $sales
                 ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
-                ->sum(fn (Sale $sale) => Money::toMinorUnits($sale->total_amount));
+                ->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
             $grossMinor = $sales
                 ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(function (Sale $sale) {
@@ -841,7 +841,7 @@ class ReportController extends Controller
                     $vehicleExpenseMinor = $vehicle
                         ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
                         : 0;
-                    return Money::toMinorUnits($sale->total_amount) - $purchaseMinor - $vehicleExpenseMinor;
+                    return $sale->grossPayableInMinorUnits() - $purchaseMinor - $vehicleExpenseMinor;
                 });
             $vehicleExpenseMinor = $expenses
                 ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month

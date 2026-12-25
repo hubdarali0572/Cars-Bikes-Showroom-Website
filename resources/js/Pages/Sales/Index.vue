@@ -120,13 +120,16 @@ watch(
                 <table class="theme-table">
                     <thead>
                         <tr class="theme-table-header">
-                            <th class="theme-table-header-cell">{{ t("sales.invoice") }}</th>
                             <th class="theme-table-header-cell">{{ t("sales.date") }}</th>
                             <th class="theme-table-header-cell">{{ t("sales.vehicle") }}</th>
                             <th class="theme-table-header-cell">{{ t("sales.customer") }}</th>
                             <th class="theme-table-header-cell text-end">{{ t("sales.total") }}</th>
+                            <th class="theme-table-header-cell text-end">Down Payment</th>
+                            <th class="theme-table-header-cell text-center">Total Inst.</th>
+                            <th class="theme-table-header-cell text-center">Paid</th>
+                            <th class="theme-table-header-cell text-center">Pending</th>
+                            <th class="theme-table-header-cell text-end">Received</th>
                             <th class="theme-table-header-cell text-end">{{ t("sales.due") }}</th>
-                            <th class="theme-table-header-cell">{{ t("sales.status") }}</th>
                             <th class="theme-table-header-cell theme-table-sticky-actions-header w-px text-center">
                                 {{ t("common.actions") }}
                             </th>
@@ -134,21 +137,35 @@ watch(
                     </thead>
                     <tbody class="theme-table-divide">
                         <tr v-for="sale in sales.data" :key="sale.id" class="theme-table-row">
-                            <td class="theme-table-cell">
-                                <Link :href="route('sales.show', sale.id)" class="font-semibold hover:text-sky-600">
-                                    {{ sale.invoice_number }}
-                                </Link>
-                            </td>
-                            <td class="theme-table-cell whitespace-nowrap">{{ sale.sold_at }}</td>
+                            <td class="theme-table-cell whitespace-nowrap">{{ sale.sold_at_display || sale.sold_at }}</td>
                             <td class="theme-table-cell">{{ sale.vehicle?.title || "-" }}</td>
                             <td class="theme-table-cell">{{ sale.party?.name || "-" }}</td>
-                            <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(sale.total_amount) }}</td>
-                            <td class="theme-table-cell text-end tabular-nums">{{ formatMoney(sale.due_amount) }}</td>
-                            <td class="theme-table-cell">
-                                <span :class="sale.status === 'completed' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'">
-                                    {{ t(`sales.${sale.status}`) }}
-                                </span>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">{{ formatMoney(sale.total_amount) }}</td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">
+                                {{ Number(sale.down_payment || 0) > 0 ? formatMoney(sale.down_payment) : "-" }}
                             </td>
+                            <td class="theme-table-cell text-center">
+                                <Link
+                                    v-if="(sale.installment_count || 0) > 0"
+                                    :href="route('sales.show', sale.id) + '#installments'"
+                                    class="inline-flex min-w-7 items-center justify-center rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 hover:bg-sky-200 dark:bg-sky-900/40 dark:text-sky-300"
+                                    title="View installment schedule"
+                                >
+                                    {{ sale.installment_count }}
+                                </Link>
+                                <span v-else class="text-slate-400">-</span>
+                            </td>
+                            <td class="theme-table-cell text-center tabular-nums">
+                                <span v-if="(sale.installment_count || 0) > 0" class="inline-flex min-w-6 items-center justify-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">{{ sale.paid_installments_count || 0 }}</span>
+                                <span v-else class="text-slate-400">-</span>
+                            </td>
+                            <td class="theme-table-cell text-center tabular-nums">
+                                <span v-if="(sale.installment_count || 0) > 0" class="inline-flex min-w-6 items-center justify-center rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ sale.pending_installments_count || 0 }}</span>
+                                <span v-else class="text-slate-400">-</span>
+                            </td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap font-medium text-emerald-700 dark:text-emerald-300">{{ formatMoney(sale.paid_amount) }}</td>
+                            <td class="theme-table-cell text-end tabular-nums whitespace-nowrap" :class="Number(sale.due_amount || 0) > 0 ? 'font-semibold text-amber-700 dark:text-amber-300' : ''">{{ formatMoney(sale.due_amount) }}</td>
+                           
                             <td class="theme-table-cell theme-table-sticky-actions-cell text-center">
                                 <div class="theme-table-actions justify-center">
                                     <Link
@@ -166,7 +183,7 @@ watch(
                             </td>
                         </tr>
                         <tr v-if="sales.data.length === 0">
-                            <td colspan="8" class="theme-table-empty">{{ t("sales.empty") }}</td>
+                            <td colspan="11" class="theme-table-empty">{{ t("sales.empty") }}</td>
                         </tr>
                     </tbody>
                 </table>

@@ -22,6 +22,10 @@ const form = useForm({
     purchased_at: props.defaultPurchasedAt,
     purchase_price: "",
     additional_charges: "0.00",
+    payment_type: "full",
+    down_payment: "0.00",
+    markup_amount: "0.00",
+    installment_months: 12,
     initial_payment: "0.00",
     payment_method: "cash",
     payment_reference: "",
@@ -60,8 +64,18 @@ const totalAmount = computed(
         (Number(form.purchase_price) || 0) +
         (Number(form.additional_charges) || 0),
 );
-const dueAmount = computed(
-    () => Math.max(0, totalAmount.value - (Number(form.initial_payment) || 0)),
+const isInstallment = computed(() => form.payment_type === "installment");
+const markupAmount = computed(() => (isInstallment.value ? (Number(form.markup_amount) || 0) : 0));
+const remainingPrincipal = computed(() => Math.max(0, totalAmount.value - (Number(form.down_payment) || 0)));
+const installmentPayable = computed(() => Math.max(0, remainingPrincipal.value + markupAmount.value));
+const monthlyInstallment = computed(() => {
+    const months = Number(form.installment_months) || 0;
+    return months > 0 ? installmentPayable.value / months : 0;
+});
+const dueAmount = computed(() =>
+    isInstallment.value
+        ? Math.max(0, installmentPayable.value)
+        : Math.max(0, totalAmount.value - (Number(form.initial_payment) || 0)),
 );
 const formatMoney = (value) =>
     new Intl.NumberFormat("en-PK", {
@@ -143,15 +157,17 @@ const submit = () => {
                         />
                         <InputError :message="form.errors.vehicle_id" class="mt-1" />
                     </div>
-                    <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700 md:col-span-2">
-                        <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
-                            <p><span class="theme-text-muted">{{ t("vehicles.model") }}:</span> {{ selectedVehicle.model || "-" }}</p>
-                            <p><span class="theme-text-muted">{{ t("vehicles.engine_number") }}:</span> {{ selectedVehicle.engine_number || "-" }}</p>
-                            <p><span class="theme-text-muted">{{ t("vehicles.color") }}:</span> {{ selectedVehicle.color || "-" }}</p>
-                            <p><span class="theme-text-muted">{{ t("vehicles.year") }}:</span> {{ selectedVehicle.year || "-" }}</p>
-                            <p><span class="theme-text-muted">{{ t("vehicles.registration_number") }}:</span> {{ selectedVehicle.registration_number || "-" }}</p>
-                        </div>
+                </div>
+                <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700">
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600 dark:text-slate-300 sm:grid-cols-3">
+                        <p><span class="theme-text-muted">{{ t("vehicles.model") }}:</span> {{ selectedVehicle.model || "-" }}</p>
+                        <p><span class="theme-text-muted">{{ t("vehicles.engine_number") }}:</span> {{ selectedVehicle.engine_number || "-" }}</p>
+                        <p><span class="theme-text-muted">{{ t("vehicles.color") }}:</span> {{ selectedVehicle.color || "-" }}</p>
+                        <p><span class="theme-text-muted">{{ t("vehicles.year") }}:</span> {{ selectedVehicle.year || "-" }}</p>
+                        <p><span class="theme-text-muted">{{ t("vehicles.registration_number") }}:</span> {{ selectedVehicle.registration_number || "-" }}</p>
                     </div>
+                </div>
+                <div class="grid gap-3 md:grid-cols-3">
                     <div>
                         <label for="purchase-date" class="theme-form-label">{{ t("purchases.date") }}</label>
                         <input id="purchase-date" v-model="form.purchased_at" type="datetime-local" class="theme-form-input w-full" required />
@@ -168,6 +184,31 @@ const submit = () => {
                         <InputError :message="form.errors.additional_charges" class="mt-1" />
                     </div>
                     <div>
+                        <label for="purchase-payment-type" class="theme-form-label">Payment Type</label>
+                        <select id="purchase-payment-type" v-model="form.payment_type" class="theme-form-input w-full">
+                            <option value="full">Full Payment</option>
+                            <option value="installment">Installment Payment</option>
+                        </select>
+                        <InputError :message="form.errors.payment_type" class="mt-1" />
+                    </div>
+                    <template v-if="isInstallment">
+                        <div>
+                            <label for="purchase-down-payment" class="theme-form-label">Down Payment</label>
+                            <input id="purchase-down-payment" v-model="form.down_payment" type="number" min="0" step="0.01" class="theme-form-input w-full" />
+                            <InputError :message="form.errors.down_payment" class="mt-1" />
+                        </div>
+                        <div>
+                            <label for="purchase-markup" class="theme-form-label">Markup Amount</label>
+                            <input id="purchase-markup" v-model="form.markup_amount" type="number" min="0" step="0.01" class="theme-form-input w-full" />
+                            <InputError :message="form.errors.markup_amount" class="mt-1" />
+                        </div>
+                        <div>
+                            <label for="purchase-months" class="theme-form-label">Duration (Months)</label>
+                            <input id="purchase-months" v-model.number="form.installment_months" type="number" min="1" step="1" class="theme-form-input w-full" />
+                            <InputError :message="form.errors.installment_months" class="mt-1" />
+                        </div>
+                    </template>
+                    <div v-else>
                         <label for="purchase-initial-payment" class="theme-form-label">{{ t("purchases.initial_payment") }}</label>
                         <input id="purchase-initial-payment" v-model="form.initial_payment" type="number" min="0" step="0.01" class="theme-form-input w-full" />
                         <InputError :message="form.errors.initial_payment" class="mt-1" />
@@ -181,28 +222,45 @@ const submit = () => {
                         </select>
                         <InputError :message="form.errors.payment_method" class="mt-1" />
                     </div>
-                    <div>
-                        <label for="purchase-reference" class="theme-form-label">{{ t("purchases.payment_reference") }}</label>
-                        <input id="purchase-reference" v-model="form.payment_reference" class="theme-form-input w-full" maxlength="255" />
-                        <InputError :message="form.errors.payment_reference" class="mt-1" />
-                    </div>
-                    <div class="rounded bg-slate-50 p-3 text-sm dark:bg-slate-800 md:col-span-2">
+                    <div class="rounded bg-slate-50 p-3 text-sm dark:bg-slate-800 md:col-span-3">
                         <div class="flex justify-between gap-4">
                             <span>{{ t("purchases.total") }}</span>
                             <strong>{{ formatMoney(totalAmount) }}</strong>
                         </div>
+                        <template v-if="isInstallment">
+                            <div class="mt-1 flex justify-between gap-4">
+                                <span>Down Payment</span>
+                                <strong>{{ formatMoney(form.down_payment) }}</strong>
+                            </div>
+                            <div class="mt-1 flex justify-between gap-4">
+                                <span>Remaining Principal</span>
+                                <strong>{{ formatMoney(remainingPrincipal) }}</strong>
+                            </div>
+                            <div class="mt-1 flex justify-between gap-4">
+                                <span>Markup</span>
+                                <strong>{{ formatMoney(markupAmount) }}</strong>
+                            </div>
+                            <div class="mt-1 flex justify-between gap-4">
+                                <span>Total Installment Payable</span>
+                                <strong>{{ formatMoney(installmentPayable) }}</strong>
+                            </div>
+                            <div class="mt-1 flex justify-between gap-4">
+                                <span>Monthly Installment ({{ form.installment_months || 0 }} months)</span>
+                                <strong>{{ formatMoney(monthlyInstallment) }}</strong>
+                            </div>
+                        </template>
                         <div class="mt-1 flex justify-between gap-4">
-                            <span>{{ t("purchases.remaining_due") }}</span>
+                            <span>{{ isInstallment ? 'Remaining Payable' : t("purchases.remaining_due") }}</span>
                             <strong>{{ formatMoney(dueAmount) }}</strong>
                         </div>
                         <InputError :message="form.errors.purchase_price" class="mt-2" />
                     </div>
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-3">
                         <label for="purchase-notes" class="theme-form-label">{{ t("purchases.notes") }}</label>
                         <textarea id="purchase-notes" v-model="form.notes" rows="3" class="theme-form-input w-full" />
                         <InputError :message="form.errors.notes" class="mt-1" />
                     </div>
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-3">
                         <label for="purchase-attachment" class="theme-form-label">{{ t("purchases.attachment") }}</label>
                         <input id="purchase-attachment" type="file" accept=".pdf,.jpg,.jpeg,.png" class="theme-form-input w-full" @input="form.attachment = $event.target.files[0]" />
                         <InputError :message="form.errors.attachment" class="mt-1" />

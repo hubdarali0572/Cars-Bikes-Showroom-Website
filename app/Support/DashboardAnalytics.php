@@ -297,14 +297,31 @@ class DashboardAnalytics
             'purchased_at',
         );
 
-        // 1. Vehicle sales: a deal is recognized in revenue and profit once its invoice is
-        // fully settled. Advances on unsettled sales stay customer money (receivable/advance),
-        // so a partially paid deal never creates a phantom profit or loss in Net Profit.
-        // Purchase cost is deducted from Net Profit only — never from the Total Expenses card.
+        // 1. Vehicle sales: use agreed sale value (total_amount for cash/full sales,
+        // total_amount + markup_amount for installment sales).
+        // Each completed sale is counted once; cancelled sales are excluded.
         $settledSales = $sales->filter(fn (Sale $sale) => $this->saleIsSettledAsOf($sale, $to, $allPayments));
-        $salesRevenueMinor = $settledSales->sum(fn (Sale $sale) => $this->minor($sale->total_amount));
-        $soldVehiclePurchaseCostMinor = $settledSales->sum(fn (Sale $sale) => $this->soldVehiclePurchaseCostInMinorUnits($sale, $to));
-        $totalDealValueMinor = $sales->sum(fn (Sale $sale) => $this->minor($sale->total_amount));
+        $salesRevenueMinor = $settledSales->sum(fn (Sale $sale) => $this->saleAgreedAmountInMinorUnits($sale));
+        $settledVehiclePurchaseCostMinor = $settledSales->sum(fn (Sale $sale) => $this->soldVehiclePurchaseCostInMinorUnits($sale, $to));
+        $totalDealValueMinor = $sales->sum(fn (Sale $sale) => $this->saleAgreedAmountInMinorUnits($sale));
+        $allSoldVehiclePurchaseCostMinor = $sales->sum(fn (Sale $sale) => $this->soldVehiclePurchaseCostInMinorUnits($sale, $to));
+
+        // Actual cash received from customers during the period for COMPLETED sales only
+        // (full cash sales, installment down payments, and received installment payments
+        // minus reversals/refunds). Payments belonging to cancelled sales are excluded.
+        $completedSaleIds = $allSales
+            ->filter(fn (Sale $sale) => $sale->status === 'completed')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $salePaymentsInWindow = $payments->filter(
+            fn (Payment $payment) => in_array($payment->payment_type, ['sale', 'sale_reversal', 'sale_refund', 'sale_refund_reversal'], true)
+                && in_array($payment->payable_type, ['sale', Sale::class], true)
+                && in_array((int) $payment->payable_id, $completedSaleIds, true),
+        );
+        $actualSaleReceivedMinor = max(0, $salePaymentsInWindow->sum(
+            fn (Payment $payment) => $this->minor($payment->amount) * ($payment->direction === 'in' ? 1 : -1),
+        ));
 
         // 2. Workshop: revenue on completion, direct parts/labour costs separated from general expenses.
         $completedJobs = $allWorkshopJobs->filter(fn (WorkshopJob $job) => $this->isInRange($this->workshopCompletedAt($job), $from, $to));
@@ -371,7 +388,9 @@ class DashboardAnalytics
                     ?? $this->utc($booking->updated_at)
                     ?? $bookedAt;
                 if ($this->isInRange($convertedAt, $from, $to)) {
-                    $convertedAmountMinor += $tokens['net'];
+                    if ($booking->sale && $booking->sale->status === 'completed') {
+                        $convertedAmountMinor += $tokens['net'];
+                    }
                     $convertedCount++;
                 }
             } elseif ($status === 'cancelled') {
@@ -442,7 +461,7 @@ class DashboardAnalytics
             if (! $soldAt || $soldAt->gt($to) || ! $this->saleIsCompletedAsOf($sale, $to)) {
                 continue;
             }
-            $dealMinor = $this->minor($sale->total_amount);
+            $dealMinor = $this->saleAgreedAmountInMinorUnits($sale);
             $receivedMinor = $this->saleReceivedInMinorUnits($sale, $to, $allPayments);
             $due = max(0, $dealMinor - $receivedMinor);
             $salesReceivableMinor += $due;
@@ -450,7 +469,7 @@ class DashboardAnalytics
                 $salesReceivableCount++;
                 $expectedMargin = $dealMinor - $this->soldVehiclePurchaseCostInMinorUnits($sale, $to);
                 $unsettledSaleLines[] = sprintf(
-                    '%s: deal %s · paid %s · balance %s · margin on settlement %s',
+                    '%s: deal %s · paid %s · balance %s · expected margin %s',
                     $sale->invoice_number ?: ('Sale #'.$sale->id),
                     $this->displayMoney($dealMinor),
                     $this->displayMoney($receivedMinor),
@@ -462,17 +481,37 @@ class DashboardAnalytics
         $receivableMinor = $salesReceivableMinor + $workshopReceivableMinor;
         $receivableCount = $salesReceivableCount + $workshopReceivableCount;
         $unsettledTooltipExtra = $unsettledSaleLines
-            ? ' Unsettled sale(s) (not yet in recognized revenue or Net Profit): '.implode('; ', array_slice($unsettledSaleLines, 0, 3))
+            ? ' Pending sale(s): '.implode('; ', array_slice($unsettledSaleLines, 0, 3))
                 .(count($unsettledSaleLines) > 3 ? ' (+'.(count($unsettledSaleLines) - 3).' more)' : '').'.'
             : '';
 
         // 6. Totals.
-        $recognizedRevenueMinor = $salesRevenueMinor
+        // Total Earnings = actual payments received from customers (cash sales, down payments,
+        // received installments, converted booking tokens applied to sales) + workshop + cancellation + other income.
+        $totalEarningsMinor = $actualSaleReceivedMinor
+            + $convertedAmountMinor
             + $workshopRevenueMinor
             + $cancellationIncomeMinor
             + $otherIncomeMinor;
-        $netProfitMinor = $recognizedRevenueMinor - $soldVehiclePurchaseCostMinor - $totalExpensesMinor;
-        $revenueTransactions = $settledSales->count()
+
+        // Expected Net Profit = agreed sale value (cash + installment incl. markup) − sold vehicle cost
+        // + workshop + cancellation + other income − recorded expenses.
+        $vehicleGrossProfitMinor = $totalDealValueMinor - $allSoldVehiclePurchaseCostMinor;
+        $netProfitMinor = $vehicleGrossProfitMinor
+            + $workshopRevenueMinor
+            + $cancellationIncomeMinor
+            + $otherIncomeMinor
+            - $totalExpensesMinor;
+
+        // Realized Net Profit (settled sales only) retained for auditability and tooltip distinction.
+        $realizedProfitMinor = ($salesRevenueMinor - $settledVehiclePurchaseCostMinor)
+            + $workshopRevenueMinor
+            + $cancellationIncomeMinor
+            + $otherIncomeMinor
+            - $totalExpensesMinor;
+
+        $revenueTransactions = $salePaymentsInWindow->where('direction', 'in')->count()
+            + $convertedCount
             + $completedJobs->count()
             + $cancellationIncomeCount
             + $otherIncomePayments->count();
@@ -491,8 +530,8 @@ class DashboardAnalytics
 
         return [
             'metrics' => [
-                'total_income' => Money::fromMinorUnits($recognizedRevenueMinor),
-                'sales_income' => Money::fromMinorUnits($saleCashMinor),
+                'total_income' => Money::fromMinorUnits($totalEarningsMinor),
+                'sales_income' => Money::fromMinorUnits($actualSaleReceivedMinor + $convertedAmountMinor),
                 'bookings_income' => Money::fromMinorUnits($bookingCashMinor),
                 'cash_income' => Money::fromMinorUnits($cashInMinor),
                 'other_income' => Money::fromMinorUnits($otherIncomeMinor),
@@ -508,9 +547,11 @@ class DashboardAnalytics
                 'settled_sales_revenue' => Money::fromMinorUnits($salesRevenueMinor),
                 'unsettled_sales_revenue' => Money::fromMinorUnits($totalDealValueMinor - $salesRevenueMinor),
                 'unsettled_sales_detail' => $unsettledTooltipExtra,
-                'sold_vehicle_purchase_cost' => Money::fromMinorUnits($soldVehiclePurchaseCostMinor),
+                'sold_vehicle_purchase_cost' => Money::fromMinorUnits($allSoldVehiclePurchaseCostMinor),
+                'vehicle_gross_profit' => Money::fromMinorUnits($vehicleGrossProfitMinor),
                 'gross_profit' => Money::fromMinorUnits($netProfitMinor),
                 'net_profit' => Money::fromMinorUnits($netProfitMinor),
+                'realized_profit' => Money::fromMinorUnits($realizedProfitMinor),
                 'total_receivable' => Money::fromMinorUnits($receivableMinor),
                 'sales_receivable' => Money::fromMinorUnits($salesReceivableMinor),
                 'workshop_receivable' => Money::fromMinorUnits($workshopReceivableMinor),
@@ -576,7 +617,7 @@ class DashboardAnalytics
                 'previous' => $p['total_income'],
                 'count' => $c['revenue_transactions'],
                 'previous_count' => $pc['revenue_transactions'],
-                'tooltip' => 'Fully settled vehicle sale revenue (sale price once, after advance adjustments) + completed workshop revenue + retained cancellation income + other recognized business income. Active booking advances and unpaid sale balances are excluded until settled.',
+                'tooltip' => 'Total actual payments received from customers in the period: cash sales, installment down payments, received installment payments, and converted booking tokens (minus reversals/refunds), plus workshop, cancellation, and other income. Pending/unpaid balances are excluded.',
             ],
             [
                 'key' => 'net_profit',
@@ -585,7 +626,7 @@ class DashboardAnalytics
                 'previous' => $p['net_profit'],
                 'count' => $c['profit_transactions'],
                 'previous_count' => $pc['profit_transactions'],
-                'tooltip' => 'Recognized revenue − purchase price of fully settled sold vehicles − recorded expenses. For a vehicle sale: sale price − purchase price, booked only once the invoice is fully paid. Unsettled deals are excluded and shown in Customer Outstanding Receivables. Refunds are cash outflows, not expenses.',
+                'tooltip' => 'Expected profit from completed cash & installment sales (agreed sale price − vehicle purchase cost) + workshop/cancellation/other income − recorded expenses. Realized profit (fully settled sales only): Rs '.number_format((float) $m['realized_profit'], 0).'. Pending installments are not counted in Total Earnings.',
             ],
             [
                 'key' => 'vehicle_sales',
@@ -594,7 +635,7 @@ class DashboardAnalytics
                 'previous' => $p['total_deal_value'],
                 'count' => $c['sales'],
                 'previous_count' => $pc['sales'],
-                'tooltip' => 'Full deal value of completed vehicle sales (settled + unsettled). Only fully settled deals feed Total Recognized Revenue and Net Profit; unpaid balances are shown in Customer Outstanding Receivables. Converted booking tokens adjust the invoice and are never counted twice.',
+                'tooltip' => 'Total agreed sale value of all completed vehicle sales (cash sale prices + installment agreement prices including down payment and markup). Each sold vehicle is counted once; cancelled sales and unsold vehicles are excluded.',
             ],
             [
                 'key' => 'customer_receivables',
@@ -603,7 +644,7 @@ class DashboardAnalytics
                 'previous' => $p['total_receivable'],
                 'count' => $c['receivables'],
                 'previous_count' => $pc['receivables'],
-                'tooltip' => 'Unpaid completed sale invoices + unpaid completed workshop invoices as of period end.'.$m['unsettled_sales_detail'],
+                'tooltip' => 'Total agreed sale amount − total received payments on completed sales (cash & installment), plus unpaid workshop invoices. Cancelled and fully paid transactions are excluded.'.$m['unsettled_sales_detail'],
             ],
             [
                 'key' => 'total_expenses',
@@ -852,9 +893,14 @@ class DashboardAnalytics
         return $counts + ['total' => array_sum($counts)];
     }
 
+    private function saleAgreedAmountInMinorUnits(Sale $sale): int
+    {
+        return $sale->grossPayableInMinorUnits();
+    }
+
     private function saleIsSettledAsOf(Sale $sale, Carbon $asOf, Collection $allPayments): bool
     {
-        $invoiceMinor = $this->minor($sale->total_amount);
+        $invoiceMinor = $this->saleAgreedAmountInMinorUnits($sale);
 
         return $invoiceMinor <= 0
             || $this->saleReceivedInMinorUnits($sale, $asOf, $allPayments) >= $invoiceMinor;
@@ -937,7 +983,7 @@ class DashboardAnalytics
             return [
                 'label' => $window['label'],
                 'full_label' => $window['full_label'],
-                'sales' => $metrics['sales_revenue'],
+                'sales' => $metrics['sales_income'],
                 'income' => $metrics['total_income'],
                 'expenses' => $metrics['total_costs_and_expenses'],
                 'profit' => $metrics['net_profit'],
@@ -969,14 +1015,26 @@ class DashboardAnalytics
     private function buildIncomeSources(array $metrics): array
     {
         $amounts = [
-            'sales' => $this->minor($metrics['sales_revenue']),
+            'sales' => $this->minor($metrics['sales_income']),
             'workshop' => $this->minor($metrics['workshop_revenue']),
             'other' => $this->minor($metrics['cancellation_income']) + $this->minor($metrics['other_income']),
         ];
+        $salesDealMinor = $this->minor($metrics['total_deal_value']);
+        $salesCollectedPercent = $salesDealMinor > 0
+            ? round($amounts['sales'] * 100 / $salesDealMinor, 1)
+            : 0;
+        $salesNote = $salesDealMinor > 0
+            ? sprintf(
+                'Collected %s of %s (%s%%)',
+                $this->displayMoney($amounts['sales']),
+                $this->displayMoney($salesDealMinor),
+                $salesCollectedPercent,
+            )
+            : null;
         $groups = [
-            'sales' => ['label' => 'Vehicle Sales', 'color' => 'primary'],
-            'workshop' => ['label' => 'Workshop', 'color' => 'info'],
-            'other' => ['label' => 'Cancellation & Other', 'color' => 'warning'],
+            'sales' => ['label' => 'Vehicle Sales', 'color' => 'primary', 'note' => $salesNote],
+            'workshop' => ['label' => 'Workshop', 'color' => 'info', 'note' => null],
+            'other' => ['label' => 'Cancellation & Other', 'color' => 'warning', 'note' => null],
         ];
         $total = array_sum($amounts);
 
@@ -991,6 +1049,7 @@ class DashboardAnalytics
                     'color' => $meta['color'],
                     'amount' => Money::fromMinorUnits($amounts[$key]),
                     'percent' => $percent,
+                    'note' => $meta['note'] ?? null,
                 ];
             }, array_keys($groups), array_values($groups)),
         ];
@@ -1002,7 +1061,7 @@ class DashboardAnalytics
 
         if (! empty($canView['total_sales'])) {
             foreach ($data['sales'] as $sale) {
-                $dealMinor = $this->minor($sale->total_amount);
+                $dealMinor = $this->saleAgreedAmountInMinorUnits($sale);
                 $costMinor = $this->soldVehiclePurchaseCostInMinorUnits($sale, $this->end);
                 $profitMinor = $dealMinor - $costMinor;
                 $settled = $this->saleIsSettledAsOf($sale, $this->end, $data['payments']);
@@ -1017,13 +1076,15 @@ class DashboardAnalytics
                     'profit' => Money::fromMinorUnits($profitMinor),
                     'profit_display' => ($profitMinor >= 0 ? '+' : '-').'Rs '.number_format(abs($profitMinor) / 100, $profitMinor % 100 === 0 ? 0 : 2),
                     'profit_kind' => $profitMinor > 0 ? 'profit' : ($profitMinor < 0 ? 'loss' : 'break_even'),
-                    'profit_note' => 'Sale price − purchase price ('
+                    'profit_note' => 'Agreed sale price − purchase price ('
                         .$this->displayMoney($dealMinor).' − '.$this->displayMoney($costMinor).'). '
-                        .($settled ? 'Settled: included in Net Profit.' : 'Unsettled: booked in Net Profit once the balance is fully paid.'),
+                        .($settled ? 'Realized: fully settled.' : 'Expected profit (pending balance remains in Pending Payments).'),
                     'advance_paid' => Money::fromMinorUnits($sale->receivedAmountInMinorUnits()),
-                    'remaining_balance' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
+                    'remaining_balance' => Money::fromMinorUnits($remainingMinor = $sale->dueAmountInMinorUnits()),
                     'date' => $sale->sold_at?->toISOString(),
-                    'status' => $sale->status,
+                    'status' => $sale->status === 'cancelled'
+                        ? 'cancelled'
+                        : ($remainingMinor > 0 ? 'pending' : 'completed'),
                 ];
             }
         }

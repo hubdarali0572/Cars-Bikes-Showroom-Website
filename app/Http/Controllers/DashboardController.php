@@ -87,7 +87,7 @@ class DashboardController extends Controller
         $totalSales = $canView['total_sales']
             ? Sale::query()->with(['party', 'vehicle', 'payments', 'vehicle.purchase', 'vehicle.expenses.category', 'bookings.payments'])
                 ->where('status', 'completed')->get()
-                ->sum(fn (Sale $sale) => Money::toMinorUnits($sale->total_amount))
+                ->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits())
             : null;
         $totalReceivable = $canView['total_receivable']
             ? Sale::query()->with(['payments', 'vehicle.purchase', 'vehicle.expenses.category', 'bookings.payments'])
