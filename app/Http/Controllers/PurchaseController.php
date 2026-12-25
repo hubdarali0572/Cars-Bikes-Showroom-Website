@@ -269,7 +269,7 @@ class PurchaseController extends Controller implements HasMiddleware
                     $allocated += $amount;
                     $purchase->installmentSchedules()->create([
                         'installment_number' => $i,
-                        'due_date' => $start->copy()->addMonthsNoOverflow($i - 1)->toDateString(),
+                        'due_date' => $start->copy()->addMonthsNoOverflow($i)->toDateString(),
                         'due_amount' => Money::fromMinorUnits($amount),
                         'paid_amount' => '0.00',
                         'remaining_amount' => Money::fromMinorUnits($amount),
