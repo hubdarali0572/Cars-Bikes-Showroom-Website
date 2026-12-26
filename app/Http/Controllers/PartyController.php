@@ -73,7 +73,7 @@ class PartyController extends Controller
             ));
 
             $purchaseHistory = $party->purchases()
-                ->with(['vehicle', 'payments'])
+                ->with(['vehicle', 'items.vehicle', 'payments'])
                 ->latest('purchased_at')
                 ->paginate(10, ['*'], 'purchases_page')
                 ->withQueryString()
@@ -81,7 +81,7 @@ class PartyController extends Controller
                     'id' => $purchase->id,
                     'invoice_number' => $purchase->invoice_number,
                     'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-                    'vehicle' => $purchase->vehicle?->title,
+                    'vehicle' => $purchase->lineItems()->pluck('vehicle.title')->filter()->implode(', ') ?: $purchase->vehicle?->title,
                     'total_amount' => $purchase->total_amount,
                     'paid_amount' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
                     'due_amount' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
@@ -101,7 +101,7 @@ class PartyController extends Controller
             ));
 
             $saleHistory = $party->sales()
-                ->with(['vehicle', 'payments', 'bookings.payments'])
+                ->with(['vehicle', 'items.vehicle', 'payments', 'bookings.payments'])
                 ->latest('sold_at')
                 ->paginate(10, ['*'], 'sales_page')
                 ->withQueryString()
@@ -109,7 +109,7 @@ class PartyController extends Controller
                     'id' => $sale->id,
                     'invoice_number' => $sale->invoice_number,
                     'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
-                    'vehicle' => $sale->vehicle?->title,
+                    'vehicle' => $sale->lineItems()->pluck('vehicle.title')->filter()->implode(', ') ?: $sale->vehicle?->title,
                     'total_amount' => $sale->total_amount,
                     'paid_amount' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
                     'due_amount' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),

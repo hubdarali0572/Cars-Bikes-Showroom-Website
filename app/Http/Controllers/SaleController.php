@@ -55,13 +55,15 @@ class SaleController extends Controller implements HasMiddleware
             : null;
 
         $sales = Sale::query()
-            ->with(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments', 'canceller', 'installmentSchedules'])
+            ->with(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'items.vehicle.category', 'items.vehicle.brand', 'items.vehicle.model', 'payments', 'bookings.payments', 'canceller', 'installmentSchedules'])
             ->withCount('installmentSchedules')
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
                         ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%"))
+                        ->orWhereHas('items.vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
                             ->where('title', 'like', "%{$search}%"));
                 });
             })
@@ -112,6 +114,7 @@ class SaleController extends Controller implements HasMiddleware
                     ->where('expires_at', '>', now()->utc())
                     ->when($booking, fn (Builder $query) => $query->where('id', '!=', $booking->id)))
                 ->whereDoesntHave('sales', fn (Builder $query) => $query->where('status', 'completed'))
+                ->whereDoesntHave('saleItems', fn (Builder $query) => $query->whereHas('sale', fn (Builder $saleQuery) => $saleQuery->where('status', 'completed')))
                 ->with(['category:id,name', 'brand:id,name', 'model:id,name'])
                 ->latest('id')
                 ->get()
@@ -135,10 +138,19 @@ class SaleController extends Controller implements HasMiddleware
 
         $data = $request->validate([
             'vehicle_id' => [
+                'nullable',
+                'required_without:items',
+                'integer',
+                Rule::exists('vehicles', 'id')->whereNull('deleted_at'),
+            ],
+            'items' => ['nullable', 'array', 'min:1'],
+            'items.*.vehicle_id' => [
                 'required',
                 'integer',
                 Rule::exists('vehicles', 'id')->whereNull('deleted_at'),
             ],
+            'items.*.sale_price' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'items.*.discount' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'booking_id' => ['nullable', 'integer', Rule::exists('bookings', 'id')],
             'customer_id' => [
                 'required',
@@ -146,7 +158,7 @@ class SaleController extends Controller implements HasMiddleware
                 Rule::exists('parties', 'id')->where('is_customer', true),
             ],
             'sold_at' => ['required', 'date'],
-            'sale_price' => ['required', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'sale_price' => ['nullable', 'required_without:items', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             'discount' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'payment_type' => ['nullable', Rule::in(['full', 'installment'])],
             'down_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
@@ -158,9 +170,46 @@ class SaleController extends Controller implements HasMiddleware
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
+        $hasItems = ! empty($data['items']);
+        $lineRows = [];
+        if ($hasItems) {
+            foreach (array_values($data['items']) as $index => $item) {
+                $unit = Money::toMinorUnits((string) $item['sale_price']);
+                $lineDiscount = Money::toMinorUnits((string) ($item['discount'] ?? '0'));
+                if ($lineDiscount >= $unit) {
+                    throw ValidationException::withMessages([
+                        "items.$index.discount" => __('ui.sales.discount_must_be_less'),
+                    ]);
+                }
+                $lineRows[] = [
+                    'vehicle_id' => (int) $item['vehicle_id'],
+                    'sale_price' => $unit,
+                    'discount' => $lineDiscount,
+                    'line_total' => $unit - $lineDiscount,
+                ];
+            }
+            $vehicleIds = array_column($lineRows, 'vehicle_id');
+            if (count($vehicleIds) !== count(array_unique($vehicleIds))) {
+                throw ValidationException::withMessages([
+                    'items' => 'Each vehicle can only be included once in a sale.',
+                ]);
+            }
+            $salePrice = array_sum(array_column($lineRows, 'sale_price'));
+            $discount = array_sum(array_column($lineRows, 'discount'));
+        } else {
+            $salePrice = Money::toMinorUnits((string) $data['sale_price']);
+            $discount = Money::toMinorUnits($data['discount'] ?? '0');
+            $lineRows[] = [
+                'vehicle_id' => (int) $data['vehicle_id'],
+                'sale_price' => $salePrice,
+                'discount' => $discount,
+                'line_total' => $salePrice - $discount,
+            ];
+        }
+        $totalAmount = array_sum(array_column($lineRows, 'line_total'));
+
         $paymentType = ($data['payment_type'] ?? 'full') === 'installment' ? 'installment' : 'full';
         $isInstallment = $paymentType === 'installment';
-        $discount = Money::toMinorUnits($data['discount'] ?? '0');
         $downPayment = Money::toMinorUnits($data['down_payment'] ?? '0');
         $markupAmount = $isInstallment ? Money::toMinorUnits($data['markup_amount'] ?? '0') : 0;
         $installmentMonths = $isInstallment ? (int) ($data['installment_months'] ?? 0) : null;
@@ -174,26 +223,41 @@ class SaleController extends Controller implements HasMiddleware
         $soldAt = Carbon::parse($data['sold_at'], Setting::timezone());
         $bookings->expireDueBookings();
 
-        $sale = DB::transaction(function () use ($data, $discount, $downPayment, $markupAmount, $installmentMonths, $initialPayment, $soldAt, $payments, $bookings, $request, $paymentType, $isInstallment) {
-            $vehicle = Vehicle::query()->whereKey($data['vehicle_id'])->lockForUpdate()->firstOrFail();
+        $sale = DB::transaction(function () use ($data, $lineRows, $hasItems, $discount, $downPayment, $markupAmount, $installmentMonths, $initialPayment, $soldAt, $payments, $bookings, $request, $paymentType, $isInstallment, $salePrice, $totalAmount) {
+            $vehicleIds = array_column($lineRows, 'vehicle_id');
+            sort($vehicleIds, SORT_NUMERIC);
+            $vehicles = Vehicle::query()->whereIn('id', $vehicleIds)->lockForUpdate()->get()->keyBy('id');
+
             $booking = null;
             if (! empty($data['booking_id'])) {
+                $bookingVehicleId = (int) Booking::query()->whereKey((int) $data['booking_id'])->value('vehicle_id');
+                if (! in_array($bookingVehicleId, $vehicleIds, true)) {
+                    throw ValidationException::withMessages([
+                        'booking_id' => __('ui.bookings.booking_not_convertible'),
+                    ]);
+                }
                 $booking = $bookings->lockForSale(
                     (int) $data['booking_id'],
-                    $vehicle->id,
+                    $bookingVehicleId,
                     (int) $data['customer_id'],
                 );
             }
-            if (($booking && ! in_array($vehicle->status, ['available', 'booked'], true))
-                || (! $booking && ($vehicle->status !== 'available' || $bookings->hasActiveBookingForVehicle($vehicle->id)))
-                || Sale::query()->where('vehicle_id', $vehicle->id)->where('status', 'completed')->exists()) {
-                throw ValidationException::withMessages([
-                    'vehicle_id' => __('ui.sales.vehicle_not_available'),
-                ]);
-            }
 
-            $salePrice = Money::toMinorUnits((string) $data['sale_price']);
-            $totalAmount = $salePrice - $discount;
+            $availabilityErrorField = $hasItems ? 'items' : 'vehicle_id';
+            foreach ($lineRows as $line) {
+                $vehicle = $vehicles->get($line['vehicle_id']);
+                $isBookingVehicle = $booking && (int) $booking->vehicle_id === (int) $line['vehicle_id'];
+                if (! $vehicle
+                    || ($isBookingVehicle && ! in_array($vehicle->status, ['available', 'booked'], true))
+                    || (! $isBookingVehicle && ($vehicle->status !== 'available' || $bookings->hasActiveBookingForVehicle($vehicle->id)))
+                    || $vehicle->hasCompletedSale()) {
+                    throw ValidationException::withMessages([
+                        $availabilityErrorField => __('ui.sales.vehicle_not_available'),
+                    ]);
+                }
+            }
+            $vehicle = $vehicles->get($lineRows[0]['vehicle_id']);
+
             if ($discount >= $salePrice) {
                 throw ValidationException::withMessages([
                     'discount' => __('ui.sales.discount_must_be_less'),
@@ -255,6 +319,16 @@ class SaleController extends Controller implements HasMiddleware
             $sale->invoice_number = Setting::referenceNumber('sale', $soldAt, $sale->id);
             $sale->save();
 
+            foreach ($lineRows as $order => $line) {
+                $sale->items()->create([
+                    'vehicle_id' => $line['vehicle_id'],
+                    'sale_price' => Money::fromMinorUnits($line['sale_price']),
+                    'discount' => Money::fromMinorUnits($line['discount']),
+                    'line_total' => Money::fromMinorUnits($line['line_total']),
+                    'sort_order' => $order + 1,
+                ]);
+            }
+
             if ($isInstallment && $installmentMonths > 0) {
                 $start = $soldAt->copy()->timezone(Setting::timezone())->startOfMonth();
                 $allocated = 0;
@@ -283,9 +357,12 @@ class SaleController extends Controller implements HasMiddleware
                 }
             }
 
-            $vehicle->setStatusChangeContext($soldAt, 'sale', $sale->id);
-            $vehicle->status = 'sold';
-            $vehicle->save();
+            foreach ($lineRows as $line) {
+                $lineVehicle = $vehicles->get($line['vehicle_id']);
+                $lineVehicle->setStatusChangeContext($soldAt, 'sale', $sale->id);
+                $lineVehicle->status = 'sold';
+                $lineVehicle->save();
+            }
 
             if ($booking) {
                 $bookings->markConverted($booking, $sale);
@@ -323,6 +400,11 @@ class SaleController extends Controller implements HasMiddleware
             'vehicle.model',
             'vehicle.purchase',
             'vehicle.expenses.category',
+            'items.vehicle.category',
+            'items.vehicle.brand',
+            'items.vehicle.model',
+            'items.vehicle.purchase',
+            'items.vehicle.expenses.category',
             'payments.creator',
             'payments.reversesPayment',
             'bookings.payments.creator',
@@ -627,7 +709,7 @@ class SaleController extends Controller implements HasMiddleware
         abort_unless($sale instanceof Sale, 404);
         $payment->load('party', 'vehicle', 'creator');
 
-        $sale->loadMissing(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'payments', 'bookings.payments']);
+        $sale->loadMissing(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'items.vehicle.category', 'items.vehicle.brand', 'items.vehicle.model', 'payments', 'bookings.payments']);
         $salePayments = $sale->payments
             ->concat($sale->bookings->where('status', 'converted')->flatMap(fn (Booking $booking) => $booking->payments))
             ->sortBy(fn (Payment $p) => $p->paid_at?->utc()->format('YmdHis') . '-' . $p->id)
@@ -679,6 +761,7 @@ class SaleController extends Controller implements HasMiddleware
                 'vehicle_chassis_number' => $sale->vehicle?->chassis_number,
                 'vehicle_engine_number' => $sale->vehicle?->engine_number,
                 'vehicle_image' => $sale->vehicle?->image_url,
+                'vehicles' => $this->formatSaleLines($sale),
                 'total_amount' => $sale->total_amount,
                 'paid_amount' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
                 'due_amount' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
@@ -722,6 +805,9 @@ class SaleController extends Controller implements HasMiddleware
             'vehicle.category',
             'vehicle.brand',
             'vehicle.model',
+            'items.vehicle.category',
+            'items.vehicle.brand',
+            'items.vehicle.model',
             'payments',
             'bookings.payments',
             'creator',
@@ -748,7 +834,7 @@ class SaleController extends Controller implements HasMiddleware
     public function deliveryNote(Sale $sale)
     {
         $this->authorize(Permissions::VIEW_SALE);
-        $sale->load(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'creator']);
+        $sale->load(['party', 'vehicle.category', 'vehicle.brand', 'vehicle.model', 'items.vehicle.category', 'items.vehicle.brand', 'items.vehicle.model', 'creator']);
 
         return Inertia::render('Sales/DeliveryNote', [
             'sale' => $this->formatSale($sale, false, false),
@@ -806,9 +892,55 @@ class SaleController extends Controller implements HasMiddleware
         ];
     }
 
+    private function formatVehicleDetails(?Vehicle $vehicle): ?array
+    {
+        if (! $vehicle) {
+            return null;
+        }
+
+        return [
+            'id' => $vehicle->id,
+            'title' => $this->vehicleDisplayTitle($vehicle),
+            'year' => $vehicle->year,
+            'registration_number' => $vehicle->registration_number,
+            'category' => $vehicle->category?->name,
+            'brand' => $vehicle->brand?->name,
+            'model' => $vehicle->model?->name,
+            'color' => $vehicle->color,
+            'chassis_number' => $vehicle->chassis_number,
+            'engine_number' => $vehicle->engine_number,
+            'image_url' => $vehicle->image_url,
+        ];
+    }
+
+    private function formatSaleLines(Sale $sale): array
+    {
+        $lines = $sale->relationLoaded('items')
+            ? $sale->items->map(fn ($item) => [
+                'vehicle' => $item->vehicle,
+                'sale_price' => $item->sale_price,
+                'discount' => $item->discount,
+                'line_total' => $item->line_total,
+            ])
+            : $sale->lineItems();
+
+        if ($lines->isEmpty()) {
+            $lines = $sale->lineItems();
+        }
+
+        return $lines->map(fn (array $line, int $index) => [
+            'sort_order' => $index + 1,
+            'vehicle' => $this->formatVehicleDetails($line['vehicle'] ?? null),
+            'sale_price' => $line['sale_price'],
+            'discount' => $line['discount'],
+            'line_total' => $line['line_total'],
+        ])->values()->all();
+    }
+
     private function formatSale(Sale $sale, bool $withPayments = false, bool $withProfit = false): array
     {
         $vehicle = $sale->vehicle;
+        $lines = $this->formatSaleLines($sale);
         $data = [
             'id' => $sale->id,
             'invoice_number' => $sale->invoice_number,
@@ -845,37 +977,46 @@ class SaleController extends Controller implements HasMiddleware
                 'cnic' => $sale->party->cnic,
                 'address' => $sale->party->address,
             ] : null,
-            'vehicle' => $vehicle ? [
-                'id' => $vehicle->id,
-                'title' => $this->vehicleDisplayTitle($vehicle),
-                'year' => $vehicle->year,
-                'registration_number' => $vehicle->registration_number,
-                'category' => $vehicle->category?->name,
-                'brand' => $vehicle->brand?->name,
-                'model' => $vehicle->model?->name,
-                'color' => $vehicle->color,
-                'chassis_number' => $vehicle->chassis_number,
-                'engine_number' => $vehicle->engine_number,
-                'image_url' => $vehicle->image_url,
-            ] : null,
+            'vehicle' => $this->formatVehicleDetails($vehicle),
+            'vehicles' => $lines,
+            'items' => $lines,
+            'vehicle_count' => count($lines),
+            'is_multi_vehicle' => count($lines) > 1,
         ];
 
         if ($withProfit && $vehicle) {
-            $baseCost = $vehicle->purchase?->total_amount ?? $vehicle->purchase_price;
-            $vehicleExpenses = $vehicle->expenses->sum(fn (Expense $expense) => $expense->category?->type === 'vehicle'
-                ? Money::toMinorUnits($expense->amount)
-                : 0);
+            $lines = $sale->lineItems();
+            $totalVehicleCost = 0;
+            $vehicleExpenses = 0;
+            $hasFullCost = $lines->isNotEmpty();
+            $hasPurchaseInvoice = false;
+            foreach ($lines as $line) {
+                $lineVehicle = $line['vehicle'];
+                if (! $lineVehicle) {
+                    $hasFullCost = false;
+                    continue;
+                }
+                $baseCost = $lineVehicle->purchase?->total_amount ?? $lineVehicle->purchase_price;
+                if ($lineVehicle->purchase) {
+                    $hasPurchaseInvoice = true;
+                }
+                $vehicleExpenses += $lineVehicle->expenses->sum(fn (Expense $expense) => $expense->category?->type === 'vehicle'
+                    ? Money::toMinorUnits($expense->amount)
+                    : 0);
+                if ($baseCost === null) {
+                    $hasFullCost = false;
+                    continue;
+                }
+                $totalVehicleCost += Money::toMinorUnits($baseCost);
+            }
             $data['vehicle_expenses'] = Money::fromMinorUnits($vehicleExpenses);
-            $totalVehicleCost = $baseCost === null
-                ? null
-                : Money::toMinorUnits($baseCost) + $vehicleExpenses;
-            $data['vehicle_cost'] = $totalVehicleCost === null
-                ? null
-                : Money::fromMinorUnits($totalVehicleCost);
-            $data['profit'] = $totalVehicleCost === null
-                ? null
-                : Money::fromMinorUnits(Money::toMinorUnits($sale->total_amount) - $totalVehicleCost);
-            $data['cost_source'] = $vehicle->purchase ? 'purchase_invoice' : ($baseCost === null ? null : 'legacy_vehicle_cost');
+            $data['vehicle_cost'] = $hasFullCost
+                ? Money::fromMinorUnits($totalVehicleCost + $vehicleExpenses)
+                : null;
+            $data['profit'] = $hasFullCost
+                ? Money::fromMinorUnits(Money::toMinorUnits($sale->total_amount) - $totalVehicleCost - $vehicleExpenses)
+                : null;
+            $data['cost_source'] = $hasPurchaseInvoice ? 'purchase_invoice' : ($hasFullCost ? 'legacy_vehicle_cost' : null);
         }
 
         if ($withPayments) {

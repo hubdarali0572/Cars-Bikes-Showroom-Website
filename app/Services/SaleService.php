@@ -32,15 +32,21 @@ class SaleService
                 ]);
             }
 
-            $vehicle = Vehicle::withTrashed()
-                ->whereKey($lockedSale->vehicle_id)
+            $vehicleIds = $lockedSale->vehicleIdsInTransaction();
+            $vehicles = Vehicle::withTrashed()
+                ->whereIn('id', $vehicleIds)
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->get()
+                ->keyBy('id');
 
-            if ($vehicle->status !== 'sold') {
-                throw ValidationException::withMessages([
-                    'sale' => __('ui.sales.vehicle_status_changed'),
-                ]);
+            foreach ($vehicleIds as $vehicleId) {
+                $vehicle = $vehicles->get($vehicleId);
+                if (! $vehicle || $vehicle->status !== 'sold') {
+                    throw ValidationException::withMessages([
+                        'sale' => __('ui.sales.vehicle_status_changed'),
+                    ]);
+                }
             }
 
             $availableRefund = $lockedSale->refundableBalanceInMinorUnits();
@@ -113,10 +119,12 @@ class SaleService
                 'cancellation_reason' => $reason,
             ]);
 
-            $vehicle->restore();
-            $vehicle->setStatusChangeContext($cancelledAt, 'sale', $lockedSale->id);
-            $vehicle->status = 'available';
-            $vehicle->save();
+            foreach ($vehicles as $vehicle) {
+                $vehicle->restore();
+                $vehicle->setStatusChangeContext($cancelledAt, 'sale', $lockedSale->id);
+                $vehicle->status = 'available';
+                $vehicle->save();
+            }
 
             return $lockedSale->fresh();
         });

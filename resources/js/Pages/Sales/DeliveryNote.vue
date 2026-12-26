@@ -21,6 +21,16 @@ const receipt = computed(() => ({
     partyLabel: "DELIVERED TO",
     party: props.sale.party,
     vehicle: props.sale.vehicle,
+    lineItems: props.sale.is_multi_vehicle && props.sale.items?.length
+        ? props.sale.items.map((line) => ({
+            description: [line.vehicle?.title, line.vehicle?.registration_number ? `(${line.vehicle.registration_number})` : null]
+                .filter(Boolean)
+                .join(" "),
+            qty: 1,
+            rate: Number(line.line_total || 0),
+            amount: Number(line.line_total || 0),
+        }))
+        : null,
     total: props.sale.total_amount,
     paid: props.sale.paid_amount,
     remaining: props.sale.due_amount,

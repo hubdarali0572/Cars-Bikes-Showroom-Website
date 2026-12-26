@@ -45,15 +45,38 @@ class ReportDashboardService
         $categoryId = $filters['vehicle_category_id'] ?? null;
         $status = in_array($filters['status'] ?? '', ['completed', 'cancelled'], true) ? $filters['status'] : null;
 
-        $sales = Sale::query()->with(['vehicle.purchase', 'payments', 'bookings.payments'])
+        $sales = Sale::query()->with([
+            'vehicle.category',
+            'vehicle.purchase',
+            'vehicle.purchaseItems.purchase',
+            'items.vehicle.category',
+            'items.vehicle.purchase',
+            'items.vehicle.purchaseItems.purchase',
+            'payments',
+            'bookings.payments',
+        ])
             ->whereBetween('sold_at', [$from, $to])
-            ->when($categoryId, fn (Builder $query) => $query->whereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('category_id', $categoryId)))
+            ->when($categoryId, fn (Builder $query) => $query->where(function (Builder $query) use ($categoryId) {
+                $query->whereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('category_id', $categoryId))
+                    ->orWhereHas('items.vehicle', fn (Builder $vehicle) => $vehicle->where('category_id', $categoryId));
+            }))
             ->when($status, fn (Builder $query) => $query->where('status', $status))
             ->get()->map(function (Sale $sale) {
                 $vehicle = $sale->vehicle;
-                $cost = $vehicle?->purchase && ($vehicle->purchase->status ?? 'completed') !== 'cancelled'
-                    ? $vehicle->purchase->total_amount
-                    : $vehicle?->purchase_price;
+                $lines = $sale->lineItems();
+                $cost = 0;
+                $hasMissingCost = false;
+                foreach ($lines as $line) {
+                    $lineCost = $line['vehicle']?->purchaseCostInMinorUnits();
+                    if ($lineCost === null) {
+                        $hasMissingCost = true;
+                        break;
+                    }
+                    $cost += $lineCost;
+                }
+                if ($hasMissingCost || $lines->isEmpty()) {
+                    $cost = null;
+                }
                 $agreedRevenue = $sale->grossPayableInMinorUnits();
                 $received = $sale->status === 'completed' ? max(0, $sale->receivedAmountInMinorUnits()) : 0;
                 $receivable = $sale->status === 'completed' ? $sale->dueAmountInMinorUnits() : 0;
@@ -64,7 +87,7 @@ class ReportDashboardService
                     'revenue' => $agreedRevenue,
                     'received' => $received,
                     'receivable' => $receivable,
-                    'cost' => $cost === null ? null : Money::toMinorUnits($cost),
+                    'cost' => $cost,
                 ];
             });
         $expenses = Expense::query()->with(['category', 'vehicle' => fn ($query) => $query->withTrashed()])

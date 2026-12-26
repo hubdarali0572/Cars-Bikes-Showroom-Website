@@ -204,7 +204,7 @@ class ReportController extends Controller
         $snapshotAt = $to?->copy() ?? now()->utc();
 
         $vehicles = Vehicle::query()
-            ->with(['category', 'brand', 'model', 'purchase', 'expenses.category'])
+            ->with(['category', 'brand', 'model', 'purchase', 'purchaseItems.purchase', 'expenses.category'])
             ->where('created_at', '<=', $snapshotAt)
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(function (Builder $query) use ($search) {
                 $query->where('title', 'like', "%{$search}%")
@@ -253,18 +253,22 @@ class ReportController extends Controller
         $rows = $vehicles->map(function (array $item) use ($snapshotAt) {
             /** @var Vehicle $vehicle */
             $vehicle = $item['vehicle_model'];
+            $purchaseLine = $vehicle->purchaseItems->first(
+                fn ($line) => ($line->purchase?->status ?? 'completed') !== 'cancelled'
+                    && (! $line->purchase?->purchased_at || $line->purchase->purchased_at->copy()->utc()->lte($snapshotAt))
+            );
             $purchase = $vehicle->purchase;
             $hasPurchaseBySnapshot = $purchase && $purchase->purchased_at?->lte($snapshotAt);
-            $purchaseTotal = $hasPurchaseBySnapshot
-                ? $purchase->total_amount
-                : ($purchase ? '0.00' : ($vehicle->purchase_price ?? '0.00'));
+            $purchaseCost = $purchaseLine
+                ? Money::toMinorUnits($purchaseLine->line_total)
+                : ($hasPurchaseBySnapshot
+                    ? Money::toMinorUnits($purchase->total_amount)
+                    : ($purchase ? 0 : ($vehicle->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0)));
+            $purchaseTotal = Money::fromMinorUnits($purchaseCost);
             $vehicleExpenses = $vehicle->expenses
                 ->filter(fn (Expense $expense) => $expense->expense_at?->lte($snapshotAt)
                     && $expense->category?->type === 'vehicle')
                 ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
-            $purchaseCost = $hasPurchaseBySnapshot
-                ? Money::toMinorUnits($purchase->total_amount)
-                : ($purchase ? 0 : ($vehicle->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0));
 
             return [
                 'vehicle' => $vehicle->title,
@@ -283,6 +287,13 @@ class ReportController extends Controller
         $vehicleModels = $vehicles->pluck('vehicle_model');
         $askingTotal = $vehicleModels->sum(fn (Vehicle $vehicle) => $this->moneyToMinorUnitsSafe($vehicle->price_note));
         $purchaseTotal = $vehicleModels->sum(function (Vehicle $vehicle) use ($snapshotAt) {
+            $purchaseLine = $vehicle->purchaseItems->first(
+                fn ($line) => ($line->purchase?->status ?? 'completed') !== 'cancelled'
+                    && (! $line->purchase?->purchased_at || $line->purchase->purchased_at->copy()->utc()->lte($snapshotAt))
+            );
+            if ($purchaseLine) {
+                return Money::toMinorUnits($purchaseLine->line_total);
+            }
             if ($vehicle->purchase) {
                 return $vehicle->purchase->purchased_at?->lte($snapshotAt)
                     ? Money::toMinorUnits($vehicle->purchase->total_amount)
@@ -291,21 +302,28 @@ class ReportController extends Controller
 
             return $vehicle->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0;
         });
-        $periodPurchases = $vehicleModels->isEmpty()
-            ? collect()
-            : Purchase::query()
-                ->whereIn('vehicle_id', $vehicleModels->pluck('id')->all())
+        $vehicleIds = $vehicleModels->pluck('id')->all();
+        $periodPurchases = $vehicleIds
+            ? Purchase::query()
+                ->where(function (Builder $query) use ($vehicleIds) {
+                    $query->whereIn('vehicle_id', $vehicleIds)
+                        ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->whereIn('vehicle_id', $vehicleIds));
+                })
                 ->when($from, fn (Builder $query) => $query->where('purchased_at', '>=', $from))
                 ->where('purchased_at', '<=', $snapshotAt)
-                ->get(['total_amount', 'payment_type', 'markup_amount']);
-        $periodSales = $vehicleModels->isEmpty()
-            ? collect()
-            : Sale::query()
-                ->whereIn('vehicle_id', $vehicleModels->pluck('id')->all())
+                ->get()
+            : collect();
+        $periodSales = $vehicleIds
+            ? Sale::query()
                 ->where('status', 'completed')
+                ->where(function (Builder $query) use ($vehicleIds) {
+                    $query->whereIn('vehicle_id', $vehicleIds)
+                        ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->whereIn('vehicle_id', $vehicleIds));
+                })
                 ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
                 ->where('sold_at', '<=', $snapshotAt)
-                ->get(['total_amount', 'payment_type', 'markup_amount']);
+                ->get()
+            : collect();
 
         return [
             'columns' => $columns,
@@ -344,16 +362,22 @@ class ReportController extends Controller
         ]);
 
         $purchases = Purchase::query()
-            ->with(['party', 'vehicle', 'payments'])
+            ->with(['party', 'vehicle', 'items.vehicle', 'payments'])
             ->when($from, fn (Builder $query) => $query->where('purchased_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('purchased_at', '<=', $to))
             ->when($filters['party_id'] ?? null, fn (Builder $query, int $partyId) => $query->where('party_id', $partyId))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where(function (Builder $query) use ($vehicleId) {
+                $query->where('vehicle_id', $vehicleId)
+                    ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+            }))
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
                         ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%")
+                            ->orWhere('registration_number', 'like', "%{$search}%"))
+                        ->orWhereHas('items.vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
                             ->where('title', 'like', "%{$search}%")
                             ->orWhere('registration_number', 'like', "%{$search}%"));
                 });
@@ -365,7 +389,7 @@ class ReportController extends Controller
             'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'invoice' => $purchase->invoice_number,
             'supplier' => $purchase->party?->name ?: '-',
-            'vehicle' => $purchase->vehicle?->title ?: '-',
+            'vehicle' => $this->transactionVehicleNames($purchase),
             'purchase_price' => $purchase->purchase_price,
             'additional_charges' => $purchase->additional_charges,
             'total' => Money::fromMinorUnits($purchase->grossPayableInMinorUnits()),
@@ -400,17 +424,23 @@ class ReportController extends Controller
         ]);
 
         $sales = Sale::query()
-            ->with(['party', 'vehicle', 'payments', 'bookings.payments'])
+            ->with(['party', 'vehicle', 'items.vehicle', 'payments', 'bookings.payments'])
             ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('sold_at', '<=', $to))
             ->when($filters['party_id'] ?? null, fn (Builder $query, int $partyId) => $query->where('party_id', $partyId))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where(function (Builder $query) use ($vehicleId) {
+                $query->where('vehicle_id', $vehicleId)
+                    ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+            }))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
                         ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%")
+                            ->orWhere('registration_number', 'like', "%{$search}%"))
+                        ->orWhereHas('items.vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
                             ->where('title', 'like', "%{$search}%")
                             ->orWhere('registration_number', 'like', "%{$search}%"));
                 });
@@ -423,7 +453,7 @@ class ReportController extends Controller
             'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'invoice' => $sale->invoice_number,
             'customer' => $sale->party?->name ?: '-',
-            'vehicle' => $sale->vehicle?->title ?: '-',
+            'vehicle' => $this->transactionVehicleNames($sale),
             'sale_price' => $sale->sale_price,
             'discount' => $sale->discount,
             'total' => Money::fromMinorUnits($sale->grossPayableInMinorUnits()),
@@ -453,15 +483,21 @@ class ReportController extends Controller
         ]);
 
         $sales = Sale::query()
-            ->with(['vehicle.purchase', 'vehicle.expenses.category'])
+            ->with(['vehicle.purchase', 'vehicle.purchaseItems.purchase', 'vehicle.expenses.category', 'items.vehicle.purchase', 'items.vehicle.purchaseItems.purchase', 'items.vehicle.expenses.category'])
             ->where('status', 'completed')
             ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('sold_at', '<=', $to))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where(function (Builder $query) use ($vehicleId) {
+                $query->where('vehicle_id', $vehicleId)
+                    ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+            }))
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
                         ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%")
+                            ->orWhere('registration_number', 'like', "%{$search}%"))
+                        ->orWhereHas('items.vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
                             ->where('title', 'like', "%{$search}%")
                             ->orWhere('registration_number', 'like', "%{$search}%"));
                 });
@@ -470,22 +506,17 @@ class ReportController extends Controller
             ->get();
 
         $rows = $sales->map(function (Sale $sale) {
-            $vehicle = $sale->vehicle;
-            $purchaseMinor = $vehicle?->purchase
-                ? Money::toMinorUnits($vehicle->purchase->total_amount)
-                : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
-            $expenseMinor = $vehicle
-                ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-                : 0;
-            $costMinor = $purchaseMinor + $expenseMinor;
+            $purchaseCostMinor = $this->saleTransactionPurchaseCostMinor($sale);
+            $expenseMinor = $this->saleTransactionExpenseMinor($sale);
+            $costMinor = $purchaseCostMinor + $expenseMinor;
             $saleMinor = $sale->grossPayableInMinorUnits();
 
             return [
                 'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                 'invoice' => $sale->invoice_number,
-                'vehicle' => $vehicle?->title ?: '-',
+                'vehicle' => $this->transactionVehicleNames($sale),
                 'sale_total' => Money::fromMinorUnits($saleMinor),
-                'purchase_total' => Money::fromMinorUnits($purchaseMinor),
+                'purchase_total' => Money::fromMinorUnits($purchaseCostMinor),
                 'vehicle_expenses' => Money::fromMinorUnits($expenseMinor),
                 'vehicle_cost' => Money::fromMinorUnits($costMinor),
                 'gross_profit' => Money::fromMinorUnits($saleMinor - $costMinor),
@@ -493,16 +524,7 @@ class ReportController extends Controller
         });
 
         $saleTotal = $sales->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
-        $costTotal = $sales->sum(function (Sale $sale) {
-            $vehicle = $sale->vehicle;
-            $purchaseMinor = $vehicle?->purchase
-                ? Money::toMinorUnits($vehicle->purchase->total_amount)
-                : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
-            $expenseMinor = $vehicle
-                ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-                : 0;
-            return $purchaseMinor + $expenseMinor;
-        });
+        $costTotal = $sales->sum(fn (Sale $sale) => $this->saleTransactionCostMinor($sale));
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
             'sales_total' => Money::fromMinorUnits($saleTotal),
@@ -521,7 +543,7 @@ class ReportController extends Controller
         ]);
 
         $sales = Sale::query()
-            ->with(['vehicle.purchase', 'vehicle.expenses.category'])
+            ->with(['vehicle.purchase', 'vehicle.purchaseItems.purchase', 'vehicle.expenses.category', 'items.vehicle.purchase', 'items.vehicle.purchaseItems.purchase', 'items.vehicle.expenses.category'])
             ->where('status', 'completed')
             ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('sold_at', '<=', $to))
@@ -542,16 +564,7 @@ class ReportController extends Controller
         $rows = $months->map(function (string $month) use ($sales, $generalExpenses) {
             $grossMinor = $sales
                 ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
-                ->sum(function (Sale $sale) {
-                    $vehicle = $sale->vehicle;
-                    $purchaseMinor = $vehicle?->purchase
-                        ? Money::toMinorUnits($vehicle->purchase->total_amount)
-                        : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
-                    $expenseMinor = $vehicle
-                        ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-                        : 0;
-                    return $sale->grossPayableInMinorUnits() - $purchaseMinor - $expenseMinor;
-                });
+                ->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits() - $this->saleTransactionCostMinor($sale));
             $generalMinor = $generalExpenses
                 ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month)
                 ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
@@ -649,12 +662,15 @@ class ReportController extends Controller
         ]);
 
         $sales = Sale::query()
-            ->with(['party', 'vehicle', 'payments', 'bookings.payments'])
+            ->with(['party', 'vehicle', 'items.vehicle', 'payments', 'bookings.payments'])
             ->where('status', 'completed')
             ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('sold_at', '<=', $to))
             ->when($filters['party_id'] ?? null, fn (Builder $query, int $partyId) => $query->where('party_id', $partyId))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where(function (Builder $query) use ($vehicleId) {
+                $query->where('vehicle_id', $vehicleId)
+                    ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+            }))
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
@@ -669,17 +685,19 @@ class ReportController extends Controller
             'invoice' => $sale->invoice_number,
             'date' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'customer' => $sale->party?->name ?: '-',
-            'vehicle' => $sale->vehicle?->title ?: '-',
+            'vehicle' => $this->transactionVehicleNames($sale),
             'total' => Money::fromMinorUnits($sale->grossPayableInMinorUnits()),
             'received' => Money::fromMinorUnits(max(0, $sale->receivedAmountInMinorUnits())),
             'due' => Money::fromMinorUnits($sale->dueAmountInMinorUnits()),
         ]);
 
         $total = $sales->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
+        $received = $sales->sum(fn (Sale $sale) => max(0, $sale->receivedAmountInMinorUnits()));
         $due = $sales->sum(fn (Sale $sale) => $sale->dueAmountInMinorUnits());
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
             'sale_total' => Money::fromMinorUnits($total),
+            'received' => Money::fromMinorUnits($received),
             'receivable' => Money::fromMinorUnits($due),
         ]];
     }
@@ -697,11 +715,14 @@ class ReportController extends Controller
         ]);
 
         $purchases = Purchase::query()
-            ->with(['party', 'vehicle', 'payments'])
+            ->with(['party', 'vehicle', 'items.vehicle', 'payments'])
             ->when($from, fn (Builder $query) => $query->where('purchased_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('purchased_at', '<=', $to))
             ->when($filters['party_id'] ?? null, fn (Builder $query, int $partyId) => $query->where('party_id', $partyId))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where(function (Builder $query) use ($vehicleId) {
+                $query->where('vehicle_id', $vehicleId)
+                    ->orWhereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+            }))
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
@@ -716,17 +737,19 @@ class ReportController extends Controller
             'invoice' => $purchase->invoice_number,
             'date' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
             'supplier' => $purchase->party?->name ?: '-',
-            'vehicle' => $purchase->vehicle?->title ?: '-',
+            'vehicle' => $this->transactionVehicleNames($purchase),
             'total' => Money::fromMinorUnits($purchase->grossPayableInMinorUnits()),
             'paid' => Money::fromMinorUnits($purchase->paidAmountInMinorUnits()),
             'due' => Money::fromMinorUnits($purchase->dueAmountInMinorUnits()),
         ]);
 
         $total = $purchases->sum(fn (Purchase $purchase) => $purchase->grossPayableInMinorUnits());
+        $paid = $purchases->sum(fn (Purchase $purchase) => max(0, $purchase->paidAmountInMinorUnits()));
         $due = $purchases->sum(fn (Purchase $purchase) => $purchase->dueAmountInMinorUnits());
 
         return ['columns' => $columns, 'rows' => $rows, 'totals' => [
             'purchase_total' => Money::fromMinorUnits($total),
+            'paid' => Money::fromMinorUnits($paid),
             'payable' => Money::fromMinorUnits($due),
         ]];
     }
@@ -756,17 +779,28 @@ class ReportController extends Controller
         ]);
 
         $payments = Payment::query()
-            ->with(['party', 'vehicle', 'creator'])
+            ->with(['party', 'vehicle', 'payable', 'creator'])
             ->when($from, fn (Builder $query) => $query->where('paid_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('paid_at', '<=', $to))
             ->when($filters['party_id'] ?? null, fn (Builder $query, int $partyId) => $query->where('party_id', $partyId))
-            ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['vehicle_id'] ?? null, function (Builder $query, int $vehicleId) {
+                $query->where(function (Builder $query) use ($vehicleId) {
+                    $query->where('vehicle_id', $vehicleId)
+                        ->orWhereHasMorph('payable', [Sale::class, Purchase::class], function (Builder $payableQuery) use ($vehicleId) {
+                            $payableQuery->whereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+                        });
+                });
+            })
             ->when($filters['method'] ?? null, fn (Builder $query, string $method) => $query->where('method', $method))
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(function (Builder $query) use ($search) {
                 $query->where('payment_number', 'like', "%{$search}%")
                     ->orWhere('reference', 'like', "%{$search}%")
                     ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->where('title', 'like', "%{$search}%"));
+                    ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->where('title', 'like', "%{$search}%"))
+                    ->orWhereHasMorph('payable', [Sale::class, Purchase::class], function (Builder $payableQuery) use ($search) {
+                        $payableQuery->whereHas('items.vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                            ->where('title', 'like', "%{$search}%"));
+                    });
             }))
             ->latest('paid_at')
             ->latest('id')
@@ -778,7 +812,7 @@ class ReportController extends Controller
             'direction' => strtoupper($payment->direction),
             'type' => str_replace('_', ' ', ucwords($payment->payment_type, '_')),
             'party' => $payment->party?->name ?: '-',
-            'vehicle' => $payment->vehicle?->title ?: '-',
+            'vehicle' => $this->paymentVehicleNames($payment),
             'method' => ucwords(str_replace('_', ' ', $payment->method)),
             'reference' => $payment->reference ?: '-',
             'amount' => $payment->amount,
@@ -814,7 +848,7 @@ class ReportController extends Controller
             ->when($to, fn (Builder $query) => $query->where('purchased_at', '<=', $to))
             ->get();
         $sales = Sale::query()
-            ->with(['vehicle.purchase', 'vehicle.expenses.category'])
+            ->with(['vehicle.purchase', 'vehicle.purchaseItems.purchase', 'vehicle.expenses.category', 'items.vehicle.purchase', 'items.vehicle.purchaseItems.purchase', 'items.vehicle.expenses.category'])
             ->where('status', 'completed')
             ->when($from, fn (Builder $query) => $query->where('sold_at', '>=', $from))
             ->when($to, fn (Builder $query) => $query->where('sold_at', '<=', $to))
@@ -849,16 +883,7 @@ class ReportController extends Controller
                 ->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits());
             $grossMinor = $sales
                 ->filter(fn (Sale $sale) => $sale->sold_at->timezone(Setting::timezone())->format('Y-m') === $month)
-                ->sum(function (Sale $sale) {
-                    $vehicle = $sale->vehicle;
-                    $purchaseMinor = $vehicle?->purchase
-                        ? Money::toMinorUnits($vehicle->purchase->total_amount)
-                        : ($vehicle?->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
-                    $vehicleExpenseMinor = $vehicle
-                        ? $vehicle->expenses->where('category.type', 'vehicle')->where('status', '!=', 'voided')->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
-                        : 0;
-                    return $sale->grossPayableInMinorUnits() - $purchaseMinor - $vehicleExpenseMinor;
-                });
+                ->sum(fn (Sale $sale) => $sale->grossPayableInMinorUnits() - $this->saleTransactionCostMinor($sale));
             $vehicleExpenseMinor = $expenses
                 ->filter(fn (Expense $expense) => $expense->expense_at->timezone(Setting::timezone())->format('Y-m') === $month
                     && $expense->category?->type === 'vehicle')
@@ -909,16 +934,55 @@ class ReportController extends Controller
         return ['columns' => $columns, 'rows' => $rows, 'totals' => $totals];
     }
 
+    private function paymentVehicleNames(Payment $payment): string
+    {
+        if ($payment->payable instanceof Sale || $payment->payable instanceof Purchase) {
+            $names = $payment->payable->lineItems()->pluck('vehicle.title')->filter()->implode(', ');
+            if ($names !== '') {
+                return $names;
+            }
+        }
+
+        return $payment->vehicle?->title ?: '-';
+    }
+
+    private function transactionVehicleNames(Sale|Purchase $record): string
+    {
+        return $record->lineItems()
+            ->pluck('vehicle.title')
+            ->filter()
+            ->implode(', ') ?: '-';
+    }
+
     private function vehicleCostMinor(Vehicle $vehicle): int
     {
-        $purchaseMinor = $vehicle->purchase
-            ? Money::toMinorUnits($vehicle->purchase->total_amount)
-            : ($vehicle->purchase_price ? Money::toMinorUnits($vehicle->purchase_price) : 0);
+        $purchaseMinor = $vehicle->purchaseCostInMinorUnits() ?? 0;
         $expenseMinor = $vehicle->expenses
             ->where('category.type', 'vehicle')->where('status', '!=', 'voided')
             ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount));
 
         return $purchaseMinor + $expenseMinor;
+    }
+
+    private function saleTransactionPurchaseCostMinor(Sale $sale): int
+    {
+        return $sale->lineItems()->sum(fn (array $line) => $line['vehicle']
+            ? ($line['vehicle']->purchaseCostInMinorUnits() ?? 0)
+            : 0);
+    }
+
+    private function saleTransactionExpenseMinor(Sale $sale): int
+    {
+        return $sale->lineItems()->sum(fn (array $line) => $line['vehicle']
+            ? $line['vehicle']->expenses
+                ->where('category.type', 'vehicle')->where('status', '!=', 'voided')
+                ->sum(fn (Expense $expense) => Money::toMinorUnits($expense->amount))
+            : 0);
+    }
+
+    private function saleTransactionCostMinor(Sale $sale): int
+    {
+        return $this->saleTransactionPurchaseCostMinor($sale) + $this->saleTransactionExpenseMinor($sale);
     }
 
     private function vehicleCostString(Vehicle $vehicle): string

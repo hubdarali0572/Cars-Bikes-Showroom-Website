@@ -136,28 +136,28 @@ class DashboardController extends Controller
                     ])
                 : [],
             'sales' => $canView['total_sales']
-                ? Sale::query()->with(['party', 'vehicle'])
+                ? Sale::query()->with(['party', 'vehicle', 'items.vehicle'])
                     ->latest('sold_at')
                     ->limit(5)
                     ->get(['id', 'invoice_number', 'party_id', 'vehicle_id', 'sold_at', 'total_amount', 'status'])
                     ->map(fn (Sale $sale) => [
                         'title' => $sale->invoice_number,
                         'party' => $sale->party?->name,
-                        'vehicle' => $sale->vehicle?->title,
+                        'vehicle' => $sale->lineItems()->pluck('vehicle.title')->filter()->implode(', ') ?: $sale->vehicle?->title,
                         'amount' => $sale->total_amount,
                         'status' => $sale->status,
                         'created_at' => $sale->sold_at?->toISOString(),
                     ])
                 : [],
             'purchases' => $canView['total_purchases']
-                ? Purchase::query()->with(['party', 'vehicle'])
+                ? Purchase::query()->with(['party', 'vehicle', 'items.vehicle'])
                     ->latest('purchased_at')
                     ->limit(5)
                     ->get(['id', 'invoice_number', 'party_id', 'vehicle_id', 'purchased_at', 'total_amount'])
                     ->map(fn (Purchase $purchase) => [
                         'title' => $purchase->invoice_number,
                         'party' => $purchase->party?->name,
-                        'vehicle' => $purchase->vehicle?->title,
+                        'vehicle' => $purchase->lineItems()->pluck('vehicle.title')->filter()->implode(', ') ?: $purchase->vehicle?->title,
                         'amount' => $purchase->total_amount,
                         'created_at' => $purchase->purchased_at?->toISOString(),
                     ])

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\TranslatesDatabaseContent;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -177,6 +178,62 @@ class Vehicle extends Model implements HasMedia
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function purchaseItems(): HasMany
+    {
+        return $this->hasMany(PurchaseVehicle::class)->orderByDesc('id');
+    }
+
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleVehicle::class)->orderByDesc('id');
+    }
+
+    public function hasCompletedSale(): bool
+    {
+        return Sale::query()
+            ->where('status', 'completed')
+            ->where(function ($query) {
+                $query->where('vehicle_id', $this->id)
+                    ->orWhereHas('items', fn ($itemQuery) => $itemQuery->where('vehicle_id', $this->id));
+            })
+            ->exists();
+    }
+
+    /**
+     * Purchase cost of this vehicle in minor units, preferring its own purchase
+     * line so multi-vehicle invoices never inflate an individual vehicle's cost.
+     */
+    public function purchaseCostInMinorUnits(?Carbon $asOf = null): ?int
+    {
+        $lines = $this->relationLoaded('purchaseItems')
+            ? $this->getRelation('purchaseItems')
+            : $this->purchaseItems()->with('purchase')->get();
+
+        foreach ($lines as $line) {
+            $purchase = $line->purchase;
+            if ($purchase && ($purchase->status ?? 'completed') === 'cancelled') {
+                continue;
+            }
+            if ($asOf && $purchase?->purchased_at && $purchase->purchased_at->copy()->utc()->gt($asOf)) {
+                continue;
+            }
+
+            return Money::toMinorUnits($line->line_total);
+        }
+
+        $purchase = $this->relationLoaded('purchase')
+            ? $this->getRelation('purchase')
+            : $this->purchase;
+
+        if ($purchase && ($purchase->status ?? 'completed') !== 'cancelled'
+            && (! $asOf || ! $purchase->purchased_at || $purchase->purchased_at->copy()->utc()->lte($asOf))
+            && ! $purchase->items()->exists()) {
+            return Money::toMinorUnits($purchase->total_amount);
+        }
+
+        return $this->purchase_price !== null ? Money::toMinorUnits($this->purchase_price) : null;
     }
 
     public function setStatusChangeContext(Carbon $changedAt, string $source, ?int $sourceId = null): void

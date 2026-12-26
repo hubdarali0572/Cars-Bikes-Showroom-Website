@@ -387,18 +387,42 @@ const issueRefund = () => {
                             <p
                                 class="mb-1 text-[11px] font-semibold uppercase text-slate-500"
                             >
-                                {{ t("sales.vehicle") }}
+                                {{ sale.is_multi_vehicle ? "Vehicles" : t("sales.vehicle") }}
                             </p>
-                            <p class="text-sm font-semibold">
-                                {{ sale.vehicle?.title || "-" }}
-                            </p>
-                            <p
-                                v-if="sale.vehicle?.registration_number"
-                                class="text-xs text-slate-500"
-                            >
-                                {{ t("vehicles.registration_number") }}:
-                                {{ sale.vehicle.registration_number }}
-                            </p>
+                            <template v-if="sale.is_multi_vehicle && sale.items?.length">
+                                <div
+                                    v-for="(line, index) in sale.items"
+                                    :key="line.vehicle?.id || index"
+                                    class="border-b border-slate-100 py-1.5 last:border-b-0 dark:border-slate-800"
+                                >
+                                    <p class="text-sm font-semibold">
+                                        {{ line.vehicle?.title || "-" }}
+                                    </p>
+                                    <p
+                                        v-if="line.vehicle?.registration_number"
+                                        class="text-xs text-slate-500"
+                                    >
+                                        {{ t("vehicles.registration_number") }}:
+                                        {{ line.vehicle.registration_number }}
+                                    </p>
+                                    <div class="mt-0.5 flex justify-between text-xs text-slate-500">
+                                        <span>Price: {{ formatMoney(line.sale_price) }}<template v-if="Number(line.discount) > 0"> · Discount: {{ formatMoney(line.discount) }}</template></span>
+                                        <span class="font-medium">{{ formatMoney(line.line_total) }}</span>
+                                    </div>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <p class="text-sm font-semibold">
+                                    {{ sale.vehicle?.title || "-" }}
+                                </p>
+                                <p
+                                    v-if="sale.vehicle?.registration_number"
+                                    class="text-xs text-slate-500"
+                                >
+                                    {{ t("vehicles.registration_number") }}:
+                                    {{ sale.vehicle.registration_number }}
+                                </p>
+                            </template>
                         </div>
                         <div class="grid grid-cols-2 gap-3 px-3 py-2.5">
                             <div>

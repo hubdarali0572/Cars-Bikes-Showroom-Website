@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class Sale extends Model
 {
@@ -68,6 +70,59 @@ class Sale extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'converted_sale_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(SaleVehicle::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function vehicleIdsInTransaction(): array
+    {
+        $ids = $this->vehicle_id ? [(int) $this->vehicle_id] : [];
+        if ($this->relationLoaded('items')) {
+            $ids = array_merge($ids, $this->items->pluck('vehicle_id')->map(fn ($id) => (int) $id)->all());
+        } else {
+            $ids = array_merge($ids, $this->items()->pluck('vehicle_id')->map(fn ($id) => (int) $id)->all());
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Per-vehicle lines for this invoice, with a fallback to the primary vehicle
+     * for legacy single-vehicle sales created before multi-vehicle support.
+     */
+    public function lineItems(): Collection
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->with('vehicle')->get();
+        if ($items->isNotEmpty()) {
+            return $items->map(fn (SaleVehicle $item) => [
+                'vehicle' => $item->vehicle,
+                'sale_price' => $item->sale_price,
+                'discount' => $item->discount,
+                'line_total' => $item->line_total,
+            ])->values();
+        }
+
+        $vehicle = $this->vehicle;
+        if (! $vehicle) {
+            return collect();
+        }
+
+        return collect([[
+            'vehicle' => $vehicle,
+            'sale_price' => $this->sale_price,
+            'discount' => $this->discount,
+            'line_total' => $this->total_amount,
+        ]]);
+    }
+
+    public function transactionPurchaseCostInMinorUnits(?Carbon $asOf = null): int
+    {
+        return $this->lineItems()->sum(
+            fn (array $line) => $line['vehicle']?->purchaseCostInMinorUnits($asOf) ?? 0
+        );
     }
 
     public function receivedAmountInMinorUnits(): int

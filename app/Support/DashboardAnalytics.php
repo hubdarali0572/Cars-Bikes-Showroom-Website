@@ -244,7 +244,17 @@ class DashboardAnalytics
         return $this->records = [
             'payments' => Payment::query()->orderBy('paid_at')->orderBy('id')->get(),
             'sales' => Sale::query()
-                ->with(['party', 'vehicle.purchase', 'vehicle.expenses.category', 'payments', 'bookings.payments'])
+                ->with([
+                    'party',
+                    'vehicle.purchase',
+                    'vehicle.purchaseItems.purchase',
+                    'vehicle.expenses.category',
+                    'items.vehicle.purchase',
+                    'items.vehicle.purchaseItems.purchase',
+                    'items.vehicle.expenses.category',
+                    'payments',
+                    'bookings.payments',
+                ])
                 ->get(),
             'bookings' => Booking::query()->with(['party', 'vehicle', 'payments'])->get(),
             'purchases' => Purchase::query()->get(),
@@ -852,10 +862,15 @@ class DashboardAnalytics
         $vehicles = OwnerScope::apply(Vehicle::query())
             ->get(['id', 'status', 'created_at', 'updated_at']);
 
-        $soldAt = Sale::query()->where('status', 'completed')
-            ->get(['vehicle_id', 'sold_at'])
-            ->groupBy('vehicle_id')
-            ->map(fn (Collection $rows) => $rows->max('sold_at'));
+        $soldAt = collect();
+        foreach (Sale::query()->where('status', 'completed')->with('items')->get(['id', 'vehicle_id', 'sold_at']) as $sale) {
+            foreach ($sale->vehicleIdsInTransaction() as $vehicleId) {
+                $previous = $soldAt->get($vehicleId);
+                if (! $previous || $sale->sold_at->gt($previous)) {
+                    $soldAt->put($vehicleId, $sale->sold_at);
+                }
+            }
+        }
 
         $bookedAt = Booking::query()->whereIn('status', ['active', 'converted', 'expired'])
             ->get(['vehicle_id', 'booked_at'])
@@ -920,18 +935,15 @@ class DashboardAnalytics
      */
     private function soldVehiclePurchaseCostInMinorUnits(Sale $sale, Carbon $to): int
     {
-        $vehicle = $sale->vehicle;
-        if (! $vehicle) {
-            return 0;
-        }
+        return $sale->lineItems()->sum(function (array $line) use ($to) {
+            $vehicle = $line['vehicle'] ?? null;
+            if (! $vehicle) {
+                return 0;
+            }
 
-        $purchase = $vehicle->purchase;
-        if ($purchase && ($purchase->status ?? 'completed') !== 'cancelled'
-            && (! $purchase->purchased_at || $purchase->purchased_at->copy()->utc()->lte($to))) {
-            return $this->minor($purchase->total_amount);
-        }
-
-        return $vehicle->purchase_price ? $this->minor($vehicle->purchase_price) : 0;
+            $cost = $vehicle->purchaseCostInMinorUnits($to);
+            return $cost ?? 0;
+        });
     }
 
     private function buildChart(array $records): array
@@ -1070,7 +1082,7 @@ class DashboardAnalytics
                     'id' => $sale->id,
                     'reference' => $sale->invoice_number,
                     'customer' => $sale->party?->name ?: '—',
-                    'vehicle' => $sale->vehicle?->title ?: '—',
+                    'vehicle' => $sale->lineItems()->pluck('vehicle.title')->filter()->implode(', ') ?: '—',
                     'total_deal' => Money::fromMinorUnits($dealMinor),
                     'purchase_cost' => Money::fromMinorUnits($costMinor),
                     'profit' => Money::fromMinorUnits($profitMinor),

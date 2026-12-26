@@ -43,18 +43,70 @@ const form = useForm({
     payment_method: "cash",
     payment_reference: "",
     notes: "",
+    items: null,
 });
 
 const showConfirmModal = ref(false);
+const extraVehicles = ref([]);
+
+const newVehicleRow = () => ({ vehicle_id: "", sale_price: "", discount: "0.00" });
+const addVehicleRow = () => {
+    if (!props.booking) {
+        extraVehicles.value.push(newVehicleRow());
+    }
+};
+const removeVehicleRow = (index) => {
+    extraVehicles.value.splice(index, 1);
+};
+const rowVehicle = (row) =>
+    props.vehicles.find((vehicle) => String(vehicle.id) === String(row.vehicle_id));
+const availableVehiclesFor = (row) => {
+    const chosen = new Set(
+        [form.vehicle_id, ...extraVehicles.value.map((item) => item.vehicle_id)]
+            .filter(Boolean)
+            .map((id) => String(id))
+            .filter((id) => id !== String(row.vehicle_id)),
+    );
+    return props.vehicles.filter((vehicle) => !chosen.has(String(vehicle.id)));
+};
+const clearRowError = (index, field) => {
+    form.clearErrors(`items.${index + 1}.${field}`, "items");
+};
+
+const onRowVehicleChange = (row, index) => {
+    clearRowError(index, "vehicle_id");
+    clearRowError(index, "sale_price");
+    const vehicle = rowVehicle(row);
+    const raw = vehicleAskingPrice(vehicle);
+    const numeric = Number(String(raw ?? "").replace(/[^0-9.]/g, ""));
+    row.sale_price = Number.isFinite(numeric) && numeric > 0 ? String(numeric) : "";
+};
+
+const lineRows = computed(() => [
+    { vehicle_id: form.vehicle_id, sale_price: form.sale_price, discount: form.discount },
+    ...extraVehicles.value,
+]);
+const isMultiVehicle = computed(() => extraVehicles.value.length > 0);
 
 const selectedVehicle = computed(() =>
     props.vehicles.find((vehicle) => String(vehicle.id) === String(form.vehicle_id)),
 );
-const selectedVehicleName = computed(() =>
-    selectedVehicle.value ? vehicleDisplayName(selectedVehicle.value) : t("sales.select_vehicle"),
+const selectedVehiclesName = computed(() =>
+    lineRows.value
+        .map((row) => rowVehicle(row))
+        .filter(Boolean)
+        .map((vehicle) => vehicleDisplayName(vehicle))
+        .join(", ") || t("sales.select_vehicle"),
 );
-const totalAmount = computed(
-    () => Math.max(0, (Number(form.sale_price) || 0) - (Number(form.discount) || 0)),
+const totalAmount = computed(() =>
+    Math.max(
+        0,
+        lineRows.value.reduce(
+            (sum, row) =>
+                sum + Math.max(0, (Number(row.sale_price) || 0) - (Number(row.discount) || 0)),
+            0,
+        ),
+    ),
 );
 const tokenAmount = computed(() => Number(props.booking?.token_amount || 0));
 const isInstallment = computed(() => form.payment_type === "installment");
@@ -86,7 +138,10 @@ const hasPositivePrice = (value) => {
 watch(
     () => form.vehicle_id,
     (vehicleId) => {
-        form.clearErrors("sale_price");
+        form.clearErrors("sale_price", "items");
+        extraVehicles.value = extraVehicles.value.filter(
+            (row) => !vehicleId || String(row.vehicle_id) !== String(vehicleId),
+        );
         const vehicle = props.vehicles.find((item) => String(item.id) === String(vehicleId));
         if (!vehicle) {
             form.sale_price = "";
@@ -109,17 +164,39 @@ watch(
     { immediate: !props.booking },
 );
 
-const openConfirm = () => {
-    if (form.processing) return;
-    form.clearErrors("vehicle_id", "sale_price");
+const validateRows = () => {
+    form.clearErrors("vehicle_id", "sale_price", "discount", "items");
     if (!form.vehicle_id) {
         form.setError("vehicle_id", t("purchases.vehicle_required"));
-        return;
+        return false;
     }
     if (!hasPositivePrice(form.sale_price)) {
         form.setError("sale_price", t("sales.vehicle_sale_price_missing"));
-        return;
+        return false;
     }
+    for (let index = 0; index < extraVehicles.value.length; index++) {
+        const row = extraVehicles.value[index];
+        const itemIndex = index + 1;
+        if (!row.vehicle_id) {
+            form.setError(`items.${itemIndex}.vehicle_id`, t("purchases.vehicle_required"));
+            return false;
+        }
+        if (!hasPositivePrice(row.sale_price)) {
+            form.setError(`items.${itemIndex}.sale_price`, t("sales.vehicle_sale_price_missing"));
+            return false;
+        }
+    }
+    const ids = lineRows.value.map((row) => String(row.vehicle_id));
+    if (new Set(ids).size !== ids.length) {
+        form.setError("items", "Each vehicle can only be included once in a sale.");
+        return false;
+    }
+    return true;
+};
+
+const openConfirm = () => {
+    if (form.processing) return;
+    if (!validateRows()) return;
     showConfirmModal.value = true;
 };
 
@@ -130,16 +207,19 @@ const closeConfirm = () => {
 
 const submit = () => {
     if (form.processing) return;
-    form.clearErrors("vehicle_id", "sale_price");
-    if (!form.vehicle_id) {
+    if (!validateRows()) {
         showConfirmModal.value = false;
-        form.setError("vehicle_id", t("purchases.vehicle_required"));
         return;
     }
-    if (!hasPositivePrice(form.sale_price)) {
-        showConfirmModal.value = false;
-        form.setError("sale_price", t("sales.vehicle_sale_price_missing"));
-        return;
+
+    if (isMultiVehicle.value) {
+        form.items = lineRows.value.map((row) => ({
+            vehicle_id: row.vehicle_id,
+            sale_price: String(row.sale_price),
+            discount: String(row.discount ?? "0"),
+        }));
+    } else {
+        form.items = null;
     }
 
     form.post(route("sales.store"), {
@@ -202,7 +282,7 @@ const submit = () => {
                             :disabled="Boolean(booking)"
                             @update:model-value="form.clearErrors('vehicle_id')"
                         />
-                        <InputError :message="form.errors.vehicle_id" class="mt-1" />
+                        <InputError :message="form.errors.vehicle_id || form.errors['items.0.vehicle_id']" class="mt-1" />
                     </div>
                 </div>
                 <div v-if="selectedVehicle" class="rounded border border-slate-200 p-3 text-sm dark:border-slate-700">
@@ -219,6 +299,55 @@ const submit = () => {
                     <p class="font-semibold">{{ t("bookings.convert_to_sale") }} — {{ booking.booking_number }}</p>
                     <p class="mt-1">{{ t("bookings.token_credit") }}: {{ formatMoney(tokenAmount) }}</p>
                 </div>
+                <div v-if="isMultiVehicle" class="space-y-3">
+                    <div
+                        v-for="(row, index) in extraVehicles"
+                        :key="index"
+                        class="rounded-lg border border-slate-200 p-3 dark:border-slate-700"
+                    >
+                        <div class="mb-2 flex items-center justify-between gap-2">
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Vehicle {{ index + 2 }}</p>
+                            <button
+                                type="button"
+                                class="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+                                @click="removeVehicleRow(index)"
+                            >
+                                Remove
+                            </button>
+                        </div>
+                        <div class="grid gap-3 md:grid-cols-3">
+                            <div>
+                                <label :for="`sale-extra-vehicle-${index}`" class="theme-form-label">{{ t("sales.vehicle") }}</label>
+                                <VehicleSearchSelect
+                                    :id="`sale-extra-vehicle-${index}`"
+                                    v-model="row.vehicle_id"
+                                    :vehicles="availableVehiclesFor(row)"
+                                    :placeholder="t('purchases.vehicle_search_placeholder')"
+                                    :no-results-text="t('purchases.no_vehicles_match')"
+                                    :aria-label="`${t('sales.vehicle')} ${index + 2}`"
+                                    @update:model-value="onRowVehicleChange(row, index)"
+                                />
+                                <InputError :message="form.errors[`items.${index + 1}.vehicle_id`]" class="mt-1" />
+                            </div>
+                            <div>
+                                <label :for="`sale-extra-price-${index}`" class="theme-form-label">{{ t("sales.sale_price") }}</label>
+                                <input :id="`sale-extra-price-${index}`" v-model="row.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full" @input="clearRowError(index, 'sale_price')" />
+                                <InputError :message="form.errors[`items.${index + 1}.sale_price`]" class="mt-1" />
+                            </div>
+                            <div>
+                                <label :for="`sale-extra-discount-${index}`" class="theme-form-label">{{ t("sales.discount") }}</label>
+                                <input :id="`sale-extra-discount-${index}`" v-model="row.discount" type="number" min="0" step="0.01" class="theme-form-input w-full" @input="clearRowError(index, 'discount')" />
+                                <InputError :message="form.errors[`items.${index + 1}.discount`]" class="mt-1" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <InputError :message="form.errors.items" class="mt-1" />
+                <div v-if="!booking" class="flex justify-end">
+                    <button type="button" class="theme-btn-secondary !h-8 !min-w-0 !rounded-[3px] !px-3 !text-xs" @click="addVehicleRow">
+                        + Add vehicle
+                    </button>
+                </div>
                 <div class="grid gap-3 md:grid-cols-3">
                     <div>
                         <label for="sale-date" class="theme-form-label">{{ t("sales.date") }}</label>
@@ -228,12 +357,12 @@ const submit = () => {
                     <div>
                         <label for="sale-price" class="theme-form-label">{{ t("sales.sale_price") }}</label>
                         <input id="sale-price" v-model="form.sale_price" type="number" min="0.01" step="0.01" class="theme-form-input w-full" required />
-                        <InputError :message="form.errors.sale_price" class="mt-1" />
+                        <InputError :message="form.errors.sale_price || form.errors['items.0.sale_price']" class="mt-1" />
                     </div>
                     <div>
                         <label for="sale-discount" class="theme-form-label">{{ t("sales.discount") }}</label>
                         <input id="sale-discount" v-model="form.discount" type="number" min="0" step="0.01" class="theme-form-input w-full" />
-                        <InputError :message="form.errors.discount" class="mt-1" />
+                        <InputError :message="form.errors.discount || form.errors['items.0.discount']" class="mt-1" />
                     </div>
                     <div>
                         <label for="sale-payment-type" class="theme-form-label">Payment Type</label>
@@ -330,8 +459,8 @@ const submit = () => {
                 <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ t("sales.confirm_sale_title") }}</h2>
                 <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{{ t("sales.confirm_sale_message") }}</p>
                 <div class="mt-4 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
-                    <span class="font-medium text-slate-700 dark:text-slate-200">{{ t("sales.vehicle") }}:</span>
-                    <span class="ms-1 font-semibold text-slate-900 dark:text-slate-100">{{ selectedVehicleName }}</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-200">{{ isMultiVehicle ? "Vehicles" : t("sales.vehicle") }}:</span>
+                    <span class="ms-1 font-semibold text-slate-900 dark:text-slate-100">{{ selectedVehiclesName }}</span>
                 </div>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" class="theme-btn-secondary" :disabled="form.processing" @click="closeConfirm">{{ t("common.no") }}</button>

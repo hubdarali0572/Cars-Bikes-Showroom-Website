@@ -58,7 +58,11 @@ class PaymentHistoryController extends Controller
                             ->orWhere('reference', 'like', "%{$search}%")
                             ->orWhere('notes', 'like', "%{$search}%")
                             ->orWhereHas('party', fn (Builder $partyQuery) => $partyQuery->where('name', 'like', "%{$search}%"))
-                            ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->where('title', 'like', "%{$search}%"));
+                            ->orWhereHas('vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->where('title', 'like', "%{$search}%"))
+                            ->orWhereHasMorph('payable', [Sale::class, Purchase::class], function (Builder $payableQuery) use ($search) {
+                                $payableQuery->whereHas('items.vehicle', fn (Builder $vehicleQuery) => $vehicleQuery->withTrashed()
+                                    ->where('title', 'like', "%{$search}%"));
+                            });
                     });
                 })
                 ->when($filters['invoice'] ?? null, function (Builder $query, string $invoice) {
@@ -75,7 +79,14 @@ class PaymentHistoryController extends Controller
                 ->when($filters['direction'] ?? null, fn (Builder $query, string $direction) => $query->where('direction', $direction))
                 ->when($filters['method'] ?? null, fn (Builder $query, string $method) => $query->where('method', $method))
                 ->when($filters['party_id'] ?? null, fn (Builder $query, int $partyId) => $query->where('party_id', $partyId))
-                ->when($filters['vehicle_id'] ?? null, fn (Builder $query, int $vehicleId) => $query->where('vehicle_id', $vehicleId))
+                ->when($filters['vehicle_id'] ?? null, function (Builder $query, int $vehicleId) {
+                    $query->where(function (Builder $query) use ($vehicleId) {
+                        $query->where('vehicle_id', $vehicleId)
+                            ->orWhereHasMorph('payable', [Sale::class, Purchase::class], function (Builder $payableQuery) use ($vehicleId) {
+                                $payableQuery->whereHas('items', fn (Builder $itemQuery) => $itemQuery->where('vehicle_id', $vehicleId));
+                            });
+                    });
+                })
                 ->when($from, fn (Builder $query) => $query->where('paid_at', '>=', $from))
                 ->when($to, fn (Builder $query) => $query->where('paid_at', '<=', $to));
         };

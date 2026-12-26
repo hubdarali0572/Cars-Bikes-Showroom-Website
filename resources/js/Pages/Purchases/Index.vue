@@ -126,7 +126,14 @@ watch(
                         <tr v-for="purchase in purchases.data" :key="purchase.id" class="theme-table-row">
                            
                             <td class="theme-table-cell whitespace-nowrap">{{ purchase.purchased_at_display || purchase.purchased_at }}</td>
-                            <td class="theme-table-cell">{{ purchase.vehicle?.title || "-" }}</td>
+                            <td class="theme-table-cell">
+                                <template v-if="purchase.is_multi_vehicle && purchase.items?.length">
+                                    <div v-for="(line, idx) in purchase.items" :key="line.vehicle?.id || idx" class="whitespace-nowrap">
+                                        {{ line.vehicle?.title || "-" }}
+                                    </div>
+                                </template>
+                                <template v-else>{{ purchase.vehicle?.title || "-" }}</template>
+                            </td>
                             <td class="theme-table-cell">{{ purchase.party?.name || "-" }}</td>
                             <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">{{ formatMoney(purchase.total_amount) }}</td>
                             <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">

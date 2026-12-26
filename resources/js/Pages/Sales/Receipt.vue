@@ -23,6 +23,16 @@ const receipt = computed(() => ({
     partyLabel: "Customer Details",
     party: props.sale.party,
     vehicle: props.sale.vehicle,
+    lineItems: props.sale.is_multi_vehicle && props.sale.items?.length
+        ? props.sale.items.map((line) => ({
+            description: [line.vehicle?.title, line.vehicle?.registration_number ? `(${line.vehicle.registration_number})` : null]
+                .filter(Boolean)
+                .join(" "),
+            qty: 1,
+            rate: Number(line.line_total || 0),
+            amount: Number(line.line_total || 0),
+        }))
+        : null,
     invoiceAmounts: [
         { label: t("sales.sale_price"), value: props.sale.sale_price },
         { label: t("sales.discount"), value: props.sale.discount },

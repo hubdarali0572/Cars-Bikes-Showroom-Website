@@ -138,7 +138,14 @@ watch(
                     <tbody class="theme-table-divide">
                         <tr v-for="sale in sales.data" :key="sale.id" class="theme-table-row">
                             <td class="theme-table-cell whitespace-nowrap">{{ sale.sold_at_display || sale.sold_at }}</td>
-                            <td class="theme-table-cell">{{ sale.vehicle?.title || "-" }}</td>
+                            <td class="theme-table-cell">
+                                <template v-if="sale.is_multi_vehicle && sale.items?.length">
+                                    <div v-for="(line, idx) in sale.items" :key="line.vehicle?.id || idx" class="whitespace-nowrap">
+                                        {{ line.vehicle?.title || "-" }}
+                                    </div>
+                                </template>
+                                <template v-else>{{ sale.vehicle?.title || "-" }}</template>
+                            </td>
                             <td class="theme-table-cell">{{ sale.party?.name || "-" }}</td>
                             <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">{{ formatMoney(sale.total_amount) }}</td>
                             <td class="theme-table-cell text-end tabular-nums whitespace-nowrap">

@@ -32,17 +32,25 @@ class PurchaseService
                 ]);
             }
 
-            $vehicle = Vehicle::withTrashed()->whereKey($locked->vehicle_id)->lockForUpdate()->firstOrFail();
+            $vehicleIds = $locked->vehicleIdsInTransaction();
+            $vehicles = Vehicle::withTrashed()
+                ->whereIn('id', $vehicleIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
             $hasActiveBooking = Booking::query()
-                ->where('vehicle_id', $vehicle->id)
+                ->whereIn('vehicle_id', $vehicleIds)
                 ->where('status', 'active')
                 ->where('expires_at', '>', now()->utc())
                 ->exists();
 
             $hasCompletedSale = Sale::query()
-                ->where('vehicle_id', $vehicle->id)
                 ->where('status', 'completed')
+                ->where(function ($query) use ($vehicleIds) {
+                    $query->whereIn('vehicle_id', $vehicleIds)
+                        ->orWhereHas('items', fn ($itemQuery) => $itemQuery->whereIn('vehicle_id', $vehicleIds));
+                })
                 ->exists();
 
             if ($hasActiveBooking || $hasCompletedSale) {
@@ -98,9 +106,11 @@ class PurchaseService
                 'cancellation_reason' => $reason,
             ]);
 
-            $vehicle->setStatusChangeContext($cancelledAt, 'purchase_cancelled', $locked->id);
-            $vehicle->status = 'available';
-            $vehicle->save();
+            foreach ($vehicles as $vehicle) {
+                $vehicle->setStatusChangeContext($cancelledAt, 'purchase_cancelled', $locked->id);
+                $vehicle->status = 'available';
+                $vehicle->save();
+            }
 
             return $locked->fresh();
         });

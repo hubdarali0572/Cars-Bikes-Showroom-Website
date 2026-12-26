@@ -82,7 +82,7 @@ class BookingService
             $vehicle = Vehicle::query()->whereKey($vehicleId)->lockForUpdate()->firstOrFail();
             if ($vehicle->status !== 'available'
                 || $this->hasActiveBookingForVehicle($vehicle->id)
-                || Sale::query()->where('vehicle_id', $vehicle->id)->where('status', 'completed')->exists()) {
+                || $vehicle->hasCompletedSale()) {
                 throw ValidationException::withMessages([
                     'vehicle_id' => __('ui.bookings.vehicle_not_available'),
                 ]);
@@ -342,7 +342,7 @@ class BookingService
 
     private function synchronizeVehicleStatus(Vehicle $vehicle, Carbon $changedAt, int $bookingId): void
     {
-        if (Sale::query()->where('vehicle_id', $vehicle->id)->where('status', 'completed')->exists()) {
+        if ($vehicle->hasCompletedSale()) {
             $status = 'sold';
         } elseif ($this->hasActiveBookingForVehicle($vehicle->id)) {
             $status = 'booked';

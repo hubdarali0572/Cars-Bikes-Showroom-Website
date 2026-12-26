@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Collection;
 
 class Purchase extends Model
 {
@@ -60,6 +62,52 @@ class Purchase extends Model
     public function installmentSchedules(): MorphMany
     {
         return $this->morphMany(InstallmentSchedule::class, 'planable')->orderBy('installment_number');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(PurchaseVehicle::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function vehicleIdsInTransaction(): array
+    {
+        $ids = $this->vehicle_id ? [(int) $this->vehicle_id] : [];
+        if ($this->relationLoaded('items')) {
+            $ids = array_merge($ids, $this->items->pluck('vehicle_id')->map(fn ($id) => (int) $id)->all());
+        } else {
+            $ids = array_merge($ids, $this->items()->pluck('vehicle_id')->map(fn ($id) => (int) $id)->all());
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Per-vehicle lines for this invoice, with a fallback to the primary vehicle
+     * for legacy single-vehicle purchases created before multi-vehicle support.
+     */
+    public function lineItems(): Collection
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->with('vehicle')->get();
+        if ($items->isNotEmpty()) {
+            return $items->map(fn (PurchaseVehicle $item) => [
+                'vehicle' => $item->vehicle,
+                'purchase_price' => $item->purchase_price,
+                'additional_charges' => $item->additional_charges,
+                'line_total' => $item->line_total,
+            ])->values();
+        }
+
+        $vehicle = $this->vehicle;
+        if (! $vehicle) {
+            return collect();
+        }
+
+        return collect([[
+            'vehicle' => $vehicle,
+            'purchase_price' => $this->purchase_price,
+            'additional_charges' => $this->additional_charges,
+            'line_total' => $this->total_amount,
+        ]]);
     }
 
     public function paidAmountInMinorUnits(): int

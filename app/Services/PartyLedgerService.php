@@ -25,7 +25,7 @@ class PartyLedgerService
         if ($party->is_supplier) {
             Purchase::query()
                 ->where('party_id', $party->id)
-                ->with('vehicle:id,title,registration_number')
+                ->with(['vehicle:id,title,registration_number', 'items.vehicle:id,title'])
                 ->when($from, fn ($q) => $q->where('purchased_at', '>=', $from))
                 ->when($to, fn ($q) => $q->where('purchased_at', '<=', $to))
                 ->get()
@@ -35,7 +35,7 @@ class PartyLedgerService
                         'date_display' => $purchase->purchased_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                         'type' => 'purchase',
                         'reference' => $purchase->invoice_number,
-                        'description' => trim('Vehicle Purchase: ' . ($purchase->vehicle?->title ?? '')),
+                        'description' => trim('Vehicle Purchase: ' . $purchase->lineItems()->pluck('vehicle.title')->filter()->implode(', ')),
                         'debit' => 0,
                         'credit' => Money::toMinorUnits((string) $purchase->total_amount),
                         'url' => route('purchases.show', $purchase),
@@ -47,7 +47,7 @@ class PartyLedgerService
             Sale::query()
                 ->where('party_id', $party->id)
                 ->where('status', 'completed')
-                ->with('vehicle:id,title,registration_number')
+                ->with(['vehicle:id,title,registration_number', 'items.vehicle:id,title'])
                 ->when($from, fn ($q) => $q->where('sold_at', '>=', $from))
                 ->when($to, fn ($q) => $q->where('sold_at', '<=', $to))
                 ->get()
@@ -57,7 +57,7 @@ class PartyLedgerService
                         'date_display' => $sale->sold_at?->timezone(Setting::timezone())->format('Y-m-d H:i'),
                         'type' => 'sale',
                         'reference' => $sale->invoice_number,
-                        'description' => trim('Vehicle Sale: ' . ($sale->vehicle?->title ?? '')),
+                        'description' => trim('Vehicle Sale: ' . $sale->lineItems()->pluck('vehicle.title')->filter()->implode(', ')),
                         'debit' => Money::toMinorUnits((string) $sale->total_amount),
                         'credit' => 0,
                         'url' => route('sales.show', $sale),

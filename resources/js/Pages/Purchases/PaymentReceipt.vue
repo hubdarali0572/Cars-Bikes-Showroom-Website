@@ -21,7 +21,9 @@ const receipt = computed(() => ({
     partyLabel: "Supplier Details",
     party: { name: props.purchase.supplier, phone: props.purchase.supplier_phone, address: props.purchase.supplier_address },
     vehicle: {
-        title: props.purchase.vehicle,
+        title: props.purchase.is_multi_vehicle && props.purchase.vehicles?.length
+            ? props.purchase.vehicles.map((line) => line.vehicle?.title).filter(Boolean).join(", ")
+            : props.purchase.vehicle,
         brand: props.purchase.vehicle_brand,
         model: props.purchase.vehicle_model,
         registration_number: props.purchase.vehicle_registration,
@@ -31,6 +33,16 @@ const receipt = computed(() => ({
         engine_number: props.purchase.vehicle_engine_number,
         image_url: props.purchase.vehicle_image,
     },
+    lineItems: props.purchase.is_multi_vehicle && props.purchase.vehicles?.length
+        ? props.purchase.vehicles.map((line) => ({
+            description: [line.vehicle?.title, line.vehicle?.registration_number ? `(${line.vehicle.registration_number})` : null]
+                .filter(Boolean)
+                .join(" "),
+            qty: 1,
+            rate: Number(line.line_total || 0),
+            amount: Number(line.line_total || 0),
+        }))
+        : null,
     total: props.purchase.total_amount,
     payment: {
         number: props.payment.payment_number,
