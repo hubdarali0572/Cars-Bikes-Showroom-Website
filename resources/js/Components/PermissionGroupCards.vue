@@ -26,6 +26,13 @@ const permissionLabel = (name) => {
     return translated.startsWith("permissions.") ? action : translated;
 };
 
+const groupLabel = (groupName) => {
+    const translated = t(groupName);
+    if (translated && translated !== groupName) return translated;
+    const raw = String(groupName || "").replace(/^permissions\.groups\./, "");
+    return raw.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
 const selectedIds = (value) => value.map((id) => Number(id));
 
 const isChecked = (ids, permissionId) =>
@@ -94,7 +101,7 @@ const toggleGroup = (ids, permissions, checked) => {
                         >
                             <td class="py-1.5 px-4 align-middle whitespace-nowrap">
                                 <span class="font-semibold text-sm text-slate-700 dark:text-slate-200 capitalize">
-                                    {{ t(groupName) }}
+                                    {{ groupLabel(groupName) }}
                                 </span>
                             </td>
                             <td class="py-1.5 px-4 align-middle text-right">
